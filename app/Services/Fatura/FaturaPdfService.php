@@ -277,6 +277,12 @@ class FaturaPdfService
             }
         }
 
+        $logoAtual = trim((string) ($estilo['logo_url'] ?? ''));
+        $logoPadrao = trim((string) ($estiloEmpresaPadrao['logo_url'] ?? ''));
+        if ($logoPadrao !== '' && ($logoAtual === '' || str_contains($logoAtual, '/img/logo-golden.png'))) {
+            $estilo['logo_url'] = $logoPadrao;
+        }
+
         return $estilo;
     }
 
@@ -774,7 +780,7 @@ class FaturaPdfService
         };
 
         return match ($bloco['id']) {
-            'cabecalho_empresa' => 84.0 + $padExtra,
+            'cabecalho_empresa' => 98.0 + $padExtra,
             'dados_cliente' => 104.0 + $padExtra,
             'resumo_cobranca' => 104.0 + $padExtra,
             'itens_fatura' => 54.0 + (max(1, count($fatura['itens'])) * 19.0) + $padExtra,
@@ -819,40 +825,44 @@ class FaturaPdfService
             case 'cabecalho_empresa':
                 $out .= $this->pdfRetangulo($x, $topY - 3.5, $width, 3.5, $destaque, null, 0);
 
-                $textoInicioX = $x + $pad;
-                if (is_array($logoXObject) && ($logoXObject['width'] ?? 0) > 0 && ($logoXObject['height'] ?? 0) > 0) {
-                    $maxLogoW = min(84.0, $width * 0.22);
-                    $maxLogoH = 38.0;
-                    $scale = min($maxLogoW / (float) $logoXObject['width'], $maxLogoH / (float) $logoXObject['height']);
-                    $drawW = round((float) $logoXObject['width'] * $scale, 2);
-                    $drawH = round((float) $logoXObject['height'] * $scale, 2);
-                    $imgX = $x + $pad;
-                    $imgY = ($topY - $pad) - $drawH - 2.0;
-                    $out .= sprintf("q %.2F 0 0 %.2F %.2F %.2F cm /Im1 Do Q\n", $drawW, $drawH, $imgX, $imgY);
-                    $textoInicioX = $imgX + $drawW + 10.0;
-                }
-
+                $infoX = $x + $pad;
                 $colDirX = $x + $width - 172.0;
-                $maxCharsEsq = max(32, (int) floor(($colDirX - $textoInicioX - 10.0) / 4.2));
+                $maxCharsEsq = max(36, (int) floor(($colDirX - $infoX - 14.0) / 4.2));
                 $docEmitente = trim((string) ($estilo['emitente_documento'] ?? ''));
                 $endEmitente = mb_strimwidth(trim((string) ($estilo['emitente_endereco'] ?? '')), 0, $maxCharsEsq, '...');
                 $contEmitente = mb_strimwidth(trim((string) ($estilo['emitente_contato'] ?? '')), 0, $maxCharsEsq, '...');
 
-                $out .= $this->pdfTexto($textoInicioX, $curY - 3.0, 14.0, $destaque, (string) $estilo['emitente_nome'], true);
-                if ($docEmitente !== '') {
-                    $out .= $this->pdfTexto($textoInicioX, $curY - 18.0, 8.2, $textoCor, 'CNPJ/Doc: '.$docEmitente, false);
-                }
-                if ($endEmitente !== '') {
-                    $out .= $this->pdfTexto($textoInicioX, $curY - 30.0, 8.0, $textoCor, $endEmitente, false);
-                }
-                if ($contEmitente !== '') {
-                    $out .= $this->pdfTexto($textoInicioX, $curY - 42.0, 7.8, $textoCor, $contEmitente, false);
+                $temLogoPdf = is_array($logoXObject) && ($logoXObject['width'] ?? 0) > 0 && ($logoXObject['height'] ?? 0) > 0;
+                if ($temLogoPdf) {
+                    $maxLogoW = min(210.0, max(100.0, $colDirX - $infoX - 18.0));
+                    $maxLogoH = 34.0;
+                    $scale = min($maxLogoW / (float) $logoXObject['width'], $maxLogoH / (float) $logoXObject['height']);
+                    $drawW = round((float) $logoXObject['width'] * $scale, 2);
+                    $drawH = round((float) $logoXObject['height'] * $scale, 2);
+                    $imgY = ($topY - $pad - 2.0) - $drawH;
+                    $out .= sprintf("q %.2F 0 0 %.2F %.2F %.2F cm /Im1 Do Q\n", $drawW, $drawH, $infoX, $imgY);
+                    $detalhesY = $imgY - 12.0;
+                } else {
+                    $out .= $this->pdfTexto($infoX, $curY - 3.0, 14.0, $destaque, (string) $estilo['emitente_nome'], true);
+                    $detalhesY = $curY - 19.0;
                 }
 
-                $out .= $this->pdfTexto($colDirX, $curY - 3.0, 13.0, '#ffffff', 'FATURA #'.$fatura['numero'], true);
-                $out .= $this->pdfTexto($colDirX, $curY - 18.0, 9.0, $destaque, 'Status: '.$fatura['status_rotulo'], true);
-                $out .= $this->pdfTexto($colDirX, $curY - 31.0, 8.5, '#e5e7eb', 'Vencimento: '.$fatura['vencimento'], false);
-                $out .= $this->pdfTexto($colDirX, $curY - 43.0, 10.0, '#ffffff', 'Total: '.$this->formatarMoeda($fatura['total_cents']), true);
+                if ($docEmitente !== '') {
+                    $out .= $this->pdfTexto($infoX, $detalhesY, 8.2, $textoCor, 'CNPJ/Doc: '.$docEmitente, false);
+                    $detalhesY -= 11.5;
+                }
+                if ($endEmitente !== '') {
+                    $out .= $this->pdfTexto($infoX, $detalhesY, 8.0, $textoCor, $endEmitente, false);
+                    $detalhesY -= 11.5;
+                }
+                if ($contEmitente !== '') {
+                    $out .= $this->pdfTexto($infoX, $detalhesY, 7.8, $textoCor, $contEmitente, false);
+                }
+
+                $out .= $this->pdfTexto($colDirX, $curY - 5.0, 13.0, '#ffffff', 'FATURA #'.$fatura['numero'], true);
+                $out .= $this->pdfTexto($colDirX, $curY - 21.0, 9.0, $destaque, 'Status: '.$fatura['status_rotulo'], true);
+                $out .= $this->pdfTexto($colDirX, $curY - 35.0, 8.5, '#e5e7eb', 'Vencimento: '.$fatura['vencimento'], false);
+                $out .= $this->pdfTexto($colDirX, $curY - 49.0, 10.0, '#ffffff', 'Total: '.$this->formatarMoeda($fatura['total_cents']), true);
                 break;
 
             case 'dados_cliente':
@@ -1087,7 +1097,7 @@ class FaturaPdfService
                 return null;
             }
 
-            $maxDim = 180;
+            $maxDim = 360;
             $scale = min(1.0, $maxDim / max($origW, $origH));
             $dstW = max(1, (int) round($origW * $scale));
             $dstH = max(1, (int) round($origH * $scale));

@@ -197,32 +197,34 @@
                                     $empresaDados = $empresa ?? golden_empresa();
                                     $logoPersonalizada = trim((string) ($estilo['logo_url'] ?? ''));
                                     $logoPadraoUrl = (string) ($empresaDados['logo_url'] ?? asset('img/logo-golden.png'));
-                                    $logoSrc = ($logoPersonalizada !== '' && $logoPersonalizada !== $logoPadraoUrl)
+                                    $logoUrlEhLegada = $logoPersonalizada === '' || str_contains($logoPersonalizada, '/img/logo-golden.png');
+                                    $logoSrc = (! $logoUrlEhLegada && $logoPersonalizada !== $logoPadraoUrl)
                                         ? $logoPersonalizada
                                         : (($empresaDados['logo_data_uri'] ?? '') !== '' ? $empresaDados['logo_data_uri'] : $logoPadraoUrl);
                                 @endphp
                                 <div style="height:3px;background:{{ $corDestaque }};margin:-12px -14px 10px;"></div>
-                                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;">
-                                    <div style="display:flex;align-items:flex-start;gap:12px;min-width:0;flex:1;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;">
+                                    <div style="min-width:0;flex:1;">
                                         @if($logoSrc !== '')
-                                            <img src="{{ $logoSrc }}" alt="{{ $estilo['emitente_nome'] }}" style="width:46px;height:46px;max-height:46px;object-fit:contain;border-radius:6px;flex-shrink:0;display:block;">
-                                        @endif
-                                        <div style="min-width:0;">
-                                            <div style="font-size:13.5pt;font-weight:800;color:{{ $corDestaque }};letter-spacing:.04em;">
+                                            <div style="margin-bottom:6px;">
+                                                <img src="{{ $logoSrc }}" alt="{{ $estilo['emitente_nome'] }}" style="max-height:44px;max-width:220px;width:auto;height:auto;object-fit:contain;display:block;">
+                                            </div>
+                                        @elseif(!empty($estilo['emitente_nome']))
+                                            <div style="font-size:13.5pt;font-weight:800;color:{{ $corDestaque }};letter-spacing:.04em;margin-bottom:4px;">
                                                 {{ $estilo['emitente_nome'] }}
                                             </div>
-                                            @if(!empty($estilo['emitente_documento']))
-                                                <div style="font-size:8pt;opacity:.85;margin-top:2px;">CNPJ/Doc: {{ $estilo['emitente_documento'] }}</div>
-                                            @endif
-                                            @if(!empty($estilo['emitente_endereco']))
-                                                <div style="font-size:8pt;opacity:.85;">{{ $estilo['emitente_endereco'] }}</div>
-                                            @endif
-                                            @if(!empty($estilo['emitente_contato']))
-                                                <div style="font-size:8pt;opacity:.85;">{{ $estilo['emitente_contato'] }}</div>
-                                            @endif
-                                        </div>
+                                        @endif
+                                        @if(!empty($estilo['emitente_documento']))
+                                            <div style="font-size:8pt;opacity:.85;">CNPJ/Doc: {{ $estilo['emitente_documento'] }}</div>
+                                        @endif
+                                        @if(!empty($estilo['emitente_endereco']))
+                                            <div style="font-size:8pt;opacity:.85;">{{ $estilo['emitente_endereco'] }}</div>
+                                        @endif
+                                        @if(!empty($estilo['emitente_contato']))
+                                            <div style="font-size:8pt;opacity:.85;">{{ $estilo['emitente_contato'] }}</div>
+                                        @endif
                                     </div>
-                                    <div style="text-align:right;min-width:155px;">
+                                    <div style="text-align:right;min-width:155px;flex-shrink:0;">
                                         <div style="font-size:13pt;font-weight:800;">FATURA #{{ $fatura['numero'] }}</div>
                                         <div style="display:inline-block;background:{{ $corDestaque }};color:#12161a;font-size:7.5pt;font-weight:800;padding:2px 8px;border-radius:999px;margin:4px 0;">
                                             {{ mb_strtoupper($fatura['status_rotulo']) }}

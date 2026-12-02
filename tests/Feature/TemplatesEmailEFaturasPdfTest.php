@@ -846,4 +846,38 @@ class TemplatesEmailEFaturasPdfTest extends TestCase
             ->assertSee('<th>Agendado Para</th>', false)
             ->assertSee('Teto por hora anti-bloqueio', false);
     }
+
+    public function test_cabecalho_da_fatura_substitui_nome_pela_logo_realocada_no_topo_em_a4_e_pdf(): void
+    {
+        $pdfService = app(FaturaPdfService::class);
+        $modelo = $pdfService->configuracaoPadrao();
+        $modelo['estilo']['emitente_nome'] = 'Golden Rastreamento';
+        $modelo['estilo']['logo_url'] = 'https://goldenrastreamento.com.br/img/logo-golden.png';
+        $modelo['estilo']['emitente_documento'] = '12.345.678/0001-99';
+
+        $html = $pdfService->renderizarHtmlCirurgico(null, $modelo);
+
+        $inicioCabecalho = strpos($html, 'data-bloco-id="cabecalho_empresa"');
+        $fimCabecalho = strpos($html, '</section>', (int) $inicioCabecalho);
+        $this->assertNotFalse($inicioCabecalho);
+        $this->assertNotFalse($fimCabecalho);
+        $cabecalhoHtml = substr($html, (int) $inicioCabecalho, (int) $fimCabecalho - (int) $inicioCabecalho);
+
+        $this->assertStringContainsString('<img src="', $cabecalhoHtml);
+        $this->assertStringContainsString('max-height:44px;max-width:220px;width:auto;height:auto;object-fit:contain', $cabecalhoHtml);
+        $this->assertStringNotContainsString('width:46px;height:46px', $cabecalhoHtml);
+        $this->assertStringNotContainsString('Golden Rastreamento', strip_tags($cabecalhoHtml));
+        $this->assertStringContainsString('CNPJ/Doc: 12.345.678/0001-99', $cabecalhoHtml);
+
+        // Quando logo_url salva apontava para o arquivo legado padrão, segue o envio atual do CMS
+        Setting::set('imagem.marca_logo', 'img/logo-golden.png');
+        $configAtual = $pdfService->configuracaoAtual();
+        $this->assertNotEmpty($configAtual['estilo']['logo_url']);
+
+        // PDF binário inclui Image XObject (/Im1) no lugar do título textual no cabeçalho
+        $pdf = $pdfService->gerarPdfBinario(null, $modelo);
+        $this->assertStringStartsWith('%PDF-1.4', $pdf);
+        $this->assertStringContainsString('/Im1 Do', $pdf);
+        $this->assertStringContainsString('12.345.678/0001-99', $pdf);
+    }
 }

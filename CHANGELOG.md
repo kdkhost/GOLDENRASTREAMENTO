@@ -3,6 +3,16 @@
 Todo o registro de mudanças notáveis deste projeto. O formato segue
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/) e o projeto usa Versionamento Semântico.
 
+## [2.71.0] - 2026-12-02
+
+### Alterado
+- **Cabeçalho da Fatura A4 e PDF (`admin/faturas-modelo/documento-a4`, `App\Services\Fatura\FaturaPdfService`)**:
+  - Removido o título textual grande da marca (`emitente_nome` / "Golden Rastreamento") do bloco `cabecalho_empresa` na fatura, realocando a logomarca pequena da lateral esquerda diretamente para o topo do cabeçalho da empresa (acima de CNPJ/Doc, endereço e contato) tanto no espelho/impressão HTML A4 quanto no gerador binário PDF 1.4.
+  - Aumentada a resolução máxima da imagem da logo embutida no PDF (`$maxDim = 360`) com proporção preservada (`maxLogoW` até `210pt` × `maxLogoH = 34pt`), além de sincronizar automaticamente `logo_url` legado (`/img/logo-golden.png`) com a logomarca ativa cadastrada no CMS (`marca_logo`).
+
+### Testes
+- Adicionado o teste `test_cabecalho_da_fatura_substitui_nome_pela_logo_realocada_no_topo_em_a4_e_pdf` em `TemplatesEmailEFaturasPdfTest`.
+
 ## [2.70.0] - 2026-12-02
 
 ### Alterado
