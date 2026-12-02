@@ -164,3 +164,8 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Run `vendor/bin/phpunit` to call the test runner directly. It accepts the same file path and `--filter=testName` arguments.
 
 </laravel-boost-guidelines>
+
+## Deploy, Versionamento e Changelog (Regra Permanente do Projeto)
+
+- Sempre que concluir correções, melhorias ou novas funcionalidades, atualize o `CHANGELOG.md` (seguindo o padrão Keep a Changelog em português e versionamento semântico compatível com `config/golden.php` `'versao'`).
+- Ao finalizar enviando as alterações para o Git (`git push origin main`), execute também por padrão o deploy no servidor remoto de produção (`golden-ra` em `/home/goldenra/public_html` via `bash deploy/atualiza-golden.sh`) para manter repositório e produção sincronizados.

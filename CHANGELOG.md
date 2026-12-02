@@ -3,6 +3,35 @@
 Todo o registro de mudanças notáveis deste projeto. O formato segue
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/) e o projeto usa Versionamento Semântico.
 
+## [2.66.0] - 2026-12-02
+
+### Adicionado
+- **Recuperação de Senha por Celular/2FA e Páginas por Segmento**: recuperação de acesso via telefone com validação instantânea por dois fatores e rotas dedicadas por segmento de rastreamento.
+- **Gestão Completa de Chips M2M e Pacotes de Alertas nos Produtos**: seleção configurável por produto (`permite_escolha_chip`), operadoras multioperadora (Vivo, Claro, TIM e Algar) com preços diferenciados, configuração da 1ª mensalidade vs recorrência, pacotes adicionais de alertas opcionais e cadastro estruturado de recursos/benefícios.
+- **Checkout com Autopreenchimento de CEP e Separação de Cobranças**: preenchimento automático de endereço ao informar o CEP com foco no campo número e discriminação clara entre equipamentos/adesão, 1ª mensalidade e recorrência.
+- **Central Humanizada da Assistente Virtual Ana (`/admin/assistente`)**: abas organizadas para personalidade, treinamento/regras/restrições, permissões granulares no sistema, falas do fluxo e integração direta no WhatsApp, além de simulação única de digitação e saudações adaptadas ao horário real e vocativos afetivos.
+- **Atalho de Identidade Visual em Configurações**: card direto na aba de contato de `/admin/configuracoes` apontando para Logo e Favicon em `/admin/conteudo/imagens`.
+
+### Alterado
+- **Identidade Visual Unificada (Paleta Golden)**: padronização da loja, carrinho, checkout e telas administrativas exclusivamente na paleta âmbar/dourado e teal Golden, removendo tons azuis/amarelos fora do tema (inclusive na central da assistente e templates).
+- **Prévia e Fluxo de Gravação em `/admin/conteudo/imagens`**: atualização imediata da miniatura do cartão após upload de arquivo e aviso dinâmico na barra inferior indicando quantas imagens aguardam clique em **Salvar imagens do site**.
+
+### Corrigido
+- **Envio e Gravação de Logo, Favicon e Imagens do Site (`/admin/conteudo/imagens`, `/admin/uploads`)**:
+  - Suporte completo a arquivos `.ico` (validação por assinatura binária) e `.svg` (sanitização contra XSS e leitura das dimensões apenas na tag raiz `<svg>`), além de aceitação no `UploadController` quando o `finfo` identifica SVGs com comentário/BOM ou ICOs fora do MIME padrão.
+  - Relatório explícito quando o upload excede `upload_max_filesize` / `post_max_size` do PHP.
+  - Sincronização imediata dos `<input type="hidden" name="imagem[...]">` no `golden-upload.js`, proteção contra descarte prematuro de arquivos antigos em formulários com múltiplos dropzones, `data-sem-ajax` no formulário e `data-summernote="false"` nos campos `alt[...]`.
+  - Invalidação de cache em `storage/` via `?v=<filemtime>`, `<link rel="icon">` adequado ao formato (`.svg`/`.ico`/`.png`), propagação nas telas de erro/notificações e fallback visual sem distorção nas miniaturas.
+- **Painel Administrativo (`/admin/*`)**:
+  - Cabeçalhos `<thead>` e subtítulos `<x-admin.stat>` restaurados em `/admin/templates-email` e `/admin/templates-email/fila`; paginação padronizada com `itens_por_pagina()` em `EmailTemplateController` e `MilitarySecurityController`.
+  - Pesquisa em `/admin/auditoria` passando a filtrar também por `action` (ex.: `login_dispositivo_novo`); paginação e links âncora (`#medicao`) corrigidos em `admin-live-search.js` e `admin-abas.js`; sincronização de `aria-expanded` nos accordions da sidebar.
+  - Remoção de inicialização indevida do Summernote em pacotes de alertas de produtos (inclusive adicionados dinamicamente), Criativo RSA e campos de código/configuração.
+  - Feedback inline e bloqueio do botão de teste do Slack quando o webhook estiver vazio; seleção fiel do ícone padrão nos canais WhatsApp em `/admin/configuracoes`.
+  - Permissões ajustadas para vendedores em rascunhos do Copiloto Google Ads, bypass autenticado para `superadmin` no `MilitaryShield`, preservação de preços ao salvar produtos *sob consulta* ou apenas mensalidade e desativação efetiva da escolha de chip no produto/carrinho/checkout.
+
+### Testes
+- Suite PHPUnit completa validada com 1.041 testes aprovados (18.478 asserções), cobrindo upload `.svg`/`.ico`/disfarçado, leitura de dimensões SVG, fluxo completo de imagens no CMS, rotas do painel e tema claro/escuro.
+
 ## [2.65.0] - 2026-11-15
 
 ### Adicionado
