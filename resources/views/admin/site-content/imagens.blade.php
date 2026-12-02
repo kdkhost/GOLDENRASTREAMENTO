@@ -24,7 +24,7 @@
     </div>
 </div>
 
-<form method="POST" action="{{ route('admin.conteudo.imagens.update') }}" class="mt-3">
+<form method="POST" action="{{ route('admin.conteudo.imagens.update') }}" class="mt-3" data-sem-ajax>
     @csrf
 
     <div class="abas" data-abas="imagens-site">
@@ -69,7 +69,7 @@
 
                                         {{-- Moldura igual para todos os cards: foto quadrada aparece inteira; faixa larga (16:9, 20:9) aparece recortada, como fica no site. Um clique abre a foto grande. --}}
                                         @if($item['url'])
-                                            <button type="button" class="slot-quadro @if((int) $registro['largura'] >= 1.6 * (int) $registro['altura'])faixa @endif"
+                                            <button type="button" class="slot-quadro @if((int) ($registro['altura'] ?? 0) > 0 && (int) ($registro['largura'] ?? 0) >= 1.6 * (int) ($registro['altura'] ?? 0))faixa @endif"
                                                 data-slot-imagem data-src="{{ $item['url'] }}" data-titulo="{{ $registro['titulo'] }}"
                                                 data-pagina="{{ route($item['rota']) }}"
                                                 aria-label="Ver “{{ $registro['titulo'] }}” em tamanho grande">
@@ -104,7 +104,7 @@
 
                                         <x-admin.field name="alt[{{ $item['slot'] }}]" type="textarea" label="Texto alternativo" rows="2" maxlength="190"
                                             :hint="'leitor de tela, Google e a legenda quando a foto não carrega'"
-                                            :value="$item['alt']" :opcional="true" />
+                                            :value="$item['alt']" :opcional="true" data-summernote="false" />
 
                                         @if($item['enviada'])
                                             <x-admin.switch name="voltar_ao_padrao[{{ $item['slot'] }}]" label="Voltar à foto original do pacote" />

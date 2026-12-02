@@ -829,4 +829,21 @@ class TemplatesEmailEFaturasPdfTest extends TestCase
         $this->assertSame('15/11/2026', $dadosAnexo['paga_em'] ?? null);
         $this->assertSame('23791999900000129903381260000000000000000040', $dadosAnexo['codigo_barras'] ?? null);
     }
+
+    public function test_listagens_de_templates_e_fila_exibem_cabecalhos_e_hints_dos_cards(): void
+    {
+        $this->actingAs($this->admin)
+            ->get(route('admin.templates-email.index'))
+            ->assertOk()
+            ->assertSee('<th>Template / Rota Dedicada</th>', false)
+            ->assertSee('<th>Assunto Atual</th>', false)
+            ->assertSee('Rotas dedicadas por chave', false);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.templates-email.fila'))
+            ->assertOk()
+            ->assertSee('<th>Destinatário</th>', false)
+            ->assertSee('<th>Agendado Para</th>', false)
+            ->assertSee('Teto por hora anti-bloqueio', false);
+    }
 }

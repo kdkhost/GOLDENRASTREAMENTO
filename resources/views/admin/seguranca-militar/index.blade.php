@@ -75,12 +75,12 @@
             <div class="row g-4">
                 <div class="col-12 col-lg-7">
                     <x-admin.card title="Status do Perímetro de Defesa" icon="fa-shield-virus">
-                        <div class="d-flex align-items-center justify-content-between p-3 rounded mb-4" style="background: rgba(245, 179, 1, 0.06); border: 1px solid rgba(245, 179, 1, 0.2);">
+                        <div class="d-flex align-items-center justify-content-between p-3 rounded mb-4 tone-gold border">
                             <div>
                                 <h5 class="fw-bold mb-1 text-gold"><i class="fas fa-tower-broadcast me-2"></i> Escudo WAF Militar Ativo</h5>
                                 <p class="small text-secondary mb-0">Inspeção profunda de cabeçalhos, payloads, injeções SQL, XSS, scripts e probes em tempo real.</p>
                             </div>
-                            <span class="badge bg-success px-3 py-2" style="font-size: 0.9rem;">
+                            <span class="badge-status tone-green px-3 py-2" style="font-size: 0.9rem;">
                                 <i class="fas fa-circle-check me-1"></i> 100% OPERACIONAL
                             </span>
                         </div>
@@ -96,7 +96,7 @@
                                     <span class="text-secondary">{{ number_format($qtd, 0, ',', '.') }} ocorrência(s) ({{ $percent }}%)</span>
                                 </div>
                                 <div class="progress" style="height: 8px;">
-                                    <div class="progress-bar bg-danger" role="progressbar" style="width: {{ $percent }}%"></div>
+                                    <div class="progress-bar" role="progressbar" style="width: {{ $percent }}%; background-color: var(--brand-red);"></div>
                                 </div>
                             </div>
                         @empty
@@ -109,7 +109,7 @@
                     <x-admin.card title="Parâmetros de Defesa Rápida" icon="fa-crosshairs">
                         <div class="mb-3">
                             <label class="small text-secondary fw-bold text-uppercase d-block mb-1">Nível de Rigor Vigente:</label>
-                            <span class="badge bg-warning text-dark px-3 py-2 fw-bold text-uppercase" style="font-size: 0.88rem;">
+                            <span class="badge-status tone-amber px-3 py-2 fw-bold text-uppercase" style="font-size: 0.88rem;">
                                 {{ $stats['rigor'] }}
                             </span>
                         </div>
@@ -117,23 +117,23 @@
                         <ul class="list-group list-group-flush small mb-3">
                             <li class="list-group-item d-flex justify-content-between align-items-center bg-transparent px-0 py-2">
                                 <span><i class="fas fa-database text-gold me-2"></i> Bloqueio de Injeção SQL (SQLi)</span>
-                                <span class="badge text-bg-success">Ativo</span>
+                                <span class="badge-status tone-green">Ativo</span>
                             </li>
                             <li class="list-group-item d-flex justify-content-between align-items-center bg-transparent px-0 py-2">
                                 <span><i class="fas fa-code text-gold me-2"></i> Bloqueio de Cross-Site Scripting (XSS)</span>
-                                <span class="badge text-bg-success">Ativo</span>
+                                <span class="badge-status tone-green">Ativo</span>
                             </li>
                             <li class="list-group-item d-flex justify-content-between align-items-center bg-transparent px-0 py-2">
                                 <span><i class="fas fa-terminal text-gold me-2"></i> Bloqueio de RCE e Path Traversal</span>
-                                <span class="badge text-bg-success">Ativo</span>
+                                <span class="badge-status tone-green">Ativo</span>
                             </li>
                             <li class="list-group-item d-flex justify-content-between align-items-center bg-transparent px-0 py-2">
                                 <span><i class="fas fa-spider text-gold me-2"></i> Bloqueio de Scanners e Robôs Hostis</span>
-                                <span class="badge text-bg-success">Ativo</span>
+                                <span class="badge-status tone-green">Ativo</span>
                             </li>
                             <li class="list-group-item d-flex justify-content-between align-items-center bg-transparent px-0 py-2">
                                 <span><i class="fas fa-file-shield text-gold me-2"></i> Probes de Arquivos Críticos (.env, git)</span>
-                                <span class="badge text-bg-success">Ativo</span>
+                                <span class="badge-status tone-green">Ativo</span>
                             </li>
                         </ul>
 
@@ -192,15 +192,24 @@
                                 <tr>
                                     <td class="text-nowrap text-secondary">{{ $log->created_at?->format('d/m/Y H:i:s') }}</td>
                                     <td>
-                                        <span class="fw-bold text-light">{{ $log->ip }}</span>
+                                        <span class="fw-bold text-body">{{ $log->ip }}</span>
                                     </td>
                                     <td>
-                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
+                                        <span class="badge-status tone-red">
                                             <i class="fas {{ $log->icone() }} me-1"></i> {{ $log->rotuloEvento() }}
                                         </span>
                                     </td>
                                     <td>
-                                        <span class="badge text-bg-{{ $log->tom() }} text-uppercase">{{ $log->nivel }}</span>
+                                        @php
+                                            $tomNivel = match ($log->tom()) {
+                                                'danger' => 'red',
+                                                'warning' => 'amber',
+                                                'success' => 'green',
+                                                'info' => 'teal',
+                                                default => 'neutral',
+                                            };
+                                        @endphp
+                                        <span class="badge-status tone-{{ $tomNivel }} text-uppercase">{{ $log->nivel }}</span>
                                     </td>
                                     <td class="text-truncate" style="max-width: 280px;" title="{{ $log->url }}">
                                         <strong class="text-gold">{{ $log->metodo }}</strong> {{ $log->url }}
@@ -211,7 +220,7 @@
                                         @endif
                                     </td>
                                     <td>
-                                        <span class="badge bg-secondary-subtle text-secondary">{{ $log->acao_tomada }}</span>
+                                        <span class="badge-status tone-neutral">{{ $log->acao_tomada }}</span>
                                     </td>
                                     <td class="text-end">
                                         <div class="d-inline-flex gap-1">
@@ -316,7 +325,7 @@
                                         <tr>
                                             <td class="fw-bold text-danger">{{ $b->ip }}</td>
                                             <td class="text-truncate" style="max-width: 220px;" title="{{ $b->motivo }}">{{ $b->motivo }}</td>
-                                            <td><span class="badge bg-danger-subtle text-danger">{{ $b->tentativas_bloqueadas }}</span></td>
+                                            <td><span class="badge-status tone-red">{{ $b->tentativas_bloqueadas }}</span></td>
                                             <td class="text-secondary">{{ $b->expira_em ? $b->expira_em->format('d/m/Y H:i') : 'Permanente' }}</td>
                                             <td class="text-end">
                                                 <form method="POST" action="{{ route('admin.seguranca-militar.ips.remover', $b->id) }}" class="d-inline"

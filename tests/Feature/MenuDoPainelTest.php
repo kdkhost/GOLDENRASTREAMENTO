@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Lead;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
@@ -22,7 +23,19 @@ class MenuDoPainelTest extends TestCase
     {
         parent::setUp();
         $this->seed();
-        $this->actingAs(User::where('email', 'admin@golden.com.br')->firstOrFail());
+        $admin = User::where('email', 'admin@golden.com.br')->firstOrFail();
+
+        if (Lead::count() === 0) {
+            Lead::create([
+                'name' => 'Contato Menu Teste',
+                'phone' => '11999990001',
+                'status' => 'novo',
+                'owner_id' => $admin->id,
+                'consent_given' => true,
+            ]);
+        }
+
+        $this->actingAs($admin);
     }
 
     public function test_toda_listagem_do_painel_tem_um_item_no_menu(): void
@@ -121,7 +134,7 @@ class MenuDoPainelTest extends TestCase
 
     public function test_loja_desligada_avisa_no_item_sem_sair_do_grupo(): void
     {
-        \App\Models\Setting::set('loja_ativa', '0');
+        Setting::set('loja_ativa', '0');
         $grupos = $this->grupos($this->get('/admin/dashboard')->content());
 
         $this->assertMatchesRegularExpression(

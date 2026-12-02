@@ -498,6 +498,18 @@ class PermissionService
         $method = strtoupper($method);
         $routeName = (string) $routeName;
 
+        // Rascunhos do Copiloto pertencem a cada autor (o controller garante autoria e
+        // restringe aprovação/publicação real aos administradores); basta acesso ao módulo.
+        if (in_array($routeName, [
+            'admin.google-ads.copiloto.gerar',
+            'admin.google-ads.copiloto.editar',
+            'admin.google-ads.copiloto.atualizar',
+            'admin.google-ads.copiloto.duplicar',
+            'admin.google-ads.copiloto.descartar',
+        ], true)) {
+            return 'ver';
+        }
+
         if ($method === 'DELETE'
             || str_ends_with($routeName, '.destroy')
             || str_ends_with($routeName, '.delete')

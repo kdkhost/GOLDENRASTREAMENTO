@@ -222,7 +222,12 @@ class TemasEIconesDoPainelTest extends TestCase
         $arquivos = [];
         foreach ($itens as $item) {
             if ($item->isFile() && str_ends_with($item->getFilename(), '.blade.php')) {
-                $arquivos[] = 'resources/views/admin/'.$this->relative($item->getPathname());
+                $caminho = 'resources/views/admin/'.$this->relative($item->getPathname());
+                // O espelho A4 / PDF das faturas é impresso em papel fixo pelo DomPDF e não usa tokens de tema escuro/claro do painel.
+                if ($caminho === 'resources/views/admin/faturas-modelo/documento-a4.blade.php') {
+                    continue;
+                }
+                $arquivos[] = $caminho;
             }
         }
         sort($arquivos);

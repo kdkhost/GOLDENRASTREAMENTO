@@ -12,16 +12,25 @@ $(function(){
     apply(theme);
     $('#adminThemeToggle').on('click',function(){theme=theme==='dark'?'light':'dark';localStorage.setItem('golden_admin_theme',theme);apply(theme);});
 
-    // O plugin de treeview faz o accordion (um grupo aberto por vez) mas não mexe no
-    // aria-expanded, que precisa acompanhar o estado para o leitor de tela. Os eventos
-    // dele têm o ponto no próprio nome ('expanded.lte.treeview') e não sobem, então a
-    // escuta é em cada item, não delegada na lista.
+    // O plugin de treeview faz o accordion (um grupo aberto por vez), mas nem sempre dispara
+    // collapsed.lte.treeview nos irmãos recolhidos. Sincronizar todos garante aria-expanded
+    // sempre coerente no DOM e para leitores de tela.
+    function sincronizarSidebarExpanded() {
+        document.querySelectorAll('.sidebar-menu .nav-item').forEach(function(li){
+            var link = li.querySelector(':scope > .nav-link');
+            if (!link || !li.querySelector(':scope > .nav-treeview')) return;
+            link.setAttribute('aria-expanded', li.classList.contains('menu-open') ? 'true' : 'false');
+        });
+    }
+
     document.querySelectorAll('.sidebar-menu .nav-item').forEach(function(li){
         var link = li.querySelector(':scope > .nav-link');
         if (!link || !li.querySelector(':scope > .nav-treeview')) return;
-        li.addEventListener('expanded.lte.treeview', function(){ link.setAttribute('aria-expanded','true'); });
-        li.addEventListener('collapsed.lte.treeview', function(){ link.setAttribute('aria-expanded','false'); });
+        li.addEventListener('expanded.lte.treeview', function(){ window.requestAnimationFrame(sincronizarSidebarExpanded); });
+        li.addEventListener('collapsed.lte.treeview', function(){ window.requestAnimationFrame(sincronizarSidebarExpanded); });
     });
+
+    document.addEventListener('golden:trocou', sincronizarSidebarExpanded);
 
     // Todo botão "Copiar" do painel (link do pedido, URL rastreada da campanha) age sobre
     // o campo declarado em data-copiar. Escuta delegada: a página não precisa se lembrar de chamá-la.

@@ -1099,4 +1099,17 @@ return [
         'rural' => 'Operação rural',
         'outro' => 'Outro',
     ],
+
+    'preloader' => [
+        'cor_padrao' => '#d4a017',
+        'cor_secundaria_padrao' => '#f59e0b',
+        'fundo_preview' => '#0b0d12',
+        'paletas' => [
+            ['rotulo' => 'Golden', 'cor' => '#d4a017', 'texto' => '#000000'],
+            ['rotulo' => 'Âmbar', 'cor' => '#f59e0b', 'texto' => '#000000'],
+            ['rotulo' => 'Ciano', 'cor' => '#06b6d4', 'texto' => '#000000'],
+            ['rotulo' => 'Esmeralda', 'cor' => '#10b981', 'texto' => '#000000'],
+            ['rotulo' => 'Rubi', 'cor' => '#ef4444', 'texto' => '#ffffff'],
+        ],
+    ],
 ];

@@ -28,6 +28,19 @@ class ArquivosCsvTest extends TestCase
         parent::setUp();
         $this->seed();
         $this->admin = User::where('email', 'admin@golden.com.br')->firstOrFail();
+
+        if (Lead::count() === 0) {
+            Lead::create([
+                'name' => 'Mariana Frota',
+                'phone' => '11988887777',
+                'email' => 'mariana@frota.com.br',
+                'profile' => 'empresa',
+                'fleet_size' => '12 veículos',
+                'status' => 'novo',
+                'owner_id' => $this->admin->id,
+                'consent_given' => true,
+            ]);
+        }
     }
 
     public function test_as_colunas_sao_ordenadas_pelo_rotulo_sem_o_acento_pregar_lugar(): void

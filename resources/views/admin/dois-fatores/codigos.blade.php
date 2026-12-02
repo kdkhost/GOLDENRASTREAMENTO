@@ -20,7 +20,7 @@
                     <span class="form-hint">(para colar num gerenciador de senhas ou imprimir)</span>
                 </label>
                 <div class="input-group input-group-sm">
-                    <textarea id="codigos-todos" class="form-control font-monospace" rows="4" readonly>{{ implode("\n", $codigos) }}</textarea>
+                    <textarea id="codigos-todos" class="form-control font-monospace" rows="4" data-summernote="false" readonly>{{ implode("\n", $codigos) }}</textarea>
                     <button class="btn btn-outline-secondary" type="button" data-copiar="#codigos-todos">
                         <i class="fas fa-copy" aria-hidden="true"></i> Copiar
                     </button>

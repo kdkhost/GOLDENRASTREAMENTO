@@ -987,6 +987,7 @@ main>section:nth-child(n+4){animation-delay:.14s}
   margin-top:auto;
   padding-top:18px;
   display:flex;
+  flex-wrap:wrap;
   align-items:center;
   justify-content:space-between;
   gap:12px;

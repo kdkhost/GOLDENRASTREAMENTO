@@ -394,7 +394,9 @@ class PaginaDeFunilTest extends TestCase
 
         $funil = file_get_contents(public_path('css/golden-funil.css'));
         $this->assertStringNotContainsString('flutuante', $funil);
-        $this->assertStringNotContainsString('IntersectionObserver', $js);
+        // O bloco de vídeo não dispara por rolagem — IntersectionObserver só entra nas animações visuais das seções.
+        $blocoVideo = substr($js, (int) strpos($js, '/* ---------- Vídeo'), 12000);
+        $this->assertStringNotContainsString('IntersectionObserver', $blocoVideo);
     }
 
     /**

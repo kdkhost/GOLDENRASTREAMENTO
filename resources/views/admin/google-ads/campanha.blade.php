@@ -84,7 +84,7 @@
             @php
                 $score = (int) ($otimizacao['score'] ?? 0);
                 $corScore = $score >= 85 ? 'success' : ($score >= 60 ? 'warning' : 'danger');
-                $corBarra = $score >= 85 ? '#10b981' : ($score >= 60 ? '#f59e0b' : '#ef4444');
+                $corBarra = $score >= 85 ? 'var(--brand-green)' : ($score >= 60 ? 'var(--brand-amber)' : 'var(--brand-red)');
             @endphp
             <div class="card shadow-sm mb-3 border-{{ $corScore }} border-opacity-25" style="border-left: 4px solid {{ $corBarra }};">
                 <div class="card-header bg-transparent py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -125,7 +125,7 @@
                                 <div class="p-2 rounded bg-body-tertiary border h-100">
                                     <div class="d-flex align-items-center justify-content-between mb-1">
                                         <span class="fw-semibold small"><i class="fas {{ $iconeStatus }} me-1" aria-hidden="true"></i> {{ $pilar['titulo'] }}</span>
-                                        <span class="badge bg-secondary bg-opacity-10 text-secondary">{{ $pilar['nota'] }}/{{ $pilar['max'] }}</span>
+                                        <span class="badge-status tone-neutral">{{ $pilar['nota'] }}/{{ $pilar['max'] }}</span>
                                     </div>
                                     <div class="small text-secondary">{{ $pilar['detalhe'] }}</div>
                                 </div>

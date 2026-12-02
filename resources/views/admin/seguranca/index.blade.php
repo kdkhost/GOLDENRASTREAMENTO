@@ -29,7 +29,7 @@
         <div class="col-12 d-flex flex-column gap-2">
             @if($travada_por)
                 <div class="alert alert-warning d-flex flex-wrap align-items-center gap-3 mb-0 border-0 shadow-sm">
-                    <div class="rounded-circle bg-warning-subtle text-warning d-grid place-items-center" style="width:38px;height:38px;flex:none">
+                    <div class="rounded-circle tone-amber d-grid place-items-center" style="width:38px;height:38px;flex:none">
                         <i class="fas fa-lock" aria-hidden="true"></i>
                     </div>
                     <div class="flex-grow-1 small">
@@ -41,7 +41,7 @@
 
             @if($exige && !$doisFatoresAtivo)
                 <div class="alert alert-warning d-flex flex-wrap align-items-center gap-3 mb-0 border-0 shadow-sm">
-                    <div class="rounded-circle bg-warning-subtle text-warning d-grid place-items-center" style="width:38px;height:38px;flex:none">
+                    <div class="rounded-circle tone-amber d-grid place-items-center" style="width:38px;height:38px;flex:none">
                         <i class="fas fa-shield-halved" aria-hidden="true"></i>
                     </div>
                     <div class="flex-grow-1 small">
@@ -81,7 +81,7 @@
     <div class="col-lg-5 d-flex flex-column">
         <x-admin.card title="Autenticação em 2 Etapas (2FA)" icon="fa-shield-halved" class="h-100"
             descricao="Proteção adicional via código TOTP de 6 dígitos gerado no celular.">
-            <div class="d-flex align-items-center justify-content-between gap-2 p-3 rounded-3 mb-3 {{ $doisFatoresAtivo ? 'bg-success-subtle border border-success-subtle' : 'bg-body-tertiary border' }}">
+            <div class="d-flex align-items-center justify-content-between gap-2 p-3 rounded-3 mb-3 {{ $doisFatoresAtivo ? 'tone-green border' : 'bg-body-tertiary border' }}">
                 <div class="d-flex align-items-center gap-2">
                     <i class="fas {{ $doisFatoresAtivo ? 'fa-circle-check text-success' : 'fa-circle-exclamation text-warning' }} fs-5" aria-hidden="true"></i>
                     <div>

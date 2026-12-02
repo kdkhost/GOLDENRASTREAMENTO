@@ -47,8 +47,8 @@ class CantoDoRodapeTest extends TestCase
         // Nenhum dos dois pode voltar a fixar número próprio — nem no celular, onde a régua
         // encolhe por token: é assim que o stack continua subindo inteiro.
         foreach (['golden-to-top.css' => '\.to-top', 'golden-site.css' => '\.wa-float'] as $arquivo => $seletor) {
-            $css = file_get_contents(public_path('css/' . $arquivo));
-            preg_match_all('/' . $seletor . '\s*\{[^}]*\}/s', $css, $blocos);
+            $css = file_get_contents(public_path('css/'.$arquivo));
+            preg_match_all('/'.$seletor.'\s*\{[^}]*\}/s', $css, $blocos);
             $this->assertNotEmpty($blocos[0], "Nenhum bloco {$seletor} sobrou em {$arquivo}.");
 
             foreach ($blocos[0] as $bloco) {
@@ -70,7 +70,7 @@ class CantoDoRodapeTest extends TestCase
             $this->assertStringContainsString($credito['agencia'], $html, "A agência sumiu de {$url}.");
 
             foreach (['site', 'agencia_site'] as $chave) {
-                $this->assertStringContainsString('href="' . $credito[$chave] . '"', $html,
+                $this->assertStringContainsString('href="'.$credito[$chave].'"', $html,
                     "O link {$chave} da assinatura não está em {$url}.");
             }
         }
@@ -149,8 +149,8 @@ class CantoDoRodapeTest extends TestCase
         }
 
         // Os dois botões do cartão de produto também não cabem lado a lado no celular.
-        $loja = file_get_contents(resource_path('views/site/store/index.blade.php'));
-        $this->assertMatchesRegularExpression('/\.prod-actions\{[^}]*flex-wrap:wrap/s', $loja,
-            'A linha de ações do cartão de produto voltou a ser uma linha só e alarga a loja.');
+        $loja = file_get_contents(public_path('css/golden-site.css'));
+        $this->assertMatchesRegularExpression('/\.prod-footer\{[^}]*flex-wrap:wrap/s', $loja,
+            'O rodapé de ações do cartão de produto voltou a ser uma linha só e alarga a loja.');
     }
 }

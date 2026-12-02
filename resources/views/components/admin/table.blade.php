@@ -1,6 +1,7 @@
 @props([
     'headers' => [],
     'paginator' => null,
+    'links' => null,
     'empty' => 'Nada por aqui ainda.',
     'title' => null,
     'icon' => null,
@@ -11,6 +12,7 @@
     $linhas = trim((string) $slot);
     $alinhamentos = ['center' => 'text-center', 'end' => 'text-end'];
     $gaveta = $ajuda ? \App\Support\GuiaConfiguracao::gaveta($ajuda, $title) : null;
+    $colunasFallback = max(1, count($headers) ?: 8);
 @endphp
 <div {{ $attributes->merge(['class' => 'card shadow-sm']) }}>
     @if($title)
@@ -28,25 +30,33 @@
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead>
-                    <tr>
-                        @foreach($headers as $coluna)
-                            @php
-                                $chave = strtok($coluna, ':');
-                                $rotulo = str_contains($coluna, ':') && isset($alinhamentos[$chave]) ? substr($coluna, strlen($chave) + 1) : $coluna;
-                            @endphp
-                            <th class="{{ $alinhamentos[$chave] ?? '' }}">{{ $rotulo }}</th>
-                        @endforeach
-                    </tr>
+                    @if(isset($head))
+                        {!! $head !!}
+                    @else
+                        <tr>
+                            @foreach($headers as $coluna)
+                                @php
+                                    $chave = strtok($coluna, ':');
+                                    $rotulo = str_contains($coluna, ':') && isset($alinhamentos[$chave]) ? substr($coluna, strlen($chave) + 1) : $coluna;
+                                @endphp
+                                <th class="{{ $alinhamentos[$chave] ?? '' }}">{{ $rotulo }}</th>
+                            @endforeach
+                        </tr>
+                    @endif
                 </thead>
                 <tbody>
                     @if($linhas !== '')
                         {!! $slot !!}
                     @else
-                        <tr><td colspan="{{ count($headers) }}" class="text-center text-secondary py-5">{{ $empty }}</td></tr>
+                        <tr><td colspan="{{ $colunasFallback }}" class="text-center text-secondary py-5">{{ $empty }}</td></tr>
                     @endif
                 </tbody>
             </table>
         </div>
     </div>
-    @if($paginator)<x-admin.pager :paginas="$paginator" />@endif
+    @if($paginator)
+        <x-admin.pager :paginas="$paginator" />
+    @elseif($links && trim((string) $links) !== '')
+        <div class="card-footer bg-body-tertiary">{{ $links }}</div>
+    @endif
 </div>

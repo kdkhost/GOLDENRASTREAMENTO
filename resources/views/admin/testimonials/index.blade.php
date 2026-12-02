@@ -30,7 +30,7 @@
 @if(!$google_configurado)
 <div class="alert alert-secondary py-2 small d-flex flex-wrap align-items-center justify-content-between gap-2">
     <div>
-        <i class="fa-brands fa-google me-1 text-primary" aria-hidden="true"></i>
+        <i class="fa-brands fa-google me-1 text-gold" aria-hidden="true"></i>
         <strong>Depoimentos do Google:</strong> Você pode adicionar depoimentos com o selo oficial do Google clicando em <strong>Novo depoimento</strong> e selecionando a origem <strong>Google</strong>.
         <span class="text-secondary d-block mt-1">A sincronização automática via API do Google Business Profile é opcional e requer credenciais em <a href="{{ $google_chaves_em }}">Configurações → Chaves de integração</a> (falta: {{ implode('; ', $google_faltantes) }}).</span>
     </div>

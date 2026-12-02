@@ -101,7 +101,7 @@
                                 <x-admin.field name="cargo" label="Cargo" :value="$usuario->cargo" col="col-12 col-md-6" maxlength="80" :opcional="true" placeholder="Gerente comercial" />
                                 <x-admin.field name="setor" label="Setor" :value="$usuario->setor" col="col-12 col-md-6" maxlength="80" :opcional="true" placeholder="Comercial" />
                                 <x-admin.field name="admissao" type="date" label="Admissão" :value="$usuario->admissao?->format('Y-m-d')" col="col-12 col-md-6" :opcional="true" hint="A data em que a pessoa passou a fazer parte da equipe." />
-                                <x-admin.field name="bio" type="textarea" label="Apresentação" :value="$usuario->bio" :rows="4" maxlength="500" :opcional="true"
+                                <x-admin.field name="bio" type="textarea" label="Apresentação" :value="$usuario->bio" :rows="4" maxlength="500" :opcional="true" data-summernote="false"
                                     placeholder="Uma ou duas frases sobre o que esta pessoa atende e como falar com ela."
                                     hint="Até 500 caracteres. Aparece na ficha, ao lado do nome." />
                             </div>

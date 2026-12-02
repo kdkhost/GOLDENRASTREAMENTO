@@ -57,7 +57,7 @@
             <td class="text-center"><x-admin.status :rotulo="$p->ativo ? 'ativo' : 'oculto'" :tom="tom_por_flag($p->ativo)" /></td>
             <td>
                 <div class="table-actions">
-                    <a href="{{ route('admin.catalogo.produtos.estoque.show', $p) }}" class="btn btn-sm btn-outline-primary" title="Movimentar estoque"><i class="fas fa-boxes-stacked"></i></a>
+                    <a href="{{ route('admin.catalogo.produtos.estoque.show', $p) }}" class="btn btn-sm btn-outline-secondary" title="Movimentar estoque"><i class="fas fa-boxes-stacked"></i></a>
                     <a href="{{ route('admin.catalogo.produtos.edit', $p) }}" class="btn btn-sm btn-outline-secondary" title="Editar"><i class="fas fa-pen"></i></a>
                     @can('admin')
                         <x-admin.delete :action="route('admin.catalogo.produtos.destroy', $p)" confirm="Excluir produto {{ $p->nome }}?" />

@@ -19,12 +19,12 @@
                 placeholder="Quem procura isso e o que você entrega" />
 
             <x-admin.field name="grupos[{{ $indice }}][palavras]" type="textarea" label="Palavras-chave"
-                :value="$grupo['palavras'] ?? ''" :rows="6" :required="true" maxlength="2500" col="col-12" data-campo="palavras"
+                :value="$grupo['palavras'] ?? ''" :rows="6" :required="true" maxlength="2500" col="col-12" data-campo="palavras" data-summernote="false"
                 placeholder="rastreamento de frota | frase&#10;rastreador para transportadora | ampla"
                 hint="Uma palavra por linha, com a correspondência depois da barra: ampla, frase ou exata. Sem a barra, fica em frase." />
 
             <x-admin.field name="grupos[{{ $indice }}][negativas]" type="textarea" label="Palavras negativas"
-                :value="$grupo['negativas'] ?? ''" :rows="3" maxlength="6000" col="col-12" :opcional="true" data-campo="negativas"
+                :value="$grupo['negativas'] ?? ''" :rows="3" maxlength="6000" col="col-12" :opcional="true" data-campo="negativas" data-summernote="false"
                 placeholder="grátis&#10;emprego&#10;como funciona"
                 hint="Buscas que não devem mostrar o anúncio. Uma por linha." />
 

@@ -24,6 +24,8 @@ class Envio
         'png' => 'image/png',
         'webp' => 'image/webp',
         'gif' => 'image/gif',
+        'ico' => 'image/x-icon',
+        'svg' => 'image/svg+xml',
         'mp4' => 'video/mp4',
         'webm' => 'video/webm',
         'pdf' => 'application/pdf',
@@ -52,7 +54,19 @@ class Envio
     /** Valor do atributo accept do <input type=file>. */
     public static function accept(string $campo): string
     {
-        return implode(',', self::mimesDeConteudo($campo));
+        $lista = self::mimesDeConteudo($campo);
+        $formatos = self::regra($campo)['formatos'];
+
+        if (in_array('ico', $formatos, true)) {
+            $lista[] = 'image/vnd.microsoft.icon';
+            $lista[] = '.ico';
+        }
+
+        if (in_array('svg', $formatos, true)) {
+            $lista[] = '.svg';
+        }
+
+        return implode(',', array_values(array_unique($lista)));
     }
 
     /** MIME esperados no conteúdo do arquivo, derivados dos formatos do campo. */
@@ -107,12 +121,24 @@ class Envio
         $extensao = self::extensaoLiberada($arquivo, $campo);
         $base = Str::slug(pathinfo($arquivo->getClientOriginalName(), PATHINFO_FILENAME));
         $base = $base === '' ? $r['tipo'] : Str::limit($base, 60, '');
+        $nomeArquivo = $base.'-'.Str::random(8).'.'.$extensao;
 
-        $caminho = $arquivo->storeAs(
-            $r['pasta'],
-            $base.'-'.Str::random(8).'.'.$extensao,
-            'public'
-        );
+        if ($extensao === 'svg') {
+            $caminho = trim($r['pasta'], '/').'/'.$nomeArquivo;
+            $svgLimpo = self::sanitizarSvg((string) @file_get_contents($arquivo->getRealPath()));
+            if ($svgLimpo === '') {
+                throw ValidationException::withMessages([
+                    'arquivo' => 'O arquivo SVG enviado é inválido ou contém conteúdo não permitido.',
+                ]);
+            }
+            Storage::disk('public')->put($caminho, $svgLimpo);
+        } else {
+            $caminho = $arquivo->storeAs(
+                $r['pasta'],
+                $nomeArquivo,
+                'public'
+            );
+        }
 
         return self::descritor($caminho, $campo, $arquivo->getClientOriginalName());
     }
@@ -126,6 +152,21 @@ class Envio
     {
         $formatos = self::regra($campo)['formatos'];
         $extensao = strtolower($arquivo->extension() ?: '');
+        $extOriginal = strtolower((string) $arquivo->getClientOriginalExtension());
+
+        if (in_array('svg', $formatos, true) && $extOriginal === 'svg' && in_array($extensao, ['svg', 'txt', 'xml', 'html'], true)) {
+            $bruto = (string) @file_get_contents($arquivo->getRealPath());
+            if ($bruto !== '' && ! str_contains($bruto, '<?php') && ! str_contains($bruto, '<?=') && self::sanitizarSvg($bruto) !== '') {
+                return 'svg';
+            }
+        }
+
+        if (in_array('ico', $formatos, true) && $extensao !== 'ico' && $extOriginal === 'ico') {
+            $cabecalho = (string) @file_get_contents($arquivo->getRealPath(), false, null, 0, 4);
+            if ($cabecalho === "\x00\x00\x01\x00" || $cabecalho === "\x00\x00\x02\x00") {
+                return 'ico';
+            }
+        }
 
         if (! in_array($extensao, $formatos, true)) {
             throw ValidationException::withMessages([
@@ -135,6 +176,25 @@ class Envio
         }
 
         return $extensao;
+    }
+
+    /** Remove scripts, foreignObject e atributos inline perigosos de SVGs enviados pelo painel. */
+    private static function sanitizarSvg(string $conteudo): string
+    {
+        $limpo = trim($conteudo);
+        if ($limpo === '' || stripos($limpo, '<svg') === false || str_contains($limpo, '<?php') || str_contains($limpo, '<?=')) {
+            return '';
+        }
+
+        $limpo = (string) preg_replace('#<\?(?:php|=).*?\?>#is', '', $limpo);
+        $limpo = (string) preg_replace('#<script\b[^>]*>.*?</script>#is', '', $limpo);
+        $limpo = (string) preg_replace('#<foreignObject\b[^>]*>.*?</foreignObject>#is', '', $limpo);
+        $limpo = (string) preg_replace('#<(?:iframe|object|embed)\b[^>]*>.*?</(?:iframe|object|embed)>#is', '', $limpo);
+        $limpo = (string) preg_replace('#<(?:script|iframe|object|embed|foreignObject)\b[^>]*/>#is', '', $limpo);
+        $limpo = (string) preg_replace('/\s+on[a-z]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $limpo);
+        $limpo = (string) preg_replace('/\b(?:href|xlink:href|src)\s*=\s*(?:"\s*(?:javascript|data\s*:\s*text\/html)[^"]*"|\'\s*(?:javascript|data\s*:\s*text\/html)[^\']*\')/i', '', $limpo);
+
+        return stripos($limpo, '<svg') !== false ? $limpo : '';
     }
 
     /**
@@ -161,7 +221,11 @@ class Envio
         }
 
         $bytes = $absoluto && is_file($absoluto) ? (int) filesize($absoluto) : 0;
+        $extensaoArquivo = strtolower(pathinfo($caminho, PATHINFO_EXTENSION));
         $dimensoes = $r['tipo'] === 'imagem' && $absoluto && is_file($absoluto) ? @getimagesize($absoluto) : false;
+        if (! $dimensoes && $extensaoArquivo === 'svg' && $absoluto && is_file($absoluto)) {
+            $dimensoes = self::dimensoesSvg($absoluto);
+        }
 
         return [
             'campo' => $campo,
@@ -171,10 +235,38 @@ class Envio
             'nome' => $nome ?: basename($caminho),
             'bytes' => $bytes,
             'bytes_texto' => self::textoTamanho($bytes),
-            'extensao' => strtolower(pathinfo($caminho, PATHINFO_EXTENSION)),
+            'extensao' => $extensaoArquivo,
             'largura' => $dimensoes ? $dimensoes[0] : null,
             'altura' => $dimensoes ? $dimensoes[1] : null,
         ];
+    }
+
+    /** @return array{0: int, 1: int}|false */
+    private static function dimensoesSvg(string $absoluto): array|false
+    {
+        $svg = (string) @file_get_contents($absoluto, false, null, 0, 8192);
+        if ($svg === '' || ! preg_match('/<svg\b([^>]*)>/is', $svg, $raiz)) {
+            return false;
+        }
+
+        $atributos = $raiz[1];
+
+        if (preg_match('/\bwidth=["\'](\d+(?:\.\d+)?)(?:px)?["\'][^>]*\bheight=["\'](\d+(?:\.\d+)?)(?:px)?["\']/i', $atributos, $m)
+            || preg_match('/\bheight=["\'](\d+(?:\.\d+)?)(?:px)?["\'][^>]*\bwidth=["\'](\d+(?:\.\d+)?)(?:px)?["\']/i', $atributos, $m2)) {
+            $w = isset($m[1]) ? (int) round((float) $m[1]) : (int) round((float) ($m2[2] ?? 0));
+            $h = isset($m[2]) ? (int) round((float) $m[2]) : (int) round((float) ($m2[1] ?? 0));
+
+            return $w > 0 && $h > 0 ? [$w, $h] : false;
+        }
+
+        if (preg_match('/viewBox=["\']\s*[\d.\-]+\s+[\d.\-]+\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s*["\']/i', $atributos, $vb)) {
+            $w = (int) round((float) $vb[1]);
+            $h = (int) round((float) $vb[2]);
+
+            return $w > 0 && $h > 0 ? [$w, $h] : false;
+        }
+
+        return false;
     }
 
     /**

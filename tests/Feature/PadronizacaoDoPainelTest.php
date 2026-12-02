@@ -28,6 +28,43 @@ class PadronizacaoDoPainelTest extends TestCase
         parent::setUp();
         $this->seed();
         $this->admin = User::where('email', 'admin@golden.com.br')->firstOrFail();
+
+        if (Lead::count() === 0) {
+            Lead::create([
+                'name' => 'Lead Padronização',
+                'phone' => '11999990002',
+                'status' => 'novo',
+                'owner_id' => $this->admin->id,
+                'consent_given' => true,
+            ]);
+        }
+
+        if (Customer::count() === 0) {
+            Customer::create([
+                'nome' => 'Cliente Padronização',
+                'documento' => '11122233344',
+                'tipo' => 'fisica',
+                'email' => 'cliente.padrao@exemplo.com.br',
+                'status' => 'ativo',
+                'owner_id' => $this->admin->id,
+            ]);
+        }
+
+        if (Order::count() === 0) {
+            Order::create([
+                'nome' => 'Pedido Padronização',
+                'email' => 'pedido.padrao@exemplo.com.br',
+                'telefone' => '11999990003',
+                'tipo_pessoa' => 'fisica',
+                'documento' => '11122233344',
+                'entrega' => 'entrega',
+                'subtotal_cents' => 19900,
+                'total_cents' => 19900,
+                'pagamento' => 'pix',
+                'status' => 'pendente',
+                'consent_given' => true,
+            ]);
+        }
     }
 
     public function test_a_lista_para_na_pagina_definida_no_config(): void

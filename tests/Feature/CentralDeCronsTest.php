@@ -38,7 +38,7 @@ class CentralDeCronsTest extends TestCase
 
     public function test_a_agenda_nasce_com_as_tarefas_do_sistema(): void
     {
-        $this->assertSame(11, CronTarefa::doSistema()->count());
+        $this->assertSame(12, CronTarefa::doSistema()->count());
         $this->assertSame(CronTarefa::count(), CronTarefa::ativas()->count());
         $this->assertSame([], CronTarefa::ativas()->get()->filter(fn (CronTarefa $t): bool => $t->expressao === '')->all());
     }

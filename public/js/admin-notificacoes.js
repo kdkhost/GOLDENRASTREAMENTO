@@ -91,7 +91,7 @@
                 try {
                     var n = new Notification(primeiro.titulo || 'Golden Rastreamento', {
                         body: primeiro.texto || 'Você recebeu uma nova notificação no painel.',
-                        icon: '/favicon.ico',
+                        icon: (document.querySelector('link[rel~="icon"]') || {}).href || '/favicon.ico',
                         tag: 'golden-notif-' + (primeiro.id || Date.now())
                     });
                     n.onclick = function () {

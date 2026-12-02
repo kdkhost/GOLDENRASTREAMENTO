@@ -23,8 +23,8 @@ class MilitarySecurityController extends Controller
         $estatisticas = $this->shield->estatisticas();
 
         // Regras de IP
-        $blacklists = SecurityIpRule::blacklist()->latest()->paginate(15, ['*'], 'bl_page');
-        $whitelists = SecurityIpRule::whitelist()->latest()->paginate(15, ['*'], 'wl_page');
+        $blacklists = SecurityIpRule::blacklist()->latest()->paginate(itens_por_pagina(), ['*'], 'bl_page');
+        $whitelists = SecurityIpRule::whitelist()->latest()->paginate(itens_por_pagina(), ['*'], 'wl_page');
 
         // Logs de eventos recentes com filtros
         $filtroEvento = $request->query('evento');
@@ -47,7 +47,7 @@ class MilitarySecurityController extends Controller
             });
         }
 
-        $logs = $queryLogs->paginate(20, ['*'], 'logs_page')->withQueryString();
+        $logs = $queryLogs->paginate(itens_por_pagina(), ['*'], 'logs_page')->withQueryString();
 
         return view('admin.seguranca-militar.index', [
             'shield' => $this->shield,
@@ -196,4 +196,3 @@ class MilitarySecurityController extends Controller
             ->with('success', "{$removidos} logs antigos foram limpos!");
     }
 }
-

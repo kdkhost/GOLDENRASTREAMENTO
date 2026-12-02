@@ -538,7 +538,7 @@ class EmailTemplateController extends Controller
         $itens = EmailFila::query()
             ->when($status !== '', fn ($q) => $q->where('status', $status))
             ->orderByDesc('id')
-            ->paginate(20)
+            ->paginate(itens_por_pagina())
             ->withQueryString();
 
         return view('admin.templates-email.fila', [

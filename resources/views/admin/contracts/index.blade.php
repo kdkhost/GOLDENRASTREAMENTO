@@ -42,7 +42,7 @@
             </td>
             <td class="text-end">
                 @if($c->temArquivo())
-                    <a href="{{ asset('storage/'.$c->arquivo) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary" title="Abrir o PDF"><i class="fas fa-file-pdf"></i></a>
+                    <a href="{{ asset('storage/'.$c->arquivo) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary" title="Abrir o PDF"><i class="fas fa-file-pdf"></i></a>
                 @else
                     <x-admin.status rotulo="sem arquivo" tom="neutral" />
                 @endif

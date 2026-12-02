@@ -205,7 +205,7 @@
             });
         });
 
-        // Link para uma aba desta mesma tela (#chaves-avaliacoes vindo de um atalho) também age.
+        // Link para uma aba desta mesma tela (#chaves-avaliacoes ou #medicao vindo de um atalho) também age.
         window.addEventListener('hashchange', function () {
             var alvo = idDoHash(grupo, window.location.hash.replace('#', ''));
 
@@ -214,6 +214,40 @@
             }
         });
     }
+
+    document.addEventListener('click', function (evento) {
+        if (!(evento.target instanceof Element)) {
+            return;
+        }
+
+        var link = evento.target.closest('a[href^="#"]');
+
+        if (!link || link.hasAttribute('data-bs-toggle') || link.getAttribute('role') === 'tab') {
+            return;
+        }
+
+        var hash = (link.getAttribute('href') || '').slice(1);
+
+        if (!hash) {
+            return;
+        }
+
+        var grupos = document.querySelectorAll('[data-abas]');
+        var abriu = false;
+
+        Array.prototype.forEach.call(grupos, function (grupo) {
+            var alvo = idDoHash(grupo, hash);
+
+            if (alvo && ativar(grupo, alvo)) {
+                abriu = true;
+            }
+        });
+
+        if (abriu) {
+            evento.preventDefault();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    });
 
     document.addEventListener('DOMContentLoaded', function () {
         Array.prototype.forEach.call(document.querySelectorAll('[data-abas]'), montar);

@@ -246,7 +246,7 @@
                             <div class="col-12 mt-2">
                                 <div class="p-3 rounded-3 bg-body-tertiary border border-secondary border-opacity-25 d-flex align-items-center justify-content-between flex-wrap gap-3">
                                     <div class="d-flex align-items-center gap-3">
-                                        <span class="badge rounded-circle bg-success bg-opacity-10 text-success p-2 fs-4">
+                                        <span class="badge rounded-circle tone-green p-2 fs-4">
                                             <i class="fa-brands fa-whatsapp"></i>
                                         </span>
                                         <div>
@@ -261,7 +261,7 @@
                                             </small>
                                         </div>
                                     </div>
-                                    <span class="badge text-bg-success px-3 py-2 fw-semibold">
+                                    <span class="badge-status tone-green px-3 py-2 fw-semibold">
                                         <i class="fas fa-check-circle me-1"></i> Integrado ao assistente
                                     </span>
                                 </div>
@@ -327,13 +327,13 @@
 
                 <div class="row g-2 mb-3">
                     <div class="col-6">
-                        <div class="p-2 rounded border bg-light-subtle text-center">
+                        <div class="p-2 rounded border bg-body-tertiary text-center">
                             <div class="fs-5 fw-bold text-body">{{ $totalConhecimento }}</div>
                             <div class="small text-secondary">Itens na base</div>
                         </div>
                     </div>
                     <div class="col-6">
-                        <div class="p-2 rounded border bg-light-subtle text-center">
+                        <div class="p-2 rounded border bg-body-tertiary text-center">
                             <div class="fs-5 fw-bold text-body">{{ $totalProdutosAtivos }}</div>
                             <div class="small text-secondary">Produtos ativos</div>
                         </div>
@@ -341,7 +341,7 @@
                 </div>
 
                 <div class="d-flex flex-column gap-2">
-                    <button type="submit" form="formTreinarAna" class="btn btn-outline-primary btn-sm w-100 fw-semibold">
+                    <button type="submit" form="formTreinarAna" class="btn btn-outline-secondary btn-sm w-100 fw-semibold">
                         <i class="fas fa-rotate me-1"></i> Sincronizar catálogo e treinar agora
                     </button>
                     <a href="{{ route('admin.assistente.conhecimento.index') }}" class="btn btn-outline-secondary btn-sm w-100">

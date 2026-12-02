@@ -31,7 +31,7 @@
                 <x-admin.field name="agenda" type="select" label="Frequência" :value="$tarefa->agenda" :options="$agendas" required col="col-md-5" />
 
                 <x-admin.field name="descricao" type="textarea" label="Para que serve" :value="$tarefa->descricao" :rows="2" :opcional="true"
-                    maxlength="1000" placeholder="Uma linha que explique a tarefa para quem abrir a ficha daqui a seis meses." />
+                    maxlength="1000" data-summernote="false" placeholder="Uma linha que explique a tarefa para quem abrir a ficha daqui a seis meses." />
 
                 <x-admin.field name="comando" type="select" label="Comando" :value="$tarefa->nomeComando()" :options="$comandos" required col="col-md-6"
                     hint="Só entram os comandos registrados no artisan." />

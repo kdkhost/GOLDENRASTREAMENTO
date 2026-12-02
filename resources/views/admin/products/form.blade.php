@@ -6,7 +6,7 @@
 
 @section('page_actions')
 @if($editando)
-    <a href="{{ route('admin.catalogo.produtos.estoque.show', $produto) }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-boxes-stacked me-1"></i> Movimentar estoque</a>
+    <a href="{{ route('admin.catalogo.produtos.estoque.show', $produto) }}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-boxes-stacked me-1"></i> Movimentar estoque</a>
     <a href="{{ route('site.loja.produto', $produto->slug) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-info" title="Ver produto na loja virtual"><i class="fas fa-external-link me-1"></i> Ver na loja</a>
 @endif
 <button type="submit" form="formProduto" class="btn btn-sm btn-golden shadow-sm" id="btnSalvarTopo" onclick="var b=document.getElementById('btnSalvarProduto'); if(b){ b.click(); return false; }"><i class="fas fa-save me-1"></i> {{ $editando ? 'Salvar alterações' : 'Criar produto' }}</button>
@@ -14,17 +14,6 @@
 @endsection
 
 @section('content')
-@if($errors->any())
-    <div class="alert alert-danger mb-3" role="alert">
-        <h6 class="alert-heading fw-bold mb-1"><i class="fas fa-triangle-exclamation me-1"></i> Não foi possível salvar o produto:</h6>
-        <ul class="mb-0 ps-3">
-            @foreach($errors->all() as $erro)
-                <li>{{ $erro }}</li>
-            @endforeach
-        </ul>
-    </div>
-@endif
-
 <form id="formProduto" method="POST" action="{{ $editando ? route('admin.catalogo.produtos.update', $produto, false) : route('admin.catalogo.produtos.store', [], false) }}" data-sem-ajax novalidate>
     @csrf
     <div class="row g-3">
@@ -53,12 +42,12 @@
                     <x-admin.field name="preco_promocional" type="text" inputmode="decimal" label="Preço promocional do aparelho" :value="$produto->preco_promocional_cents ? number_format($produto->preco_promocional_cents / 100, 2, ',', '') : ''" col="col-12 col-md-4" :opcional="true" placeholder="0,00" hint="Se preenchido, risca o valor de tabela do aparelho." />
                     <x-admin.field name="mensalidade" type="text" inputmode="decimal" label="Valor de Recorrência (Mensalidade por veículo/mês)" :value="$produto->mensalidade_cents ? number_format($produto->mensalidade_cents / 100, 2, ',', '') : ''" col="col-12 col-md-4" :opcional="true" placeholder="0,00" hint="Valor mensal cobrado por veículo para acesso à plataforma e dados móveis." />
                     <div class="col-12 col-md-4 d-flex align-items-center">
-                        <div class="p-3 bg-light rounded border w-100">
+                        <div class="p-3 bg-body-tertiary rounded border w-100">
                             <x-admin.switch name="cobrar_primeira_mensalidade" label="Cobrar 1ª mensalidade do chip no ato da compra" :checked="old('cobrar_primeira_mensalidade', (bool) ($produto->cobrar_primeira_mensalidade ?? true))" hint="Se ativo, soma o valor do produto + a 1ª mensalidade do chip escolhido hoje. Se desmarcado, a mensalidade é cobrada no próximo mês (recorrente)." />
                         </div>
                     </div>
                     <div class="col-12 col-md-4 d-flex align-items-center">
-                        <div class="p-3 bg-light rounded border w-100">
+                        <div class="p-3 bg-body-tertiary rounded border w-100">
                             <x-admin.switch name="sob_consulta" label="Preço sob consulta" :checked="old('sob_consulta', (bool) ($produto->sob_consulta ?? false))" hint="Oculta os preços na loja e orienta o cliente a falar com um consultor via WhatsApp, sem apagar os valores cadastrados." />
                         </div>
                     </div>
@@ -68,7 +57,7 @@
             <x-admin.card title="Rastreamento, Chip M2M e Conectividade" icon="fa-tower-cell" class="mt-3">
                 <div class="row g-3">
                     <div class="col-12">
-                        <div class="p-3 bg-light rounded border">
+                        <div class="p-3 bg-body-tertiary rounded border">
                             <input type="hidden" name="permite_escolha_chip" value="0">
                             <x-admin.switch name="permite_escolha_chip" label="Permitir que o cliente escolha a operadora do chip durante o pedido" :checked="old('permite_escolha_chip', ($produto->id ? $produto->permiteEscolhaChip() : true))" hint="Exibe o seletor de operadora na página do produto, no carrinho e no checkout." />
                         </div>
@@ -88,15 +77,15 @@
                                     $valCentsOp = isset($precosAtuais[$chaveOp]) && is_numeric($precosAtuais[$chaveOp]) ? (int) $precosAtuais[$chaveOp] : null;
                                 @endphp
                                 <div class="col-12 col-md-6">
-                                    <div class="p-3 rounded border bg-light-subtle h-100 d-flex flex-column justify-content-between">
+                                    <div class="p-3 rounded border bg-body-tertiary h-100 d-flex flex-column justify-content-between">
                                         <div class="d-flex align-items-center justify-content-between mb-2">
                                             <div class="form-check mb-0 d-flex align-items-center">
                                                 <input class="form-check-input ms-1 me-2" type="checkbox" name="operadoras_chip[]" value="{{ $chaveOp }}" id="op_{{ $chaveOp }}" @checked(in_array($chaveOp, $operadorasAtuais, true))>
-                                                <label class="form-check-label small fw-bold text-dark mb-0 cursor-pointer" for="op_{{ $chaveOp }}">
+                                                <label class="form-check-label small fw-bold text-body mb-0 cursor-pointer" for="op_{{ $chaveOp }}">
                                                     <i class="fas {{ $op['icone'] }} me-1 text-secondary"></i> {{ $op['rotulo'] }}
                                                 </label>
                                             </div>
-                                            <span class="badge {{ $op['tipo'] === 'multioperadora' ? 'bg-warning-subtle text-warning-emphasis' : 'bg-info-subtle text-info-emphasis' }}" style="font-size:.7rem">{{ $op['destaque'] }}</span>
+                                            <span class="badge-status {{ $op['tipo'] === 'multioperadora' ? 'tone-gold' : 'tone-teal' }}" style="font-size:.7rem">{{ $op['destaque'] }}</span>
                                         </div>
                                         <div class="mt-2 pt-2 border-top d-flex align-items-center justify-content-between gap-2">
                                             <span class="small text-muted fw-semibold"><i class="fas fa-tag me-1 text-golden"></i> Valor do chip:</span>
@@ -165,7 +154,7 @@
                                         <i class="fas fa-plus"></i>
                                     </button>
                                 </div>
-                                <button type="button" class="btn btn-sm btn-outline-primary" id="btnAddRecursoItem">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btnAddRecursoItem">
                                     <i class="fas fa-plus me-1"></i> Novo recurso
                                 </button>
                             </div>
@@ -181,7 +170,7 @@
                                     $ativoRec = array_key_exists('ativo', (array) $rec) ? (bool) $rec['ativo'] : true;
                                     $usaValor = in_array($tipoValRec, ['mensal', 'unico'], true);
                                 @endphp
-                                <div class="recurso-item-card p-3 rounded border bg-light-subtle" data-recurso-index="{{ $idxRec }}">
+                                <div class="recurso-item-card p-3 rounded border bg-body-tertiary" data-recurso-index="{{ $idxRec }}">
                                     <div class="row g-2 align-items-end">
                                         <div class="col-12 col-md-5">
                                             <label class="form-label small fw-semibold mb-1">Recurso / Benefício</label>
@@ -229,7 +218,7 @@
             <x-admin.card title="Pacotes Adicionais de Alertas (Opcional no Carrinho)" icon="fa-bell" class="mt-3">
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                     <p class="small text-muted mb-0">Configure pacotes opcionais com valor mensal recorrente que o cliente poderá adicionar no carrinho de compras deste produto.</p>
-                    <button type="button" class="btn btn-sm btn-outline-primary" id="btnAddPacoteAlerta">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="btnAddPacoteAlerta">
                         <i class="fas fa-plus me-1"></i> Adicionar pacote de alertas
                     </button>
                 </div>
@@ -275,7 +264,7 @@
                                 </div>
                                 <div class="col-12">
                                     <label class="form-label small fw-semibold mb-1">Serviços inclusos neste pacote</label>
-                                    <textarea name="pacotes_alertas[{{ $idx }}][servicos]" class="form-control form-control-sm" rows="2" placeholder="Informe um serviço por linha ou separados por vírgula. Ex.:&#10;Alertas instantâneos no WhatsApp&#10;Alertas de ignição e movimento via SMS">{{ $servicosPacote }}</textarea>
+                                    <textarea name="pacotes_alertas[{{ $idx }}][servicos]" class="form-control form-control-sm" rows="2" data-summernote="false" placeholder="Informe um serviço por linha ou separados por vírgula. Ex.:&#10;Alertas instantâneos no WhatsApp&#10;Alertas de ignição e movimento via SMS">{{ $servicosPacote }}</textarea>
                                     <small class="form-text text-muted">Cada linha (ou item separado por vírgula) aparece como benefício listado para o cliente no carrinho.</small>
                                 </div>
                             </div>
@@ -329,10 +318,10 @@
                         <div class="small fw-semibold text-secondary mb-2">Fotos atuais publicadas ({{ count($previewFotos) }})</div>
                         <div class="d-flex flex-wrap gap-2">
                             @foreach($previewFotos as $idx => $foto)
-                                <a href="{{ produto_foto_url($foto) }}" target="_blank" rel="noopener" class="position-relative d-block rounded border overflow-hidden" style="width:68px;height:68px;background:#f8fafc" title="{{ $idx === 0 ? 'Foto principal' : 'Galeria #'.($idx + 1) }}">
+                                <a href="{{ produto_foto_url($foto) }}" target="_blank" rel="noopener" class="position-relative d-block rounded border overflow-hidden bg-body-tertiary" style="width:68px;height:68px" title="{{ $idx === 0 ? 'Foto principal' : 'Galeria #'.($idx + 1) }}">
                                     <img src="{{ produto_foto_url($foto) }}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">
                                     @if($idx === 0)
-                                        <span class="badge bg-dark text-warning position-absolute bottom-0 start-0 end-0 rounded-0" style="font-size:.6rem;padding:2px">Capa</span>
+                                        <span class="badge tone-gold position-absolute bottom-0 start-0 end-0 rounded-0" style="font-size:.6rem;padding:2px">Capa</span>
                                     @endif
                                 </a>
                             @endforeach
@@ -432,7 +421,7 @@
                 '</div>' +
                 '<div class="col-12">' +
                     '<label class="form-label small fw-semibold mb-1">Serviços inclusos neste pacote</label>' +
-                    '<textarea name="pacotes_alertas[' + idx + '][servicos]" class="form-control form-control-sm" rows="2" placeholder="Informe um serviço por linha ou separados por vírgula. Ex.:\nAlertas instantâneos no WhatsApp\nAlertas de ignição e movimento via SMS"></textarea>' +
+                    '<textarea name="pacotes_alertas[' + idx + '][servicos]" class="form-control form-control-sm" rows="2" data-summernote="false" placeholder="Informe um serviço por linha ou separados por vírgula. Ex.:\nAlertas instantâneos no WhatsApp\nAlertas de ignição e movimento via SMS"></textarea>' +
                     '<small class="form-text text-muted">Cada linha (ou item separado por vírgula) aparece como benefício listado para o cliente no carrinho.</small>' +
                 '</div>' +
             '</div>';
@@ -471,7 +460,7 @@
         function criarCardRecurso(tituloInicial) {
             var idx = proximoRecIdx++;
             var div = document.createElement('div');
-            div.className = 'recurso-item-card p-3 rounded border bg-light-subtle';
+            div.className = 'recurso-item-card p-3 rounded border bg-body-tertiary';
             div.setAttribute('data-recurso-index', String(idx));
             var safeTitle = (tituloInicial || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
             div.innerHTML =

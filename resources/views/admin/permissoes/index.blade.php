@@ -26,8 +26,8 @@
         <form method="POST" action="{{ route('admin.usuarios.promover-superadmin', auth()->user()) }}"
             data-confirmar="Deseja promover sua conta atual ({{ auth()->user()->name }}) para Super Administrador?">
             @csrf
-            <button type="submit" class="btn btn-dark btn-sm fw-bold">
-                <i class="fas fa-crown text-warning me-1"></i> Tornar-me Super Administrador
+            <button type="submit" class="btn btn-golden btn-sm fw-bold">
+                <i class="fas fa-crown me-1"></i> Tornar-me Super Administrador
             </button>
         </form>
     </div>
@@ -41,7 +41,7 @@
                 <div class="card-body p-3 d-flex flex-column justify-content-between">
                     <div>
                         <div class="d-flex align-items-center justify-content-between mb-2">
-                            <span class="badge bg-dark border border-secondary-subtle text-warning px-2 py-1">
+                            <span class="badge-status tone-gold px-2 py-1">
                                 <i class="fas {{ $meta['icone'] }} me-1"></i> {{ strtoupper($chavePerfil) }}
                             </span>
                             <span class="small text-secondary fw-semibold">
@@ -127,14 +127,14 @@
 
                         <div class="table-responsive">
                             <table class="table table-hover align-middle mb-0">
-                                <thead class="table-dark">
+                                <thead>
                                     <tr>
                                         <th style="width: 46%;">Módulo / Área do Sistema</th>
                                         <th class="text-center" style="width: 18%;">
-                                            <i class="fas fa-eye text-info me-1"></i> Ver / Acessar
+                                            <i class="fas fa-eye text-teal me-1"></i> Ver / Acessar
                                         </th>
                                         <th class="text-center" style="width: 18%;">
-                                            <i class="fas fa-pen-to-square text-warning me-1"></i> Criar / Alterar
+                                            <i class="fas fa-pen-to-square text-gold me-1"></i> Criar / Alterar
                                         </th>
                                         <th class="text-center" style="width: 18%;">
                                             <i class="fas fa-trash text-danger me-1"></i> Deletar
@@ -143,7 +143,7 @@
                                 </thead>
                                 <tbody>
                                     @foreach($grupos as $nomeGrupo => $itensGrupo)
-                                        <tr class="table-secondary">
+                                        <tr class="bg-body-tertiary">
                                             <td colspan="4" class="fw-bold small text-uppercase py-2">
                                                 {{ $nomeGrupo }}
                                             </td>

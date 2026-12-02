@@ -36,6 +36,7 @@
                             @php $padrao = $pagina['padrao'][$campo] ?? ''; @endphp
                             <x-admin.field :name="'paginas_site['.$pagina['chave'].']['.$campo.']'" :label="$rotulo"
                                 :type="$campo === 'subtitulo' ? 'textarea' : 'text'" :value="$pagina['valores'][$campo] ?? ''" :rows="3" :opcional="true"
+                                data-summernote="false"
                                 :placeholder="$padrao ?: '—'"
                                 :hint="$padrao === null ? 'Esta página não tem texto padrão: só aparece se você escrever aqui.' : 'Em branco, volta o texto original.'" />
                         @endforeach

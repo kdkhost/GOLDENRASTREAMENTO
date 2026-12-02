@@ -117,9 +117,32 @@ class CorreiosLogisticaERastreioTest extends TestCase
 
     public function test_pagina_publica_de_rastreamento_com_codigo_exibe_detalhes_e_eventos(): void
     {
+        Order::create([
+            'nome' => 'Cliente Rastreio Público',
+            'email' => 'rastreio.publico@exemplo.com.br',
+            'telefone' => '31999998888',
+            'tipo_pessoa' => 'fisica',
+            'documento' => '12345678901',
+            'entrega' => 'entrega',
+            'endereco' => 'Rua das Flores, 100',
+            'bairro' => 'Centro',
+            'cidade' => 'Divinópolis',
+            'uf' => 'MG',
+            'cep' => '35500000',
+            'subtotal_cents' => 15000,
+            'frete_cents' => 2500,
+            'desconto_cents' => 0,
+            'total_cents' => 17500,
+            'pagamento' => 'pix',
+            'status' => 'enviado',
+            'transportadora' => 'correios_sedex',
+            'codigo_rastreio' => 'QB123456789BR',
+            'consent_given' => true,
+        ]);
+
         $this->get('/rastreamento/QB123456789BR')->assertOk()
             ->assertSee('QB123456789BR')
-            ->assertSee('Histórico de Movimentações');
+            ->assertSee('Histórico Completo de Movimentações');
     }
 
     public function test_redirect_de_rastrear_para_rastreamento(): void

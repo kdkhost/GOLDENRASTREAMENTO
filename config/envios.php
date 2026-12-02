@@ -83,7 +83,7 @@ return [
         'pasta' => 'site',
         'titulo' => 'Foto do site',
         'chamada' => 'Arraste a foto aqui ou clique para escolher',
-        'formatos' => ['jpg', 'jpeg', 'png', 'webp'],
+        'formatos' => ['jpg', 'jpeg', 'png', 'webp', 'ico', 'svg'],
         'max_mb' => 6,
         'dimensao' => null,
         'proporcao' => null,

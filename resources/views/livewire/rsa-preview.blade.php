@@ -99,6 +99,7 @@
                                 </div>
                             </div>
                             <textarea class="form-control {{ $tomDesc === 'estourado' ? 'is-invalid' : '' }}" rows="2"
+                            <textarea class="form-control {{ $tomDesc === 'estourado' ? 'is-invalid' : '' }}" rows="2" data-summernote="false"
                                 wire:model.live.debounce.250ms="descricoes.{{ $posicao }}"
                                 placeholder="Descrição {{ $posicao + 1 }} (ex.: Acompanhe seu veículo em tempo real com bloqueio pelo app.)"
                                 aria-label="Descrição {{ $posicao + 1 }}">{{ $descricao }}</textarea>

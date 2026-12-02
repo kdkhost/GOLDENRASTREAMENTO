@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Support\ConteudoSite;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -65,7 +66,7 @@ class ImagensDoSitePeloCmsTest extends TestCase
 
         foreach ($slots as $registro) {
             $this->assertContains(
-                \Illuminate\Support\Str::before($registro['pagina'], ' ·'),
+                Str::before($registro['pagina'], ' ·'),
                 $nomes,
                 "O grupo '{$registro['pagina']}' não corresponde a nenhuma página de config('golden.paginas_site')."
             );
@@ -292,5 +293,34 @@ class ImagensDoSitePeloCmsTest extends TestCase
             'publicada' => '1',
             'ordem_menu' => $pagina->ordem_menu,
         ], $extras);
+    }
+
+    public function test_favicon_e_logo_usam_cache_busting_e_meta_tag_adequada(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('site/logo-nova.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28"/></svg>');
+        Storage::disk('public')->put('site/favicon-novo.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32"/></svg>');
+
+        $this->actingAs($this->admin)
+            ->from(route('admin.conteudo.imagens.index'))
+            ->post(route('admin.conteudo.imagens.update'), [
+                'imagem' => [
+                    'marca_logo' => 'site/logo-nova.svg',
+                    'favicon' => 'site/favicon-novo.svg',
+                ],
+                'alt' => [],
+            ])
+            ->assertRedirect(route('admin.conteudo.imagens.index'));
+
+        $this->assertStringContainsString('storage/site/logo-nova.svg?v=', site_img('marca_logo'));
+        $this->assertStringContainsString('storage/site/favicon-novo.svg?v=', site_img('favicon'));
+
+        $home = $this->get('/')->assertOk()->getContent();
+        $this->assertStringContainsString('type="image/svg+xml"', $home);
+        $this->assertStringContainsString('storage/site/favicon-novo.svg?v=', $home);
+
+        $tela = $this->actingAs($this->admin)->get(route('admin.conteudo.imagens.index'))->assertOk()->getContent();
+        $this->assertStringContainsString('data-sem-ajax', $tela);
+        $this->assertStringContainsString('data-summernote="false"', $tela);
     }
 }

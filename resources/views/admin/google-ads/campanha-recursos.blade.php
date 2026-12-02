@@ -28,7 +28,7 @@
     height: 64px;
     object-fit: cover;
     border-radius: 6px;
-    background: #111;
+    background: var(--login-bg-b);
 }
 </style>
 @endsection
@@ -49,11 +49,11 @@
         {{-- SEÇÃO 1: IMAGENS VINCULADAS --}}
         <x-admin.card title="Imagens vinculadas" icon="fa-image"
             descricao="Imagens e logotipos exibidos junto ao anúncio nas buscas móveis e computadores.">
-            <div class="alert alert-info d-flex align-items-start gap-2 mb-3 py-2 px-3 small border-0 bg-info-subtle text-info-emphasis">
-                <i class="fas fa-info-circle mt-1 flex-shrink-0"></i>
-                <div>
+            <div class="callout mb-3">
+                <span>
+                    <i class="fas fa-info-circle me-1" aria-hidden="true"></i>
                     <strong>Recursos Visuais no Google Ads:</strong> O Google Ads libera <strong>Logotipos da Empresa (1:1 quadrado)</strong> de imediato para qualquer conta ativa. Já as <strong>Extensões de Imagem de Anúncio (AD_IMAGE)</strong> exigem que a conta tenha mais de 60 dias de criação e histórico de veiculação em pesquisas.
-                </div>
+                </span>
             </div>
 
             @if ($imagens !== [])
@@ -88,13 +88,13 @@
                                         </div>
                                         <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
                                             @if ($imagem['tipo_rotulo'] ?? '')
-                                                <span class="badge bg-primary-subtle text-primary small py-0 px-1">{{ $imagem['tipo_rotulo'] }}</span>
+                                                <span class="badge-status tone-gold small py-0 px-1">{{ $imagem['tipo_rotulo'] }}</span>
                                             @endif
                                             @if (!empty($imagem['nivel']))
-                                                <span class="badge bg-dark-subtle text-secondary small py-0 px-1">{{ $imagem['nivel'] }}</span>
+                                                <span class="badge-status tone-neutral small py-0 px-1">{{ $imagem['nivel'] }}</span>
                                             @endif
                                             @if ($imagem['status'])
-                                                <span class="badge bg-secondary-subtle text-secondary small py-0 px-1">{{ $imagem['status'] }}</span>
+                                                <span class="badge-status tone-neutral small py-0 px-1">{{ $imagem['status'] }}</span>
                                             @endif
                                         </div>
                                     </div>
@@ -180,7 +180,7 @@
                         <div class="col-6 col-md-4 col-xl-3">
                             <div class="recurso-item p-2 h-100 d-flex flex-column justify-content-between text-center">
                                 <div>
-                                    <div class="position-relative mb-2 mx-auto" style="width: 100%; height: 90px; background: #111; border-radius: 6px; overflow: hidden; display: flex; align-items: center; justify-content: center;">
+                                    <div class="position-relative mb-2 mx-auto" style="width: 100%; height: 90px; background: var(--login-bg-b); border-radius: 6px; overflow: hidden; display: flex; align-items: center; justify-content: center;">
                                         @if ($bibSrc !== '')
                                             <img src="{{ $bibSrc }}" alt="{{ $assetBib['nome'] }}" style="max-width: 100%; max-height: 100%; object-fit: contain;" loading="lazy"
                                                 referrerpolicy="no-referrer"
@@ -217,7 +217,7 @@
                                             @csrf
                                             <input type="hidden" name="asset_id" value="{{ $assetBib['asset_id'] }}">
                                             <input type="hidden" name="tipo" value="AD_IMAGE">
-                                            <button class="btn btn-outline-primary btn-sm w-100 py-0" style="font-size: 0.75rem;">
+                                            <button class="btn btn-outline-secondary btn-sm w-100 py-0" style="font-size: 0.75rem;">
                                                 <i class="fas fa-bullhorn me-1"></i> Anúncio
                                             </button>
                                         </form>
@@ -239,7 +239,7 @@
                         <div class="col-12 col-sm-6">
                             <div class="recurso-item d-flex align-items-start justify-content-between gap-2 h-100">
                                 <div class="overflow-hidden">
-                                    <div class="fw-semibold small text-primary text-truncate">{{ $sitelink['texto'] }}</div>
+                                    <div class="fw-semibold small text-gold text-truncate">{{ $sitelink['texto'] }}</div>
                                     <div class="text-secondary small text-truncate" title="{{ $sitelink['url'] }}">{{ $sitelink['url'] }}</div>
                                     @if ($sitelink['descricao1'] !== '')
                                         <div class="text-muted small mt-1">
@@ -358,8 +358,8 @@
             @if ($empresa)
                 <div class="recurso-item d-flex align-items-center justify-content-between gap-2 py-2 px-3 mb-3">
                     <div>
-                        <div class="fw-semibold small text-primary">{{ $empresa['nome'] }}</div>
-                        <span class="badge bg-success-subtle text-success small py-0 px-1 mt-1">{{ $empresa['status'] }}</span>
+                        <div class="fw-semibold small text-gold">{{ $empresa['nome'] }}</div>
+                        <span class="badge-status tone-green small py-0 px-1 mt-1">{{ $empresa['status'] }}</span>
                     </div>
                     <form method="POST" action="{{ route('admin.google-ads.campanhas.recursos.remover', $endereco) }}"
                         data-confirmar="Desvincular o nome da empresa desta campanha?">

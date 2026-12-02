@@ -33,7 +33,7 @@
                     <x-admin.field name="valor_mensal" type="number" label="Mensalidade (R$)" col="col-6" step="0.01" min="0"
                         :value="$contrato->valor_mensal_cents ? $contrato->valor_mensal_cents / 100 : null" :opcional="true" />
                     <x-admin.field name="observacoes" type="textarea" label="Observações" col="col-12" rows="3"
-                        :value="$contrato->observacoes" :opcional="true" maxlength="5000"
+                        :value="$contrato->observacoes" :opcional="true" maxlength="5000" data-summernote="false"
                         placeholder="O que vale neste contrato: prazo, carência, kits inclusos..." />
                 </div>
                 <div class="border-top mt-3 pt-3">

@@ -13,9 +13,11 @@ class ActivityController extends Controller
     {
         $atividades = Activity::query()
             ->when($request->filled('busca'), function ($q) use ($request) {
-                $t = '%' . $request->busca . '%';
+                $t = '%'.$request->busca.'%';
                 $q->where(fn ($w) => $w->where('description', 'like', $t)
                     ->orWhere('user_name', 'like', $t)
+                    ->orWhere('action', 'like', $t)
+                    ->orWhereRaw("REPLACE(action, '_', ' ') LIKE ?", [$t])
                     ->orWhere('ip', 'like', $t));
             })
             ->when($request->filled('acao'), fn ($q) => $q->where('action', $request->acao))

@@ -36,7 +36,7 @@
                     'titulo' => 'Foto de capa da página',
                     'dica' => 'Ideal 1600 × 720 px (20:9), paisagem: ela fica atrás do título, escurecida.',
                 ])
-                <x-admin.field name="imagem_alt" label="Texto alternativo da capa" type="textarea" rows="2"
+                <x-admin.field name="imagem_alt" label="Texto alternativo da capa" type="textarea" rows="2" data-summernote="false"
                     :value="$pagina->imagem_alt" :opcional="true" maxlength="190"
                     hint="Descreve a foto para quem usa leitor de tela e para o Google." />
             </x-admin.card>
@@ -54,7 +54,7 @@
             <x-admin.card title="SEO" icon="fa-magnifying-glass" class="mt-3">
                 <div class="row g-3">
                     <x-admin.field name="meta_title" label="Meta título" :value="$pagina->meta_title" maxlength="190" :opcional="true" hint="Aparece na aba do navegador e no Google." />
-                    <x-admin.field name="meta_description" type="textarea" label="Meta descrição" :value="$pagina->meta_description" rows="3" :opcional="true" hint="Resumo de até 160 caracteres que aparece no resultado da busca." />
+                    <x-admin.field name="meta_description" type="textarea" label="Meta descrição" :value="$pagina->meta_description" rows="3" :opcional="true" data-summernote="false" hint="Resumo de até 160 caracteres que aparece no resultado da busca." />
                 </div>
             </x-admin.card>
 

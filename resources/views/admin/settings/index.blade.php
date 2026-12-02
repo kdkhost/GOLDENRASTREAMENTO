@@ -139,6 +139,32 @@
                             </div>
                         </x-admin.card>
                     </div>
+                    <div class="col-12">
+                        <x-admin.card title="Logo, Favicon e Identidade Visual" icon="fa-badge"
+                            descricao="A logomarca da empresa, o símbolo da aba do navegador (favicon) e o cartão de compartilhamento ficam centralizados em Conteúdo do site → Imagens.">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                                <div class="d-flex flex-wrap align-items-center gap-3">
+                                    <div class="d-flex align-items-center gap-2 border rounded-3 px-3 py-2 bg-body-tertiary">
+                                        <img src="{{ site_img('marca_logo') ?: asset('img/logo-golden.png') }}" alt="Logo atual" style="height:36px;max-width:120px;object-fit:contain;">
+                                        <div class="small">
+                                            <strong class="d-block">Logo atual</strong>
+                                            <span class="text-secondary">{{ site_img_enviada('marca_logo') ? 'Enviada pelo painel' : 'Padrão do pacote' }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2 border rounded-3 px-3 py-2 bg-body-tertiary">
+                                        <img src="{{ site_img('favicon') ?: asset('img/favicon.png') }}" alt="Favicon atual" style="width:28px;height:28px;object-fit:contain;">
+                                        <div class="small">
+                                            <strong class="d-block">Favicon da aba</strong>
+                                            <span class="text-secondary">{{ site_img_enviada('favicon') ? 'Enviada pelo painel' : 'Padrão do pacote' }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <a href="{{ route('admin.conteudo.imagens.index') }}#identidade" class="btn btn-outline-golden btn-sm">
+                                    <i class="fas fa-photo-film me-1" aria-hidden="true"></i> Trocar Logo e Favicon
+                                </a>
+                            </div>
+                        </x-admin.card>
+                    </div>
                 </div>
                 <div class="abas-salvar">
                     <button class="btn btn-golden"><i class="fas fa-save me-1"></i> Salvar contato e endereço</button>
@@ -254,13 +280,13 @@
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link active d-flex align-items-center gap-2" id="tab-correios-btn" data-bs-toggle="pill" data-bs-target="#tab-correios" type="button" role="tab">
                                     <i class="fas fa-truck-fast"></i> Correios
-                                    <span class="badge {{ $correiosAtivo ? 'text-bg-success' : 'text-bg-secondary' }}">{{ $correiosAtivo ? 'Ativo' : 'Off' }}</span>
+                                    <span class="badge-status {{ $correiosAtivo ? 'tone-green' : 'tone-neutral' }}">{{ $correiosAtivo ? 'Ativo' : 'Off' }}</span>
                                 </button>
                             </li>
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link d-flex align-items-center gap-2" id="tab-melhor-envio-btn" data-bs-toggle="pill" data-bs-target="#tab-melhor-envio" type="button" role="tab">
                                     <i class="fas fa-shipping-fast"></i> Melhor Envio
-                                    <span class="badge {{ $melhorEnvioAtivo ? ($melhorEnvioSandbox ? 'text-bg-warning' : 'text-bg-success') : 'text-bg-secondary' }}">
+                                    <span class="badge-status {{ $melhorEnvioAtivo ? ($melhorEnvioSandbox ? 'tone-amber' : 'tone-green') : 'tone-neutral' }}">
                                         {{ $melhorEnvioAtivo ? ($melhorEnvioSandbox ? 'Sandbox' : 'Ativo') : 'Off' }}
                                     </span>
                                 </button>
@@ -268,7 +294,7 @@
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link d-flex align-items-center gap-2" id="tab-mercado-livre-btn" data-bs-toggle="pill" data-bs-target="#tab-mercado-livre" type="button" role="tab">
                                     <i class="fas fa-bag-shopping"></i> Mercado Envios
-                                    <span class="badge {{ $mercadoLivreAtivo ? 'text-bg-success' : 'text-bg-secondary' }}">{{ $mercadoLivreAtivo ? 'Ativo' : 'Off' }}</span>
+                                    <span class="badge-status {{ $mercadoLivreAtivo ? 'tone-green' : 'tone-neutral' }}">{{ $mercadoLivreAtivo ? 'Ativo' : 'Off' }}</span>
                                 </button>
                             </li>
                         </ul>
@@ -315,7 +341,7 @@
                                                 <x-admin.field name="correios_cartao_postagem" label="Cartão de Postagem" :value="$settings['correios_cartao_postagem'] ?? ''" col="col-md-3" :opcional="true" placeholder="Ex.: 0057018901" />
                                                 <x-admin.field name="correios_usuario" label="Usuário CWS / SIGEP" :value="$settings['correios_usuario'] ?? ''" col="col-md-3" :opcional="true" placeholder="Ex.: goldenrastreamento" />
                                                 <x-admin.field name="correios_senha" type="password" label="Senha / Token CWS" :value="$settings['correios_senha'] ?? ''" col="col-md-3" :opcional="true" placeholder="••••••••" />
-                                                <x-admin.field name="correios_instrucoes_coleta" type="textarea" label="Instruções de Coleta na Empresa" :value="$settings['correios_instrucoes_coleta'] ?? ''" rows="2" col="col-12" :opcional="true" placeholder="Ex.: Coleta diária às 15h na sede da Golden Rastreamento." />
+                                                <x-admin.field name="correios_instrucoes_coleta" type="textarea" label="Instruções de Coleta na Empresa" :value="$settings['correios_instrucoes_coleta'] ?? ''" rows="2" col="col-12" :opcional="true" data-summernote="false" placeholder="Ex.: Coleta diária às 15h na sede da Golden Rastreamento." />
                                             </div>
                                         </details>
                                     </div>
@@ -378,7 +404,7 @@
                                         :placeholder="!empty($settings['mercado_livre_access_token']) ? '•••••••••••••••• (token salvo — deixe em branco para manter)' : 'Cole seu Access Token OAuth da API Mercado Livre'"
                                         hint="Necessário para consultar envios do Mercado Envios em tempo real na API oficial (api.mercadolibre.com/shipments)." />
                                     <x-admin.field name="mercado_livre_link_loja" label="Link da Loja / Anúncio Oficial no Mercado Livre" :value="$settings['mercado_livre_link_loja'] ?? ''" col="col-12" :opcional="true" placeholder="https://www.mercadolivre.com.br/loja/golden-rastreamento" />
-                                    <x-admin.field name="mercado_livre_instrucoes" type="textarea" label="Instruções e orientações do Mercado Envios" :value="$settings['mercado_livre_instrucoes'] ?? ''" rows="2" col="col-12" :opcional="true" placeholder="Ex.: O envio é gerenciado pela plataforma do Mercado Livre com código de rastreamento Mercado Envios." />
+                                    <x-admin.field name="mercado_livre_instrucoes" type="textarea" label="Instruções e orientações do Mercado Envios" :value="$settings['mercado_livre_instrucoes'] ?? ''" rows="2" col="col-12" :opcional="true" data-summernote="false" placeholder="Ex.: O envio é gerenciado pela plataforma do Mercado Livre com código de rastreamento Mercado Envios." />
                                 </div>
                             </div>
                         </div>
@@ -424,7 +450,7 @@
                     <x-admin.field name="whatsapp_box_subtitulo" label="Subtítulo" :value="$settings['whatsapp_box_subtitulo'] ?? ''" col="col-12" maxlength="180" :opcional="true" :placeholder="config('golden.whatsapp_box.subtitulo')" />
                     <x-admin.field name="whatsapp_box_flutuante" label="Dica do botão flutuante" :value="$settings['whatsapp_box_flutuante'] ?? ''" col="col-12 col-md-6" maxlength="60" :opcional="true" :placeholder="config('golden.whatsapp_box.flutuante')" hint="Aparece ao passar o mouse no botão do canto." />
                     <x-admin.field name="whatsapp_box_rodape" label="Rodapé da caixa" :value="$settings['whatsapp_box_rodape'] ?? ''" col="col-12 col-md-6" maxlength="80" :opcional="true" :placeholder="config('golden.whatsapp_box.rodape')" hint="O último link, para quem não se encaixa em nenhum canal." />
-                    <x-admin.field name="whatsapp_box_abertura" type="textarea" :rows="2" label="Mensagem do rodapé" :value="$settings['whatsapp_box_abertura'] ?? ''" col="col-12" maxlength="300" :opcional="true" :placeholder="config('golden.whatsapp_box.abertura')" hint="Já vai escrita na conversa quando o visitante toca no rodapé." />
+                    <x-admin.field name="whatsapp_box_abertura" type="textarea" :rows="2" label="Mensagem do rodapé" :value="$settings['whatsapp_box_abertura'] ?? ''" col="col-12" maxlength="300" :opcional="true" data-summernote="false" :placeholder="config('golden.whatsapp_box.abertura')" hint="Já vai escrita na conversa quando o visitante toca no rodapé." />
 
                     <div class="col-12 pt-2">
                         <span class="form-label">Atendentes humanos</span>
@@ -442,9 +468,9 @@
                                 <div class="row g-3">
                                     <x-admin.field name="{{ $chave }}_nome" label="Nome do atendente" :value="$settings[$chave.'_nome'] ?? ''" col="col-12 col-md-6" maxlength="60" :opcional="true" :placeholder="$canal['nome']" />
                                     <x-admin.field name="{{ $chave }}_desc" label="Descrição" :value="$settings[$chave.'_desc'] ?? ''" col="col-12 col-md-6" maxlength="120" :opcional="true" :placeholder="$canal['desc']" />
-                                    <x-admin.field name="{{ $chave }}_icone" type="icon" label="Ícone do canal" :value="$settings[$chave.'_icone'] ?? ''" col="col-12 col-md-6" :opcional="true" hint="Selecione visualmente pelo ícone" />
+                                    <x-admin.field name="{{ $chave }}_icone" type="icon" label="Ícone do canal" :value="$doBanco('icone', $canal['icone'])" col="col-12 col-md-6" :opcional="true" hint="Selecione visualmente pelo ícone" />
                                     <x-admin.field name="{{ $chave }}_numero" label="Número do WhatsApp" :value="$settings[$chave.'_numero'] ?? ''" col="col-12 col-md-6" maxlength="20" :opcional="true" placeholder="só dígitos" hint="Vazio, usa o principal." />
-                                    <x-admin.field name="{{ $chave }}_msg" type="textarea" :rows="2" label="Mensagem pronta no WhatsApp" :value="$settings[$chave.'_msg'] ?? ''" col="col-12" maxlength="300" :opcional="true" :placeholder="$canal['msg']" />
+                                    <x-admin.field name="{{ $chave }}_msg" type="textarea" :rows="2" label="Mensagem pronta no WhatsApp" :value="$settings[$chave.'_msg'] ?? ''" col="col-12" maxlength="300" :opcional="true" data-summernote="false" :placeholder="$canal['msg']" />
                                 </div>
                             </div>
                         @endforeach
@@ -591,7 +617,7 @@
                                     <div class="alert alert-info d-flex align-items-center gap-2 mb-3 py-2 px-3 small">
                                         <i class="fas fa-bullseye fa-lg text-info" aria-hidden="true"></i>
                                         <div>
-                                            Para configurar a <strong>Tag de Rastreamento (Pixel)</strong> e o <strong>Rótulo de Conversão de Leads</strong> do Google Ads no site, acesse a aba <a href="#aba-medicao" data-bs-toggle="tab" data-bs-target="#aba-medicao" class="alert-link text-decoration-underline">Medição</a>.
+                                            Para configurar a <strong>Tag de Rastreamento (Pixel)</strong> e o <strong>Rótulo de Conversão de Leads</strong> do Google Ads no site, acesse a aba <a href="#medicao" class="alert-link text-decoration-underline">Medição</a>.
                                         </div>
                                     </div>
                                 @endif
@@ -676,6 +702,10 @@
                             @endif
 
                             @if($id === 'slack')
+                                @php
+                                    $slackWebhookConfigurado = trim((string) (\App\Models\Setting::get('notificacoes_slack_webhook') ?: config('services.slack.webhook_url', ''))) !== '';
+                                    $sondaSlack = session('sonda_slack');
+                                @endphp
                                 <x-admin.card title="Testar Envio & Baixar Aplicativo Slack" icon="fab fa-slack" class="mt-3"
                                     :descricao="'Dispare um alerta de prova diretamente no canal do Slack para verificar a conexão do Webhook, ou baixe o aplicativo oficial para computador e smartphone.'">
                                     <div class="row g-3 align-items-center">
@@ -686,10 +716,19 @@
                                             </p>
                                             <form method="POST" action="{{ route('admin.settings.slack.sondar') }}" data-atualiza=".app-content">
                                                 @csrf
-                                                <button class="btn btn-outline-warning">
+                                                <button class="btn btn-outline-warning" @if(!$slackWebhookConfigurado) disabled @endif>
                                                     <i class="fab fa-slack me-1"></i> Disparar teste agora
                                                 </button>
+                                                @if(!$slackWebhookConfigurado)
+                                                    <span class="form-hint d-block mt-2">Preencha e salve a URL do Webhook do Slack acima para liberar o teste.</span>
+                                                @endif
                                             </form>
+                                            @if($sondaSlack)
+                                                <div class="d-flex align-items-start gap-2 mt-3">
+                                                    <x-admin.status :rotulo="$sondaSlack['titulo']" :tom="$sondaSlack['estado'] === 'ok' ? 'green' : 'red'" class="flex-shrink-0 mt-1" />
+                                                    <p class="small text-secondary mb-0">{{ $sondaSlack['texto'] }}</p>
+                                                </div>
+                                            @endif
                                         </div>
                                         <div class="col-lg-6 ps-lg-4">
                                             <h6 class="fw-bold mb-2"><i class="fas fa-download text-golden me-1"></i> Aplicativo para a Equipe</h6>
@@ -736,8 +775,8 @@
                 $preloaderFundo = $settings['preloader_fundo'] ?? 'radial_dark';
                 $preloaderTitulo = $settings['preloader_titulo'] ?? ($golden['marca']['nome'] ?? 'Golden Rastreamento');
                 $preloaderSubtitulo = $settings['preloader_subtitulo'] ?? 'Proteção e monitoramento 24h';
-                $preloaderCor = $settings['preloader_cor'] ?? '#d4a017';
-                $preloaderCorSecundaria = $settings['preloader_cor_secundaria'] ?? '#f59e0b';
+                $preloaderCor = $settings['preloader_cor'] ?? config('golden.preloader.cor_padrao');
+                $preloaderCorSecundaria = $settings['preloader_cor_secundaria'] ?? config('golden.preloader.cor_secundaria_padrao');
                 $preloaderIconeTipo = $settings['preloader_icone_tipo'] ?? 'icone';
                 $preloaderIcone = $settings['preloader_icone'] ?? 'fa-location-crosshairs';
                 $preloaderBadgeAtivo = ($settings['preloader_badge_ativo'] ?? '1') === '1';
@@ -814,9 +853,9 @@
                                     <label class="form-label fw-semibold" for="preloader_fundo">Tema de Fundo & Atmosfera</label>
                                     <select class="form-select" id="preloader_fundo" name="preloader_fundo">
                                         <option value="radial_dark" @selected($preloaderFundo === 'radial_dark')>Escuro Profundo (Degradê Radial Noturno)</option>
-                                        <option value="oled_black" @selected($preloaderFundo === 'oled_black')>Preto Absoluto OLED (#000000 - Contraste Máximo)</option>
+                                        <option value="oled_black" @selected($preloaderFundo === 'oled_black')>Preto Absoluto OLED (Contraste Máximo)</option>
                                         <option value="glass_blur" @selected($preloaderFundo === 'glass_blur')>Vidro Fosco Translúcido (Glassmorphism Blur)</option>
-                                        <option value="aurora_gold" @selected($preloaderFundo === 'aurora_gold')>Aurora Dourada (Nébula Ouro & Âmbar)</option>
+                                        <option value="aurora_gold" @selected($preloaderFundo === 'aurora_gold')>Aurora Dourada (Nébula Ouro &amp; Âmbar)</option>
                                     </select>
                                 </div>
 
@@ -827,11 +866,9 @@
                                         <input type="text" class="form-control form-control-sm font-monospace" id="preloader_cor_hex" value="{{ $preloaderCor }}" maxlength="7">
                                     </div>
                                     <div class="d-flex gap-1 mt-1 flex-wrap">
-                                        <button type="button" class="badge border-0 p-1 btn-paleta" style="background:#d4a017;color:#000" data-cor="#d4a017">Golden</button>
-                                        <button type="button" class="badge border-0 p-1 btn-paleta" style="background:#f59e0b;color:#000" data-cor="#f59e0b">Âmbar</button>
-                                        <button type="button" class="badge border-0 p-1 btn-paleta" style="background:#06b6d4;color:#000" data-cor="#06b6d4">Ciano</button>
-                                        <button type="button" class="badge border-0 p-1 btn-paleta" style="background:#10b981;color:#000" data-cor="#10b981">Esmeralda</button>
-                                        <button type="button" class="badge border-0 p-1 btn-paleta" style="background:#ef4444;color:#fff" data-cor="#ef4444">Rubi</button>
+                                        @foreach(config('golden.preloader.paletas', []) as $paleta)
+                                            <button type="button" class="badge border-0 p-1 btn-paleta" style="background:{{ $paleta['cor'] }};color:{{ $paleta['texto'] }}" data-cor="{{ $paleta['cor'] }}">{{ $paleta['rotulo'] }}</button>
+                                        @endforeach
                                     </div>
                                 </div>
 
@@ -970,15 +1007,15 @@
                             descricao="Veja as alterações visuais em tempo real antes de salvar.">
                             
                             {{-- Moldura do Dispositivo / Viewport --}}
-                            <div class="border rounded-4 overflow-hidden shadow-lg position-relative" style="background:#0b0d12; min-height: 440px;">
+                            <div class="border rounded-4 overflow-hidden shadow-lg position-relative" style="background:{{ config('golden.preloader.fundo_preview') }}; min-height: 440px;">
                                 <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom border-dark bg-dark text-white-50 small">
                                     <div class="d-flex align-items-center gap-1">
-                                        <span class="rounded-circle bg-danger d-inline-block" style="width:10px;height:10px;"></span>
-                                        <span class="rounded-circle bg-warning d-inline-block" style="width:10px;height:10px;"></span>
-                                        <span class="rounded-circle bg-success d-inline-block" style="width:10px;height:10px;"></span>
+                                        <span class="rounded-circle d-inline-block" style="width:10px;height:10px;background:var(--brand-red);"></span>
+                                        <span class="rounded-circle d-inline-block" style="width:10px;height:10px;background:var(--brand-gold);"></span>
+                                        <span class="rounded-circle d-inline-block" style="width:10px;height:10px;background:var(--brand-teal);"></span>
                                     </div>
                                     <span class="small font-monospace text-secondary" id="previewLabelEstilo">Radar GPS Tático</span>
-                                    <span class="badge bg-secondary" id="previewBadgeRes">Ao vivo</span>
+                                    <span class="badge-status tone-neutral" id="previewBadgeRes">Ao vivo</span>
                                 </div>
 
                                 {{-- Palco da Simulação --}}
@@ -1023,9 +1060,11 @@
 {{-- Script de Sincronização em Tempo Real (Live Preview) --}}
 @push('scripts')
 <script>
-document.addEventListener('DOMContentLoaded', function () {
+(function () {
+function initPreloaderPreview() {
     var container = document.getElementById('gpPreviewContainer');
-    if (!container) return;
+    if (!container || container.dataset.previewBound === '1') return;
+    container.dataset.previewBound = '1';
 
     var elEstilo = document.getElementById('preloader_estilo');
     var elFundo = document.getElementById('preloader_fundo');
@@ -1219,7 +1258,15 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Inicializa preview
     sincronizar();
-});
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initPreloaderPreview);
+} else {
+    initPreloaderPreview();
+}
+document.addEventListener('golden:trocou', initPreloaderPreview);
+})();
 </script>
 @endpush
 @endsection

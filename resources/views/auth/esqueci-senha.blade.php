@@ -74,20 +74,6 @@
             </button>
         </div>
 
-        @if (session('status'))
-            <div style="padding:14px 16px;border-radius:12px;background:rgba(212,168,67,0.12);border:1px solid rgba(212,168,67,0.3);color:var(--login-text);font-size:.88rem;line-height:1.5;margin-bottom:20px;display:flex;align-items:flex-start;gap:10px">
-                <i class="fa-solid fa-circle-check" style="color:var(--brand-gold);margin-top:3px;font-size:1.05rem"></i>
-                <span>{{ session('status') }}</span>
-            </div>
-        @endif
-
-        @if (session('error'))
-            <div style="padding:14px 16px;border-radius:12px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.3);color:var(--login-text);font-size:.88rem;line-height:1.5;margin-bottom:20px;display:flex;align-items:flex-start;gap:10px">
-                <i class="fa-solid fa-triangle-exclamation" style="color:#ef4444;margin-top:3px;font-size:1.05rem"></i>
-                <span>{{ session('error') }}</span>
-            </div>
-        @endif
-
         {{-- FORMULÁRIO 1: POR E-MAIL --}}
         <form method="POST" action="{{ route('password.email') }}" id="formEmail" style="{{ $abaAtiva === 'celular' ? 'display:none;' : '' }}">
             @csrf
@@ -203,5 +189,6 @@
     }
 })();
 </script>
+@include('partials.avisos', ['confirmacoes' => false])
 </body>
 </html>

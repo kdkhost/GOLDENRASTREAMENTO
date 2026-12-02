@@ -34,20 +34,20 @@
                                 <div class="col-12 col-md-6">
                                     <div class="card p-3 h-100 cursor-pointer border hover-border-golden objetivo-card active" data-objetivo="vendas" style="cursor: pointer; background: rgba(212,160,23,0.06); border-color: rgba(212,160,23,0.4) !important;">
                                         <div class="d-flex align-items-center gap-2 mb-1">
-                                            <span class="badge bg-warning text-dark"><i class="fas fa-shopping-cart me-1"></i> Vendas Diretas</span>
-                                            <span class="badge bg-success-subtle text-success small py-0">Alta Conversão</span>
+                                            <span class="badge-status tone-gold"><i class="fas fa-shopping-cart me-1"></i> Vendas Diretas</span>
+                                            <span class="badge-status tone-green small py-0">Alta Conversão</span>
                                         </div>
-                                        <div class="small fw-semibold text-light mb-1">Kits de Rastreadores e Planos</div>
+                                        <div class="small fw-semibold text-body mb-1">Kits de Rastreadores e Planos</div>
                                         <div class="text-secondary small">Focado em fechamento imediato com planos a partir de R$ 49,90/mês, rastreador J16 4G com chip M2M, preços transparentes e chamada "Compre Já".</div>
                                     </div>
                                 </div>
                                 <div class="col-12 col-md-6">
                                     <div class="card p-3 h-100 cursor-pointer border hover-border-golden objetivo-card" data-objetivo="pesquisa" style="cursor: pointer; background: rgba(255,255,255,0.02); border-color: rgba(255,255,255,0.1);">
                                         <div class="d-flex align-items-center gap-2 mb-1">
-                                            <span class="badge bg-info-subtle text-info"><i class="fas fa-search me-1"></i> Pesquisa & Tráfego</span>
-                                            <span class="badge bg-primary-subtle text-primary small py-0">Volume de Buscas</span>
+                                            <span class="badge-status tone-teal"><i class="fas fa-search me-1"></i> Pesquisa &amp; Tráfego</span>
+                                            <span class="badge-status tone-gold small py-0">Volume de Buscas</span>
                                         </div>
-                                        <div class="small fw-semibold text-light mb-1">Captura de Dúvidas e Busca Orgânica</div>
+                                        <div class="small fw-semibold text-body mb-1">Captura de Dúvidas e Busca Orgânica</div>
                                         <div class="text-secondary small">Focado em capturar quem busca no Google por "como rastrear carro", "melhor rastreador com bloqueio", autoridade da Golden e cliques qualificados.</div>
                                     </div>
                                 </div>
@@ -92,18 +92,18 @@
                             placeholder="https://goldenrastreamento.com.br/planos"
                             hint="É a página que o anúncio abre. Só o que existe no site." />
 
-                        <x-admin.field name="regioes" type="textarea" label="Regiões" :required="true" :rows="2" col="col-12" maxlength="255"
+                        <x-admin.field name="regioes" type="textarea" label="Regiões" :required="true" :rows="2" col="col-12" maxlength="255" data-summernote="false"
                             placeholder="São Paulo&#10;Campinas&#10;Santos"
                             hint="Uma região por linha. Vale cidade, estado ou país — o Google resolve o resto." />
 
-                        <x-admin.field name="publico" type="textarea" label="Público" :rows="3" col="col-12" maxlength="500" :opcional="true"
+                        <x-admin.field name="publico" type="textarea" label="Público" :rows="3" col="col-12" maxlength="500" :opcional="true" data-summernote="false"
                             placeholder="Transportadoras e locadoras com frota de 10 a 200 veículos." />
 
-                        <x-admin.field name="oferta" type="textarea" label="Oferta e argumentos" :rows="3" col="col-12" maxlength="500" :opcional="true"
+                        <x-admin.field name="oferta" type="textarea" label="Oferta e argumentos" :rows="3" col="col-12" maxlength="500" :opcional="true" data-summernote="false"
                             placeholder="Instalação no mesmo dia, suporte 24 h e plataforma própria para acompanhar."
                             hint="O que pode ser prometido — nada além disso é dito no anúncio." />
 
-                        <x-admin.field name="observacoes" type="textarea" label="Observações" :rows="2" col="col-12" maxlength="1000" :opcional="true"
+                        <x-admin.field name="observacoes" type="textarea" label="Observações" :rows="2" col="col-12" maxlength="1000" :opcional="true" data-summernote="false"
                             placeholder="O que evitar, restrições de horário, termos que não podem aparecer." />
 
                         <div class="col-12 d-flex flex-wrap align-items-center gap-2">
@@ -197,7 +197,7 @@
                 <x-admin.field name="tom" label="Tom" :value="$ficha->tom" maxlength="160" col="col-12" :opcional="true"
                     placeholder="direto, técnico e sem promessa exagerada" :travado="! $ehAdmin" />
                 <x-admin.field name="instrucoes" type="textarea" label="Instruções" :value="$ficha->instrucoes" :rows="6" maxlength="4000"
-                    col="col-12" :opcional="true"
+                    col="col-12" :opcional="true" data-summernote="false"
                     hint="Vai como ordem para a IA em toda geração: o que ela pode dizer, o que nunca pode prometer."
                     :travado="! $ehAdmin" />
 

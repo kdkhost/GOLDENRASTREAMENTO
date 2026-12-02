@@ -163,11 +163,11 @@
                     <div class="col-12 col-md-6">
                         <div class="recurso-item h-100 p-2" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px;">
                             <div class="d-flex align-items-center justify-content-between mb-1">
-                                <span class="fw-semibold text-primary small"><i class="fas fa-arrow-up-right-from-square me-1"></i> {{ $sitelink['texto'] }}</span>
-                                <span class="badge bg-secondary-subtle text-secondary small py-0" style="font-size: 0.7rem;">Sitelink</span>
+                                <span class="fw-semibold text-gold small"><i class="fas fa-arrow-up-right-from-square me-1"></i> {{ $sitelink['texto'] }}</span>
+                                <span class="badge-status tone-neutral small py-0" style="font-size: 0.7rem;">Sitelink</span>
                             </div>
                             @if (!empty($sitelink['descricao1']))
-                                <div class="text-light small" style="font-size: 0.8rem;">
+                                <div class="text-body small" style="font-size: 0.8rem;">
                                     {{ $sitelink['descricao1'] }}
                                     @if (!empty($sitelink['descricao2']))
                                         · {{ $sitelink['descricao2'] }}
@@ -191,13 +191,13 @@
                     <div class="col-12 col-sm-6 col-md-4">
                         <div class="recurso-item p-2 h-100 d-flex flex-column justify-content-between" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px;">
                             <div>
-                                <div class="position-relative mb-2 mx-auto rounded overflow-hidden" style="width: 100%; height: 95px; background: #111; display: flex; align-items: center; justify-content: center;">
+                                <div class="position-relative mb-2 mx-auto rounded overflow-hidden" style="width: 100%; height: 95px; background: var(--login-bg-b); display: flex; align-items: center; justify-content: center;">
                                     @if ($imgRec['existe'])
                                         <img src="{{ $imgRec['url'] }}" alt="{{ $imgRec['nome'] }}" style="max-width: 100%; max-height: 100%; object-fit: cover;" loading="lazy">
                                     @else
                                         <i class="fas fa-image text-secondary"></i>
                                     @endif
-                                    <span class="position-absolute top-0 end-0 m-1 badge {{ $imgRec['tipo'] === 'BUSINESS_LOGO' ? 'bg-warning text-dark' : 'bg-primary' }} py-0" style="font-size: 0.65rem;">
+                                    <span class="position-absolute top-0 end-0 m-1 badge-status {{ $imgRec['tipo'] === 'BUSINESS_LOGO' ? 'tone-gold' : 'tone-teal' }} py-0" style="font-size: 0.65rem;">
                                         {{ $imgRec['tipo'] === 'BUSINESS_LOGO' ? 'Logotipo (1:1)' : 'Extensão Imagem' }}
                                     </span>
                                 </div>
@@ -208,8 +208,8 @@
                     </div>
                 @endforeach
             </div>
-            <div class="alert alert-info py-2 px-3 small border-0 bg-info-subtle text-info-emphasis mt-3 mb-0">
-                <i class="fas fa-shield-halved me-1"></i> Ao aplicar este plano, o <strong>Logotipo da Golden Rastreamento</strong> e os <strong>Sitelinks</strong> são vinculados automaticamente à campanha no Google Ads.
+            <div class="callout mt-3 mb-0">
+                <span><i class="fas fa-shield-halved me-1"></i> Ao aplicar este plano, o <strong>Logotipo da Golden Rastreamento</strong> e os <strong>Sitelinks</strong> são vinculados automaticamente à campanha no Google Ads.</span>
             </div>
         </x-admin.card>
 
@@ -272,11 +272,11 @@
                             <code>{{ $campanhaCriada !== '' ? $campanhaCriada : '—' }}</code>
                             <div class="mt-1">
                                 @if (($aplicacao['status'] ?? 'PAUSED') === 'ENABLED')
-                                    <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                    <span class="badge-status tone-green">
                                         <i class="fas fa-play me-1" aria-hidden="true"></i> {{ $aplicacao['status_rotulo'] ?? 'Ativa' }}
                                     </span>
                                 @else
-                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle">
+                                    <span class="badge-status tone-amber">
                                         <i class="fas fa-pause me-1" aria-hidden="true"></i> {{ $aplicacao['status_rotulo'] ?? 'Pausada' }}
                                     </span>
                                 @endif

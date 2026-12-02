@@ -229,6 +229,7 @@ class PasswordResetController extends Controller
 
         return view('auth.redefinir-senha', [
             'user' => $user,
+            'infoEmail' => $request->session()->get('info_email'),
         ]);
     }
 

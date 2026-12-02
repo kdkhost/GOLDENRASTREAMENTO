@@ -91,6 +91,7 @@
                             {{ $fatura['saldo_cents'] > 0 ? 'Pagar' : 'Abrir' }}
                         </a>
                     @elseif(empty($fatura['id']))
+                    @else
                         <span class="small text-secondary">Pelo atendimento</span>
                     @endif
                 </div>

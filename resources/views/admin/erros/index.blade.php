@@ -42,7 +42,7 @@
                 @foreach($paginas as $p)
                     <tr>
                         <td>
-                            <span class="badge" style="font-size: 0.95rem; font-weight: 800; background: rgba(245, 179, 1, 0.15); color: #f5b301; border: 1px solid rgba(245, 179, 1, 0.35); padding: 6px 12px; border-radius: 8px;">
+                            <span class="badge-status tone-gold fw-bold fs-6">
                                 HTTP {{ $p->code }}
                             </span>
                         </td>
@@ -57,16 +57,16 @@
                         </td>
                         <td class="text-center">
                             @if($p->show_whatsapp_button)
-                                <span class="badge text-bg-success"><i class="fab fa-whatsapp me-1"></i> Ativo</span>
+                                <span class="badge-status tone-green"><i class="fab fa-whatsapp me-1"></i> Ativo</span>
                             @else
-                                <span class="badge text-bg-secondary">Oculto</span>
+                                <span class="badge-status tone-neutral">Oculto</span>
                             @endif
                         </td>
                         <td class="text-center">
                             @if($p->active)
-                                <span class="badge bg-success-subtle text-success border border-success-subtle">Personalizada</span>
+                                <span class="badge-status tone-green">Personalizada</span>
                             @else
-                                <span class="badge bg-secondary-subtle text-secondary border">Padrão</span>
+                                <span class="badge-status tone-neutral">Padrão</span>
                             @endif
                         </td>
                         <td class="text-end">

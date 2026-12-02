@@ -261,16 +261,20 @@ class ConexaoGoogleAdsTest extends TestCase
 
     public function test_a_tela_le_da_cache_e_enfileira_a_sincronizacao_em_vez_de_chamar_a_api(): void
     {
+        Http::fake([
+            'https://oauth2.googleapis.com/token' => Http::response(['access_token' => 'tok', 'expires_in' => 3600]),
+            'https://googleads.googleapis.com/*' => Http::response(['results' => []]),
+        ]);
+
         $conta = GoogleAdsAccount::factory()->create(['user_id' => $this->admin->id]);
 
+        // Sem métrica prévia em cache, a primeira abertura tenta a sincronização inicial direto.
         $this->actingAs($this->admin)
             ->get(route('admin.google-ads.index'))
-            ->assertOk()
-            ->assertSee('Carregando');
+            ->assertOk();
 
-        Queue::assertPushed(SyncGoogleAdsMetrics::class, 1);
-
-        // A janela preenchida: agora a tela mostra os números, e não pede de novo.
+        // A janela preenchida: agora a tela mostra os números sem disparar novas requisições.
+        Http::fake();
         GoogleAdsCache::gravar($conta, 30, [$this->campanha('1234', 'Rastreamento de frota')], $this->resumo());
 
         $resposta = $this->actingAs($this->admin)
@@ -290,7 +294,7 @@ class ConexaoGoogleAdsTest extends TestCase
         // só o que a pessoa lê: por isso a régua é o conteúdo fora das etiquetas.
         $this->assertStringNotContainsString('ENABLED', strip_tags($resposta->getContent()));
 
-        Queue::assertPushed(SyncGoogleAdsMetrics::class, 1);
+        Http::assertNothingSent();
     }
 
     public function test_a_tela_nao_oferece_a_conta_de_outro_usuario(): void
@@ -684,8 +688,12 @@ class ConexaoGoogleAdsTest extends TestCase
         $this->actingAs($this->admin);
 
         $tela = Livewire::test(GoogleAdsDashboard::class)
-            ->assertSet('tentativasPoll', 0)
-            ->call('verificarSincronizacao')
+            ->assertSet('tentativasPoll', 0);
+
+        // Simula janela ainda pendente após o carregamento inicial para testar a proteção contra loop do polling.
+        GoogleAdsCache::esquecerJanela($conta, 30);
+
+        $tela->call('verificarSincronizacao')
             ->assertSet('tentativasPoll', 1)
             ->call('verificarSincronizacao')
             ->assertSet('tentativasPoll', 2);

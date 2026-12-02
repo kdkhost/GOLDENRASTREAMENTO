@@ -98,7 +98,7 @@ class MilitaryShield
 
         // Administradores e operadores autenticados nunca são bloqueados pelo WAF
         $user = $this->usuarioAutenticado($request);
-        if ($user && in_array($user->role, ['admin', 'vendedor'], true)) {
+        if ($user && in_array($user->role, ['superadmin', 'admin', 'vendedor'], true)) {
             return null;
         }
 

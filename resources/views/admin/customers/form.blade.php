@@ -45,7 +45,7 @@
                     <x-admin.field name="valor_anual" type="number" label="Valor anual (R$)" :value="$cliente->valor_anual_cents ? $cliente->valor_anual_cents / 100 : null" col="col-6 col-md-4" step="0.01" min="0" :opcional="true" />
                     <x-admin.field name="owner_id" type="select" label="Responsável" :value="$cliente->owner_id" :options="$responsaveis" empty="Sem responsável" col="col-6 col-md-4" :opcional="true" />
 
-                    <x-admin.field name="observacoes" type="textarea" label="Observações" :value="$cliente->observacoes" rows="3" :opcional="true" maxlength="5000" />
+                    <x-admin.field name="observacoes" type="textarea" label="Observações" :value="$cliente->observacoes" rows="3" :opcional="true" maxlength="5000" data-summernote="false" />
                 </div>
                 <button class="btn btn-golden mt-3"><i class="fas fa-save me-1"></i> {{ $editando ? 'Salvar cliente' : 'Cadastrar cliente' }}</button>
             </form>

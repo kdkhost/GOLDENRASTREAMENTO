@@ -62,4 +62,30 @@ class ExtensaoDoArquivoEnviadoTest extends TestCase
         $this->assertMatchesRegularExpression('#^produtos/rastreador-j16-original-[a-zA-Z0-9]{8}\.png$#', $caminho);
         Storage::disk('public')->assertExists($caminho);
     }
+
+    public function test_site_imagem_aceita_ico_binario_valido(): void
+    {
+        // Cabeçalho mínimo válido de arquivo .ico (reserved=0, type=1, count=1, dir 16 bytes)
+        $ico = "\x00\x00\x01\x00\x01\x00\x10\x10\x00\x00\x01\x00\x20\x00\x04\x00\x00\x00\x16\x00\x00\x00PNG0";
+        $caminho = Envio::guardar($this->arquivoComConteudo($ico, 'favicon.ico'), 'site_imagem')['caminho'];
+
+        $this->assertMatchesRegularExpression('#^site/favicon-[a-zA-Z0-9]{8}\.ico$#', $caminho);
+        Storage::disk('public')->assertExists($caminho);
+    }
+
+    public function test_site_imagem_sanitiza_svg_removendo_scripts_e_event_handlers(): void
+    {
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40"><script>alert(1)</script><circle onclick="evil()" cx="10" cy="10" r="5"/><a href="javascript:alert(2)"><rect width="10" height="10"/></a></svg>';
+        $caminho = Envio::guardar($this->arquivoComConteudo($svg, 'marca-golden.svg'), 'site_imagem')['caminho'];
+
+        $this->assertMatchesRegularExpression('#^site/marca-golden-[a-zA-Z0-9]{8}\.svg$#', $caminho);
+        $gravado = (string) Storage::disk('public')->get($caminho);
+        $this->assertStringNotContainsString('<script', $gravado);
+        $this->assertStringNotContainsString('onclick=', $gravado);
+        $this->assertStringNotContainsString('javascript:', strtolower($gravado));
+
+        $desc = Envio::descritor($caminho, 'site_imagem');
+        $this->assertSame(120, $desc['largura']);
+        $this->assertSame(40, $desc['altura']);
+    }
 }

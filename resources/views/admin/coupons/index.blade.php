@@ -27,7 +27,7 @@
     @foreach($cupons as $c)
         <tr>
             <td>
-                <span class="badge bg-dark text-warning fw-bold px-2 py-1" style="letter-spacing:.04em">{{ $c->codigo }}</span>
+                <span class="badge-status tone-gold fw-bold" style="letter-spacing:.04em">{{ $c->codigo }}</span>
                 @if($c->descricao)
                     <div class="small text-secondary mt-1">{{ $c->descricao }}</div>
                 @endif

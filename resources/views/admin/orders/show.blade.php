@@ -26,27 +26,27 @@
                                 $infoChip = \App\Models\Product::OPERADORAS_CHIP[$it->chip_operadora] ?? null;
                             @endphp
                             <div class="mt-1 d-flex flex-wrap gap-1 align-items-center">
-                                <span class="badge bg-warning-subtle text-dark border border-warning" style="font-size:.76rem">
-                                    <i class="fas fa-sim-card text-warning me-1"></i> Chip: <strong>{{ $infoChip['nome'] ?? ucfirst($it->chip_operadora) }}</strong>
+                                <span class="badge-status tone-amber" style="font-size:.76rem">
+                                    <i class="fas fa-sim-card me-1"></i> Chip: <strong>{{ $infoChip['nome'] ?? ucfirst($it->chip_operadora) }}</strong>
                                 </span>
-                                <span class="badge bg-success-subtle text-success border border-success" style="font-size:.76rem">
-                                    <i class="fas fa-check-circle text-success me-1"></i> Benefício: Chip incluso no pedido
+                                <span class="badge-status tone-green" style="font-size:.76rem">
+                                    <i class="fas fa-check-circle me-1"></i> Benefício: Chip incluso no pedido
                                 </span>
                             </div>
                         @endif
                         @if(!empty($it->pacotes_alertas))
                             <div class="mt-1 d-flex flex-wrap gap-1 align-items-center">
                                 @foreach((array) $it->pacotes_alertas as $pacotePedido)
-                                    <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle" style="font-size:.75rem">
+                                    <span class="badge-status tone-gold" style="font-size:.75rem">
                                         <i class="fas fa-bell me-1"></i> {{ $pacotePedido['nome'] ?? 'Pacote de Alertas' }} (+ {{ brl((int) ($pacotePedido['valor_cents'] ?? 0)) }}/mês)
                                     </span>
                                 @endforeach
                             </div>
                         @endif
                         @if(($it->mensalidade_cents ?? 0) > 0)
-                            <div class="small mt-1 {{ $it->cobrar_mensalidade_hoje ? 'text-teal fw-semibold' : 'text-primary' }}">
+                            <div class="small mt-1 {{ $it->cobrar_mensalidade_hoje ? 'text-teal fw-semibold' : 'text-gold' }}">
                                 <i class="fas fa-repeat me-1"></i> Mensalidade: {{ brl($it->mensalidade_cents) }}/mês
-                                <span class="badge {{ $it->cobrar_mensalidade_hoje ? 'bg-info-subtle text-info-emphasis' : 'bg-secondary-subtle text-secondary-emphasis' }} ms-1">
+                                <span class="badge-status {{ $it->cobrar_mensalidade_hoje ? 'tone-teal' : 'tone-neutral' }} ms-1">
                                     {{ $it->cobrar_mensalidade_hoje ? '1ª Mensalidade paga hoje' : 'Pós-paga (faturar após 30 dias)' }}
                                 </span>
                             </div>
@@ -74,15 +74,15 @@
                 @if($mensalidadePagaHoje > 0)
                     <dt>1ª Mensalidade (paga hoje)</dt><dd class="text-teal">{{ brl($mensalidadePagaHoje) }}</dd>
                 @elseif(($pedido->mensalidade_total_cents ?? 0) > 0)
-                    <dt>1ª Mensalidade (pós-paga)</dt><dd class="text-primary">Faturar após 30 dias</dd>
+                    <dt>1ª Mensalidade (pós-paga)</dt><dd class="text-gold">Faturar após 30 dias</dd>
                 @endif
                 @if($pedido->frete_cents)
                     <dt>Frete</dt><dd>{{ $pedido->frete_cents > 0 ? brl($pedido->frete_cents) : 'Grátis' }}</dd>
                 @endif
                 @if($pedido->desconto_cents)
-                    <dt>Desconto @if($pedido->cupom_codigo)<span class="badge bg-success-subtle text-success ms-1">{{ $pedido->cupom_codigo }}</span>@endif</dt><dd>- {{ brl($pedido->desconto_cents) }}</dd>
+                    <dt>Desconto @if($pedido->cupom_codigo)<span class="badge-status tone-green ms-1">{{ $pedido->cupom_codigo }}</span>@endif</dt><dd>- {{ brl($pedido->desconto_cents) }}</dd>
                 @elseif($pedido->cupom_codigo)
-                    <dt>Cupom</dt><dd><span class="badge bg-success-subtle text-success">{{ $pedido->cupom_codigo }} (Frete grátis)</span></dd>
+                    <dt>Cupom</dt><dd><span class="badge-status tone-green">{{ $pedido->cupom_codigo }} (Frete grátis)</span></dd>
                 @endif
                 <dt>Total pago hoje</dt><dd class="text-gold fw-bold">{{ brl($pedido->total_cents) }}</dd>
                 @if(($pedido->mensalidade_total_cents ?? 0) > 0)
@@ -136,9 +136,9 @@
             descricao="Defina a transportadora, insira o código de rastreio e notifique o cliente por e-mail.">
             <x-slot:actions>
                 @if($pedido->possuiRastreio())
-                    <span class="badge bg-success"><i class="fas fa-barcode me-1"></i> Rastreio ativo</span>
+                    <span class="badge-status tone-green"><i class="fas fa-barcode me-1"></i> Rastreio ativo</span>
                 @else
-                    <span class="badge bg-secondary">Aguardando despacho</span>
+                    <span class="badge-status tone-neutral">Aguardando despacho</span>
                 @endif
             </x-slot:actions>
 
@@ -250,7 +250,7 @@
                             value="{{ $destinoSugestao }}" placeholder="Cidade / UF da parada">
                     </div>
                     <div class="col-12">
-                        <textarea name="detalhe" id="paradaDetalhe" rows="2" class="form-control form-control-sm" maxlength="500"
+                        <textarea name="detalhe" id="paradaDetalhe" rows="2" class="form-control form-control-sm" maxlength="500" data-summernote="false"
                             placeholder="Detalhes da parada exibidos ao cliente (ex.: Conferido e liberado para entrega)..."></textarea>
                     </div>
                     <div class="col-4">
@@ -313,7 +313,7 @@
                 <div class="border-top mt-3 pt-3">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <span class="small fw-bold text-secondary text-uppercase"><i class="fas fa-satellite me-1"></i> Consulta em Tempo Real</span>
-                        <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" id="btnConsultarRastreio">
+                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" id="btnConsultarRastreio">
                             <i class="fas fa-rotate me-1" id="iconConsultar"></i> Consultar agora
                         </button>
                     </div>
@@ -321,7 +321,7 @@
                     <div id="resultadoRastreio" class="small p-2 rounded bg-body-tertiary border">
                         <div class="d-flex align-items-center justify-content-between">
                             <span><strong>Código:</strong> <code>{{ $pedido->codigo_rastreio }}</code></span>
-                            <span class="badge bg-secondary">{{ $pedido->transportadoraLabel() }}</span>
+                            <span class="badge-status tone-neutral">{{ $pedido->transportadoraLabel() }}</span>
                         </div>
                         <div id="detalhesRastreioConteudo" class="mt-2 text-muted">
                             Clique em "Consultar agora" para buscar o status atualizado nos Correios.
@@ -373,7 +373,7 @@
                 <x-admin.field name="status" type="select" label="Status" col="col-6" :value="$pedido->status" :options="$statuses" />
                 <x-admin.field name="pagamento" type="select" label="Pagamento" col="col-6" :value="$pedido->pagamento" :options="\App\Models\Order::PAGAMENTOS" />
                 <x-admin.field name="observacao" label="Recado para a linha do tempo" col="col-12" :opcional="true" maxlength="255" placeholder="Ex.: Pagamento confirmado, enviamos hoje." />
-                <x-admin.field name="notas" type="textarea" label="Notas internas" col="col-12" :value="$pedido->notas" rows="3" :opcional="true" />
+                <x-admin.field name="notas" type="textarea" label="Notas internas" col="col-12" :value="$pedido->notas" rows="3" :opcional="true" data-summernote="false" />
                 <div class="col-12">
                     <button class="btn btn-golden btn-sm"><i class="fas fa-save me-1"></i> Atualizar pedido</button>
                 </div>
@@ -390,8 +390,11 @@
 
 @push('scripts')
 <script>
-document.addEventListener('DOMContentLoaded', function () {
+(function () {
+function initPedidoControles() {
     document.querySelectorAll('.btn-atalho-parada').forEach(function (btnAtalho) {
+        if (btnAtalho.dataset.atalhoBound === '1') return;
+        btnAtalho.dataset.atalhoBound = '1';
         btnAtalho.addEventListener('click', function () {
             const st = document.getElementById('paradaStatus');
             const un = document.getElementById('paradaUnidade');
@@ -410,7 +413,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const containerConteudo = document.getElementById('detalhesRastreioConteudo');
     const iconConsultar = document.getElementById('iconConsultar');
 
-    if (!btnConsultar || !containerConteudo) return;
+    if (!btnConsultar || !containerConteudo || btnConsultar.dataset.rastreioBound === '1') return;
+    btnConsultar.dataset.rastreioBound = '1';
 
     btnConsultar.addEventListener('click', function () {
         btnConsultar.disabled = true;
@@ -436,7 +440,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const r = data.rastreio;
             let html = '<div class="mt-2 pt-2 border-top">';
             html += '<div class="d-flex justify-content-between align-items-center mb-1">';
-            html += '<span class="badge bg-primary">' + (r.status || 'Em trânsito') + '</span>';
+            html += '<span class="badge-status tone-teal">' + (r.status || 'Em trânsito') + '</span>';
             if (r.ultimo_evento) {
                 html += '<span class="text-secondary small">' + (r.ultimo_evento.data || '') + ' ' + (r.ultimo_evento.hora || '') + '</span>';
             }
@@ -470,6 +474,14 @@ document.addEventListener('DOMContentLoaded', function () {
             containerConteudo.innerHTML = '<span class="text-danger"><i class="fas fa-triangle-exclamation me-1"></i> Erro ao conectar ao serviço de rastreio.</span>';
         });
     });
-});
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initPedidoControles);
+} else {
+    initPedidoControles();
+}
+document.addEventListener('golden:trocou', initPedidoControles);
+})();
 </script>
 @endpush

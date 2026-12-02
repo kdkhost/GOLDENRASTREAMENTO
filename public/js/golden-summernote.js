@@ -161,12 +161,41 @@
         return null;
     }
 
+    function editorDoTextarea(textarea) {
+        if (!textarea) {
+            return null;
+        }
+        var proximo = textarea.nextElementSibling;
+        while (proximo) {
+            if (proximo.classList && proximo.classList.contains('note-editor')) {
+                return proximo;
+            }
+            if (proximo.tagName === 'TEXTAREA') {
+                break;
+            }
+            proximo = proximo.nextElementSibling;
+        }
+        return null;
+    }
+
+    function instanciaSummernoteValida(textarea) {
+        if (!textarea || !jqueryDisponivel()) {
+            return null;
+        }
+        var $ta = window.jQuery(textarea);
+        var sn = $ta.data('summernote');
+        if (!sn || typeof sn.invoke !== 'function') {
+            return null;
+        }
+        return sn;
+    }
+
     function obterHtmlDoEditor(textarea) {
         if (!textarea) {
             return '';
         }
 
-        if (!jqueryDisponivel() || !window.jQuery(textarea).data('summernote')) {
+        if (!instanciaSummernoteValida(textarea)) {
             return textarea.value || '';
         }
 
@@ -175,18 +204,25 @@
         var editable = editor ? editor.querySelector('.note-editable') : null;
         var codable = editor ? editor.querySelector('.note-codable') : null;
         var emCodeview = !!(editor && editor.classList.contains('codeview') && codable);
-        var html = emCodeview ? codable.value : (editable ? editable.innerHTML : $ta.summernote('code'));
+        var html = '';
+
+        if (emCodeview) {
+            html = codable.value;
+        } else if (editable) {
+            html = editable.innerHTML;
+        } else {
+            try {
+                html = $ta.summernote('code');
+            } catch (e) {
+                return textarea.value || '';
+            }
+        }
 
         return conteudoVisualmenteVazio(html) ? '' : html;
     }
 
     function sincronizarParaTextarea(textarea, dispararInput, dispararChange) {
-        if (!textarea || !jqueryDisponivel()) {
-            return;
-        }
-
-        var $ta = window.jQuery(textarea);
-        if (!$ta.data('summernote')) {
+        if (!textarea || !instanciaSummernoteValida(textarea)) {
             return;
         }
 
@@ -212,19 +248,17 @@
     }
 
     function sincronizarDoTextareaParaEditor(textarea) {
-        if (!textarea || !jqueryDisponivel()) {
+        if (!textarea || !instanciaSummernoteValida(textarea)) {
             return;
         }
 
         var $ta = window.jQuery(textarea);
-        if (!$ta.data('summernote')) {
-            return;
-        }
-
         var html = prepararHtmlInicial(textarea);
         textarea._goldenSnSilencioso = true;
         try {
             $ta.summernote('code', html);
+        } catch (e) {
+            // Ignora falha se o editor foi desmontado durante transição DOM.
         } finally {
             textarea._goldenSnSilencioso = false;
         }
@@ -261,6 +295,11 @@
         }
 
         if (textarea.closest('.note-editor, .note-frame, .note-modal, .note-popover, .note-dialog, template')) {
+            return false;
+        }
+
+        var abaOculta = textarea.closest('.tab-pane');
+        if (abaOculta && !abaOculta.classList.contains('active')) {
             return false;
         }
 

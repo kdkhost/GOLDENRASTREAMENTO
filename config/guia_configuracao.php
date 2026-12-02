@@ -474,9 +474,9 @@ return [
             'titulo' => 'Contato oficial da empresa',
             'onde' => 'Define WhatsApp, telefone, e-mail e horário de atendimento exibidos no site e nos alertas.',
             'passos' => [
-                ['icone' => 'fa-phone', 'titulo' => '1. Preencha o WhatsApp no padrão internacional', 'texto' => 'Use DDI + DDD + número sem espaços (ex.: 5537999999999) para os links wa.me funcionarem em qualquer aparelho.'],
-                ['icone' => 'fa-envelope', 'titulo' => '2. Informe o e-mail institucional', 'texto' => 'Aparece no rodapé do site, formulários de contato e rodapé dos e-mails transacionais.'],
-                ['icone' => 'fa-clock', 'titulo' => '3. Defina o horário de atendimento', 'texto' => 'Salve e confira no rodapé e na página de Contato do site.'],
+                ['icone' => 'fa-phone', 'titulo' => 'Preencha o WhatsApp no padrão internacional', 'texto' => 'Use DDI + DDD + número sem espaços (ex.: 5537999999999) para os links wa.me funcionarem em qualquer aparelho.'],
+                ['icone' => 'fa-envelope', 'titulo' => 'Informe o e-mail institucional', 'texto' => 'Aparece no rodapé do site, formulários de contato e rodapé dos e-mails transacionais.'],
+                ['icone' => 'fa-clock', 'titulo' => 'Defina o horário de atendimento', 'texto' => 'Salve e confira no rodapé e na página de Contato do site.'],
             ],
             'links' => [
                 ['rotulo' => 'Testar WhatsApp configurado', 'url' => 'https://wa.me/{whatsapp}'],
@@ -488,8 +488,8 @@ return [
             'titulo' => 'Endereço da empresa',
             'onde' => 'Endereço exibido no rodapé, página de contato e opção de retirada presencial na loja.',
             'passos' => [
-                ['icone' => 'fa-magnifying-glass', 'titulo' => '1. Confira o CEP oficial', 'texto' => 'Valide o CEP e o logradouro oficial no Busca CEP dos Correios para evitar divergências de entrega/coleta.'],
-                ['icone' => 'fa-location-dot', 'titulo' => '2. Preencha completo e salve', 'texto' => 'Informe rua, número, bairro, cidade/UF e CEP para orientar clientes e coletas.'],
+                ['icone' => 'fa-magnifying-glass', 'titulo' => 'Confira o CEP oficial', 'texto' => 'Valide o CEP e o logradouro oficial no Busca CEP dos Correios para evitar divergências de entrega/coleta.'],
+                ['icone' => 'fa-location-dot', 'titulo' => 'Preencha completo e salve', 'texto' => 'Informe rua, número, bairro, cidade/UF e CEP para orientar clientes e coletas.'],
             ],
             'links' => [
                 ['rotulo' => 'Consultar CEP nos Correios', 'url' => 'https://buscacepinter.correios.com.br/'],
@@ -501,9 +501,9 @@ return [
             'titulo' => 'Regras Comerciais & Pagamento',
             'onde' => 'Controla frete fixo padrão, meta de frete grátis, retirada na sede, chave Pix e alertas de venda.',
             'passos' => [
-                ['icone' => 'fa-truck', 'titulo' => '1. Defina frete fixo, combinado ou frete grátis', 'texto' => 'No carrinho, o sistema exibe "Calcule pelo CEP" até o cliente informar um CEP válido.'],
-                ['icone' => 'fa-qrcode', 'titulo' => '2. Cadastre a chave Pix da empresa', 'texto' => 'Exibida no checkout para pagamentos instantâneos; deixe vazio se usar apenas gateway.'],
-                ['icone' => 'fa-envelope', 'titulo' => '3. Informe o e-mail da equipe', 'texto' => 'Toda nova venda dispara alerta imediato para essa caixa.'],
+                ['icone' => 'fa-truck', 'titulo' => 'Defina frete fixo, combinado ou frete grátis', 'texto' => 'No carrinho, o sistema exibe "Calcule pelo CEP" até o cliente informar um CEP válido.'],
+                ['icone' => 'fa-qrcode', 'titulo' => 'Cadastre a chave Pix da empresa', 'texto' => 'Exibida no checkout para pagamentos instantâneos; deixe vazio se usar apenas gateway.'],
+                ['icone' => 'fa-envelope', 'titulo' => 'Informe o e-mail da equipe', 'texto' => 'Toda nova venda dispara alerta imediato para essa caixa.'],
             ],
             'links' => [
                 ['rotulo' => 'Abrir a loja no site', 'rota' => 'site.loja.index'],
@@ -515,9 +515,9 @@ return [
             'titulo' => 'Logística & Transportadoras',
             'onde' => 'Centraliza as integrações de frete em tempo real (Correios, Melhor Envio e Mercado Envios).',
             'passos' => [
-                ['icone' => 'fa-layer-group', 'titulo' => '1. Escolha a transportadora na sub-aba', 'texto' => 'Alterne entre Correios, Melhor Envio e Mercado Envios e preencha os parâmetros desejados.'],
-                ['icone' => 'fa-shield-halved', 'titulo' => '2. Fallback automático', 'texto' => 'Se o Melhor Envio estiver ativo e falhar temporariamente, o sistema recorre automaticamente aos Correios.'],
-                ['icone' => 'fa-cart-shopping', 'titulo' => '3. Salve e simule no carrinho', 'texto' => 'Após salvar ao final da página, teste um CEP real no carrinho da loja.'],
+                ['icone' => 'fa-layer-group', 'titulo' => 'Escolha a transportadora na sub-aba', 'texto' => 'Alterne entre Correios, Melhor Envio e Mercado Envios e preencha os parâmetros desejados.'],
+                ['icone' => 'fa-shield-halved', 'titulo' => 'Fallback automático', 'texto' => 'Se o Melhor Envio estiver ativo e falhar temporariamente, o sistema recorre automaticamente aos Correios.'],
+                ['icone' => 'fa-cart-shopping', 'titulo' => 'Salve e simule no carrinho', 'texto' => 'Após salvar ao final da página, teste um CEP real no carrinho da loja.'],
             ],
             'links' => [
                 ['rotulo' => 'Painel Melhor Envio', 'url' => 'https://melhorenvio.com.br/painel'],
@@ -530,14 +530,14 @@ return [
             'titulo' => 'Chave API de Rastreamento Universal (Wonca / Seu Rastreio)',
             'onde' => 'Permite consultar a movimentação real de códigos de rastreio dos Correios e outras transportadoras na página /rastreamento mesmo sem contrato CWS.',
             'passos' => [
-                ['icone' => 'fa-user-plus', 'titulo' => '1. Crie uma conta gratuita na Wonca / Seu Rastreio', 'texto' => 'Acesse o portal Wonca Labs ou Seu Rastreio e gere sua chave de API (Apikey) no plano gratuito ou contratado.'],
-                ['icone' => 'fa-key', 'titulo' => '2. Cole a Apikey e salve', 'texto' => 'Cole a chave no campo e clique em salvar. Por segurança, o campo fica oculto após salvo.'],
-                ['icone' => 'fa-location-dot', 'titulo' => '3. Teste na página de rastreamento', 'texto' => 'Consulte um código real em /rastreamento para acompanhar todo o trajeto em tempo real.'],
+                ['icone' => 'fa-user-plus', 'titulo' => 'Crie uma conta gratuita na Wonca / Seu Rastreio', 'texto' => 'Acesse o portal Wonca Labs ou Seu Rastreio e gere sua chave de API (Apikey) no plano gratuito ou contratado.'],
+                ['icone' => 'fa-key', 'titulo' => 'Cole a Apikey e salve', 'texto' => 'Cole a chave no campo e clique em salvar. Por segurança, o campo fica oculto após salvo.'],
+                ['icone' => 'fa-location-dot', 'titulo' => 'Teste na página de rastreamento', 'texto' => 'Consulte um código real em /rastreamento para acompanhar todo o trajeto em tempo real.'],
             ],
             'links' => [
                 ['rotulo' => 'Portal Wonca (API Rastreio)', 'url' => 'https://wonca.com.br/'],
                 ['rotulo' => 'Seu Rastreio', 'url' => 'https://seurastreio.com.br/'],
-                ['rotulo' => 'Abrir página de Rastreamento', 'rota' => 'site.rastreamento'],
+                ['rotulo' => 'Abrir página de Rastreamento', 'rota' => 'site.rastreio.index'],
             ],
         ],
 
@@ -545,9 +545,9 @@ return [
             'titulo' => 'Access Token API Oficial Mercado Livre',
             'onde' => 'Token OAuth da API oficial do Mercado Livre para consultar o status e histórico de envios (Shipments) do Mercado Envios em tempo real.',
             'passos' => [
-                ['icone' => 'fa-code', 'titulo' => '1. Acesse o DevCenter do Mercado Livre', 'texto' => 'Crie ou abra sua aplicação no Mercado Livre Developers e gere um Access Token OAuth com permissão de leitura de envios.'],
-                ['icone' => 'fa-key', 'titulo' => '2. Cole o Access Token e salve', 'texto' => 'Cole o token no campo e salve. O campo fica em branco depois de salvo por segurança.'],
-                ['icone' => 'fa-truck', 'titulo' => '3. Consulte pelo ID da remessa (Shipment ID)', 'texto' => 'Com o Mercado Envios ativo, informe o ID numérico da remessa ou código do pedido em /rastreamento.'],
+                ['icone' => 'fa-code', 'titulo' => 'Acesse o DevCenter do Mercado Livre', 'texto' => 'Crie ou abra sua aplicação no Mercado Livre Developers e gere um Access Token OAuth com permissão de leitura de envios.'],
+                ['icone' => 'fa-key', 'titulo' => 'Cole o Access Token e salve', 'texto' => 'Cole o token no campo e salve. O campo fica em branco depois de salvo por segurança.'],
+                ['icone' => 'fa-truck', 'titulo' => 'Consulte pelo ID da remessa (Shipment ID)', 'texto' => 'Com o Mercado Envios ativo, informe o ID numérico da remessa ou código do pedido em /rastreamento.'],
             ],
             'links' => [
                 ['rotulo' => 'Mercado Livre DevCenter', 'url' => 'https://developers.mercadolivre.com.br/devcenter'],
@@ -559,8 +559,8 @@ return [
             'titulo' => 'Ativar cálculo via Melhor Envio',
             'onde' => 'Habilita cotações em tempo real pela API v2 do Melhor Envio no carrinho e checkout.',
             'passos' => [
-                ['icone' => 'fa-key', 'titulo' => '1. Gere e cole o Token da API v2', 'texto' => 'Antes de ligar, gere o Token de acesso no painel do Melhor Envio e cole no campo Token abaixo.'],
-                ['icone' => 'fa-toggle-on', 'titulo' => '2. Ative e salve', 'texto' => 'O sistema passa a consultar Correios, Jadlog, Azul Cargo e outras transportadoras habilitadas na sua conta.'],
+                ['icone' => 'fa-key', 'titulo' => 'Gere e cole o Token da API v2', 'texto' => 'Antes de ligar, gere o Token de acesso no painel do Melhor Envio e cole no campo Token abaixo.'],
+                ['icone' => 'fa-toggle-on', 'titulo' => 'Ative e salve', 'texto' => 'O sistema passa a consultar Correios, Jadlog, Azul Cargo e outras transportadoras habilitadas na sua conta.'],
             ],
             'links' => [
                 ['rotulo' => 'Gerar Token no Melhor Envio', 'url' => 'https://melhorenvio.com.br/painel/gerenciar/tokens'],
@@ -572,8 +572,8 @@ return [
             'titulo' => 'Modo Sandbox (Homologação)',
             'onde' => 'Direciona as requisições para sandbox.melhorenvio.com.br em vez do ambiente de produção.',
             'passos' => [
-                ['icone' => 'fa-flask', 'titulo' => '1. Use somente em testes', 'texto' => 'Ligue quando estiver usando um token criado em sandbox.melhorenvio.com.br.'],
-                ['icone' => 'fa-rocket', 'titulo' => '2. Desligue para produção', 'texto' => 'Tokens reais da conta oficial exigem esta chave desligada.'],
+                ['icone' => 'fa-flask', 'titulo' => 'Use somente em testes', 'texto' => 'Ligue quando estiver usando um token criado em sandbox.melhorenvio.com.br.'],
+                ['icone' => 'fa-rocket', 'titulo' => 'Desligue para produção', 'texto' => 'Tokens reais da conta oficial exigem esta chave desligada.'],
             ],
             'links' => [
                 ['rotulo' => 'Tokens Sandbox (Melhor Envio)', 'url' => 'https://sandbox.melhorenvio.com.br/painel/gerenciar/tokens'],
@@ -585,9 +585,9 @@ return [
             'titulo' => 'Token de Acesso (API v2 Melhor Envio)',
             'onde' => 'Bearer Token pessoal/aplicativo gerado no painel do Melhor Envio.',
             'passos' => [
-                ['icone' => 'fa-arrow-up-right-from-square', 'titulo' => '1. Acesse Integrações → Tokens de acesso', 'texto' => 'Entre na sua conta Melhor Envio, clique em Integrações → Permissões/Tokens e clique em "Gerar novo token".'],
-                ['icone' => 'fa-check-double', 'titulo' => '2. Marque as permissões de cotação', 'texto' => 'Habilite o escopo de cálculo de fretes (shipping-calculate) e copie o token gerado.'],
-                ['icone' => 'fa-lock', 'titulo' => '3. Cole e salve uma vez', 'texto' => 'Depois de salvo, o campo fica em branco por segurança — só preencha novamente se quiser trocar o token.'],
+                ['icone' => 'fa-arrow-up-right-from-square', 'titulo' => 'Acesse Integrações → Tokens de acesso', 'texto' => 'Entre na sua conta Melhor Envio, clique em Integrações → Permissões/Tokens e clique em "Gerar novo token".'],
+                ['icone' => 'fa-check-double', 'titulo' => 'Marque as permissões de cotação', 'texto' => 'Habilite o escopo de cálculo de fretes (shipping-calculate) e copie o token gerado.'],
+                ['icone' => 'fa-lock', 'titulo' => 'Cole e salve uma vez', 'texto' => 'Depois de salvo, o campo fica em branco por segurança — só preencha novamente se quiser trocar o token.'],
             ],
             'links' => [
                 ['rotulo' => 'Gerar Token (Produção)', 'url' => 'https://melhorenvio.com.br/painel/gerenciar/tokens'],
@@ -600,8 +600,8 @@ return [
             'titulo' => 'CEP de Origem (Melhor Envio)',
             'onde' => 'CEP de onde os pacotes da Golden Rastreamento saem para cálculo de distância e prazo.',
             'passos' => [
-                ['icone' => 'fa-map-pin', 'titulo' => '1. Informe o CEP de postagem', 'texto' => 'Digite os 8 dígitos do CEP da matriz ou centro de distribuição (ex.: 37190000).'],
-                ['icone' => 'fa-arrows-rotate', 'titulo' => '2. Fallback automático', 'texto' => 'Se ficar vazio, o sistema usa automaticamente o CEP de origem configurado nos Correios.'],
+                ['icone' => 'fa-map-pin', 'titulo' => 'Informe o CEP de postagem', 'texto' => 'Digite os 8 dígitos do CEP da matriz ou centro de distribuição (ex.: 37190000).'],
+                ['icone' => 'fa-arrows-rotate', 'titulo' => 'Fallback automático', 'texto' => 'Se ficar vazio, o sistema usa automaticamente o CEP de origem configurado nos Correios.'],
             ],
             'links' => [
                 ['rotulo' => 'Buscar CEP nos Correios', 'url' => 'https://buscacepinter.correios.com.br/'],
@@ -613,8 +613,8 @@ return [
             'titulo' => 'Peso padrão por item (kg)',
             'onde' => 'Peso médio utilizado na cotação da embalagem na API do Melhor Envio (ex.: 0.35 kg).',
             'passos' => [
-                ['icone' => 'fa-weight-hanging', 'titulo' => '1. Pese o kit completo', 'texto' => 'Considere rastreador, chicote, caixa e proteção em quilogramas usando ponto decimal (mínimo 0.05 kg).'],
-                ['icone' => 'fa-calculator', 'titulo' => '2. Multiplicado pela quantidade', 'texto' => 'No carrinho, o sistema soma o peso proporcional aos itens do pedido.'],
+                ['icone' => 'fa-weight-hanging', 'titulo' => 'Pese o kit completo', 'texto' => 'Considere rastreador, chicote, caixa e proteção em quilogramas usando ponto decimal (mínimo 0.05 kg).'],
+                ['icone' => 'fa-calculator', 'titulo' => 'Multiplicado pela quantidade', 'texto' => 'No carrinho, o sistema soma o peso proporcional aos itens do pedido.'],
             ],
             'links' => [
                 ['rotulo' => 'Regras de cubagem e peso (Melhor Envio)', 'url' => 'https://docs.melhorenvio.com.br/reference/calculo-de-fretes'],
@@ -625,8 +625,8 @@ return [
             'titulo' => 'Largura padrão da caixa (cm)',
             'onde' => 'Largura mínima exigida pelas transportadoras (11 cm a 200 cm).',
             'passos' => [
-                ['icone' => 'fa-ruler-horizontal', 'titulo' => '1. Meça a caixa fechada', 'texto' => 'Informe a largura em centímetros (mínimo 11 cm; recomendado 16 cm para caixas de rastreadores).'],
-                ['icone' => 'fa-floppy-disk', 'titulo' => '2. Salve e valide no carrinho', 'texto' => 'Medidas fora dos limites das transportadoras podem ocultar modalidades na cotação.'],
+                ['icone' => 'fa-ruler-horizontal', 'titulo' => 'Meça a caixa fechada', 'texto' => 'Informe a largura em centímetros (mínimo 11 cm; recomendado 16 cm para caixas de rastreadores).'],
+                ['icone' => 'fa-floppy-disk', 'titulo' => 'Salve e valide no carrinho', 'texto' => 'Medidas fora dos limites das transportadoras podem ocultar modalidades na cotação.'],
             ],
             'links' => [
                 ['rotulo' => 'Limites de dimensões (Melhor Envio)', 'url' => 'https://docs.melhorenvio.com.br/reference/calculo-de-fretes'],
@@ -637,8 +637,8 @@ return [
             'titulo' => 'Altura padrão da caixa (cm)',
             'onde' => 'Altura do pacote para cubagem (2 cm a 200 cm).',
             'passos' => [
-                ['icone' => 'fa-ruler-vertical', 'titulo' => '1. Informe a altura em cm', 'texto' => 'Recomendado 8 cm para embalagens compactas da loja (mínimo 2 cm).'],
-                ['icone' => 'fa-box', 'titulo' => '2. Atenção à cubagem', 'texto' => 'Evite informar altura maior do que a caixa real para não encarecer o frete cotado.'],
+                ['icone' => 'fa-ruler-vertical', 'titulo' => 'Informe a altura em cm', 'texto' => 'Recomendado 8 cm para embalagens compactas da loja (mínimo 2 cm).'],
+                ['icone' => 'fa-box', 'titulo' => 'Atenção à cubagem', 'texto' => 'Evite informar altura maior do que a caixa real para não encarecer o frete cotado.'],
             ],
             'links' => [
                 ['rotulo' => 'Documentação de cálculo (Melhor Envio)', 'url' => 'https://docs.melhorenvio.com.br/reference/calculo-de-fretes'],
@@ -649,8 +649,8 @@ return [
             'titulo' => 'Comprimento padrão da caixa (cm)',
             'onde' => 'Comprimento mínimo aceito pelos Correios/transportadoras (16 cm a 200 cm).',
             'passos' => [
-                ['icone' => 'fa-ruler', 'titulo' => '1. Informe o comprimento em cm', 'texto' => 'Mínimo aceito é 16 cm; recomendado 22 cm para acomodar equipamento, chicote e manual.'],
-                ['icone' => 'fa-check', 'titulo' => '2. Teste com um CEP', 'texto' => 'Salve e confira no carrinho se as opções da transportadora aparecem normalmente.'],
+                ['icone' => 'fa-ruler', 'titulo' => 'Informe o comprimento em cm', 'texto' => 'Mínimo aceito é 16 cm; recomendado 22 cm para acomodar equipamento, chicote e manual.'],
+                ['icone' => 'fa-check', 'titulo' => 'Teste com um CEP', 'texto' => 'Salve e confira no carrinho se as opções da transportadora aparecem normalmente.'],
             ],
             'links' => [
                 ['rotulo' => 'Testar cotação no carrinho', 'rota' => 'site.loja.carrinho'],
@@ -661,8 +661,8 @@ return [
             'titulo' => 'Prazo adicional (Melhor Envio)',
             'onde' => 'Dias úteis somados ao prazo retornado pela transportadora (preparo, testes e postagem).',
             'passos' => [
-                ['icone' => 'fa-calendar-plus', 'titulo' => '1. Defina os dias de preparo', 'texto' => 'Informe quantos dias úteis a equipe precisa para configurar o rastreador e postar (ex.: 1 ou 2).'],
-                ['icone' => 'fa-clock', 'titulo' => '2. Soma automática', 'texto' => 'O valor é somado ao prazo exibido ao cliente no carrinho e checkout.'],
+                ['icone' => 'fa-calendar-plus', 'titulo' => 'Defina os dias de preparo', 'texto' => 'Informe quantos dias úteis a equipe precisa para configurar o rastreador e postar (ex.: 1 ou 2).'],
+                ['icone' => 'fa-clock', 'titulo' => 'Soma automática', 'texto' => 'O valor é somado ao prazo exibido ao cliente no carrinho e checkout.'],
             ],
             'links' => [
                 ['rotulo' => 'Conferir prazo exibido no carrinho', 'rota' => 'site.loja.carrinho'],
@@ -673,8 +673,8 @@ return [
             'titulo' => 'Taxa adicional / embalagem (Melhor Envio)',
             'onde' => 'Valor fixo em reais somado ao frete cotado para cobrir caixa, plástico-bolha e coleta.',
             'passos' => [
-                ['icone' => 'fa-box', 'titulo' => '1. Informe o valor ou deixe 0.00', 'texto' => 'Deixe 0.00 para repassar exatamente a tarifa retornada pelo Melhor Envio.'],
-                ['icone' => 'fa-coins', 'titulo' => '2. Aplicação transparente', 'texto' => 'O adicional é embutido automaticamente no valor final de cada modalidade retornada.'],
+                ['icone' => 'fa-box', 'titulo' => 'Informe o valor ou deixe 0.00', 'texto' => 'Deixe 0.00 para repassar exatamente a tarifa retornada pelo Melhor Envio.'],
+                ['icone' => 'fa-coins', 'titulo' => 'Aplicação transparente', 'texto' => 'O adicional é embutido automaticamente no valor final de cada modalidade retornada.'],
             ],
             'links' => [
                 ['rotulo' => 'Conferir tarifas no carrinho', 'rota' => 'site.loja.carrinho'],
@@ -685,8 +685,8 @@ return [
             'titulo' => 'IDs de serviços (Melhor Envio)',
             'onde' => 'Lista opcional de IDs numéricos separados por vírgula para restringir modalidades.',
             'passos' => [
-                ['icone' => 'fa-filter', 'titulo' => '1. Deixe vazio ou liste os IDs', 'texto' => 'Exemplos: 1 = PAC, 2 = SEDEX, 3 = Jadlog .Package, 4 = Jadlog .Com, 17 = Mini Envios.'],
-                ['icone' => 'fa-list-check', 'titulo' => '2. Consulte os IDs na API', 'texto' => 'Deixe em branco para exibir todas as transportadoras ativas na sua conta Melhor Envio.'],
+                ['icone' => 'fa-filter', 'titulo' => 'Deixe vazio ou liste os IDs', 'texto' => 'Exemplos: 1 = PAC, 2 = SEDEX, 3 = Jadlog .Package, 4 = Jadlog .Com, 17 = Mini Envios.'],
+                ['icone' => 'fa-list-check', 'titulo' => 'Consulte os IDs na API', 'texto' => 'Deixe em branco para exibir todas as transportadoras ativas na sua conta Melhor Envio.'],
             ],
             'links' => [
                 ['rotulo' => 'Lista de serviços e IDs (Melhor Envio)', 'url' => 'https://docs.melhorenvio.com.br/reference/listar-servicos'],
@@ -698,8 +698,8 @@ return [
             'titulo' => 'Medição, Pixels & Consentimento',
             'onde' => 'Configura Google Tag Manager, GA4, Google Ads, Meta Pixel e banner LGPD de cookies.',
             'passos' => [
-                ['icone' => 'fa-chart-line', 'titulo' => '1. Copie apenas os IDs oficiais', 'texto' => 'Informe os códigos (GTM-..., G-..., AW-..., Pixel ID) sem colar scripts HTML inteiros.'],
-                ['icone' => 'fa-shield-halved', 'titulo' => '2. Ative a medição e revise a Política', 'texto' => 'Ligue a chave principal de medição somente após publicar a Política de Privacidade no site.'],
+                ['icone' => 'fa-chart-line', 'titulo' => 'Copie apenas os IDs oficiais', 'texto' => 'Informe os códigos (GTM-..., G-..., AW-..., Pixel ID) sem colar scripts HTML inteiros.'],
+                ['icone' => 'fa-shield-halved', 'titulo' => 'Ative a medição e revise a Política', 'texto' => 'Ligue a chave principal de medição somente após publicar a Política de Privacidade no site.'],
             ],
             'links' => [
                 ['rotulo' => 'Google Tag Manager', 'url' => 'https://tagmanager.google.com/'],
@@ -713,8 +713,8 @@ return [
             'titulo' => 'Testar conexão com WHMCS',
             'onde' => 'Executa uma chamada real à API do WHMCS configurado para confirmar credenciais e IP liberado.',
             'passos' => [
-                ['icone' => 'fa-floppy-disk', 'titulo' => '1. Salve URL, Identifier e Secret', 'texto' => 'Sempre que alterar qualquer credencial do WHMCS, clique em Salvar antes de testar.'],
-                ['icone' => 'fa-satellite-dish', 'titulo' => '2. Informe um e-mail real e teste', 'texto' => 'Digite o e-mail de um cliente cadastrado no WHMCS e clique no botão de sondagem.'],
+                ['icone' => 'fa-floppy-disk', 'titulo' => 'Salve URL, Identifier e Secret', 'texto' => 'Sempre que alterar qualquer credencial do WHMCS, clique em Salvar antes de testar.'],
+                ['icone' => 'fa-satellite-dish', 'titulo' => 'Informe um e-mail real e teste', 'texto' => 'Digite o e-mail de um cliente cadastrado no WHMCS e clique no botão de sondagem.'],
             ],
             'links' => [
                 ['rotulo' => 'Tela de API do seu WHMCS', 'url' => '{whmcs}/admin/configapi.php'],
@@ -726,8 +726,8 @@ return [
             'titulo' => 'Testar envio de e-mail',
             'onde' => 'Envia um e-mail de diagnóstico imediato usando o remetente e SMTP salvos.',
             'passos' => [
-                ['icone' => 'fa-at', 'titulo' => '1. Informe um destinatário seu', 'texto' => 'Digite seu e-mail de teste e clique em Enviar teste.'],
-                ['icone' => 'fa-paper-plane', 'titulo' => '2. Leia o diagnóstico', 'texto' => 'Confirma se o servidor SMTP aceita autenticação e entrega mensagens sem cair em erro.'],
+                ['icone' => 'fa-at', 'titulo' => 'Informe um destinatário seu', 'texto' => 'Digite seu e-mail de teste e clique em Enviar teste.'],
+                ['icone' => 'fa-paper-plane', 'titulo' => 'Leia o diagnóstico', 'texto' => 'Confirma se o servidor SMTP aceita autenticação e entrega mensagens sem cair em erro.'],
             ],
             'links' => [
                 ['rotulo' => 'Contas de e-mail (cPanel)', 'url' => 'https://{host}:2083/email'],
@@ -739,8 +739,8 @@ return [
             'titulo' => 'Ambiente & Limpeza de Cache',
             'onde' => 'Mostra versão do PHP/Laravel, modo de execução e permite limpar caches direto pelo painel.',
             'passos' => [
-                ['icone' => 'fa-broom', 'titulo' => '1. Limpe o cache após alterações', 'texto' => 'Use o botão "Limpar cache" no topo de Configurações ou no menu do usuário sempre que atualizar regras ou textos.'],
-                ['icone' => 'fa-server', 'titulo' => '2. Confira o estado do servidor', 'texto' => 'Verifique aqui se o ambiente está em produção, o fuso horário ativo e a versão do PHP.'],
+                ['icone' => 'fa-broom', 'titulo' => 'Limpe o cache após alterações', 'texto' => 'Use o botão "Limpar cache" no topo de Configurações ou no menu do usuário sempre que atualizar regras ou textos.'],
+                ['icone' => 'fa-server', 'titulo' => 'Confira o estado do servidor', 'texto' => 'Verifique aqui se o ambiente está em produção, o fuso horário ativo e a versão do PHP.'],
             ],
             'links' => [
                 ['rotulo' => 'Abrir o site público', 'rota' => 'site.home'],
@@ -752,9 +752,9 @@ return [
             'titulo' => 'Preloader Personalizado Golden',
             'onde' => 'Controla a animação de carregamento inicial e transição visual no site público, painel administrativo e portal do cliente.',
             'passos' => [
-                ['icone' => 'fa-sliders', 'titulo' => '1. Ative ou desative por ambiente', 'texto' => 'Controle cirúrgico e independente para Site Público, Painel Admin e Portal do Cliente.'],
-                ['icone' => 'fa-wand-magic-sparkles', 'titulo' => '2. Escolha entre 7 temas animados', 'texto' => 'Radar GPS, Órbita Cósmica, Satélite Orbital, HUD Militar, Circuito Neon, Fluxo Holográfico e Pulso.'],
-                ['icone' => 'fa-desktop', 'titulo' => '3. Acompanhe no Live Preview ao vivo', 'texto' => 'O simulador lateral reflete as cores, temas, ícones e textos instantaneamente em tempo real.'],
+                ['icone' => 'fa-sliders', 'titulo' => 'Ative ou desative por ambiente', 'texto' => 'Controle cirúrgico e independente para Site Público, Painel Admin e Portal do Cliente.'],
+                ['icone' => 'fa-wand-magic-sparkles', 'titulo' => 'Escolha entre 7 temas animados', 'texto' => 'Radar GPS, Órbita Cósmica, Satélite Orbital, HUD Militar, Circuito Neon, Fluxo Holográfico e Pulso.'],
+                ['icone' => 'fa-desktop', 'titulo' => 'Acompanhe no Live Preview ao vivo', 'texto' => 'O simulador lateral reflete as cores, temas, ícones e textos instantaneamente em tempo real.'],
             ],
             'links' => [
                 ['rotulo' => 'Visualizar no Site Público', 'rota' => 'site.home'],
@@ -766,8 +766,8 @@ return [
             'titulo' => 'Preloader no Site Público',
             'onde' => 'Exibe a animação Golden ao navegar entre páginas públicas; ações AJAX na loja/carrinho não disparam o preloader.',
             'passos' => [
-                ['icone' => 'fa-toggle-on', 'titulo' => '1. Ligue ou desligue conforme preferência', 'texto' => 'Ativado, exibe a transição suave ao abrir páginas do site.'],
-                ['icone' => 'fa-globe', 'titulo' => '2. Confira no site', 'texto' => 'Salve e abra a página inicial ou a loja para testar a velocidade de abertura.'],
+                ['icone' => 'fa-toggle-on', 'titulo' => 'Ligue ou desligue conforme preferência', 'texto' => 'Ativado, exibe a transição suave ao abrir páginas do site.'],
+                ['icone' => 'fa-globe', 'titulo' => 'Confira no site', 'texto' => 'Salve e abra a página inicial ou a loja para testar a velocidade de abertura.'],
             ],
             'links' => [
                 ['rotulo' => 'Testar na Home do site', 'rota' => 'site.home'],
@@ -778,8 +778,8 @@ return [
             'titulo' => 'Preloader no Painel Admin',
             'onde' => 'Exibe a animação de transição ao abrir ou recarregar páginas administrativas.',
             'passos' => [
-                ['icone' => 'fa-user-shield', 'titulo' => '1. Controle independente', 'texto' => 'Pode ficar desligado no painel mesmo enquanto permanece ativo para visitantes do site.'],
-                ['icone' => 'fa-floppy-disk', 'titulo' => '2. Salve e recarregue', 'texto' => 'Após salvar, pressione F5 para validar imediatamente o comportamento.'],
+                ['icone' => 'fa-user-shield', 'titulo' => 'Controle independente', 'texto' => 'Pode ficar desligado no painel mesmo enquanto permanece ativo para visitantes do site.'],
+                ['icone' => 'fa-floppy-disk', 'titulo' => 'Salve e recarregue', 'texto' => 'Após salvar, pressione F5 para validar imediatamente o comportamento.'],
             ],
             'links' => [
                 ['rotulo' => 'Recarregar Configurações', 'rota' => 'admin.settings.index'],
@@ -790,8 +790,8 @@ return [
             'titulo' => 'Estilo da animação do Preloader',
             'onde' => 'Define a identidade gráfica e dinâmica da animação durante o carregamento.',
             'passos' => [
-                ['icone' => 'fa-wand-magic-sparkles', 'titulo' => '1. Selecione o estilo desejado', 'texto' => 'Disponível em 7 variações: Radar GPS, Órbita Cósmica, Satélite Orbital, HUD Militar, Circuito Neon, Fluxo Holográfico e Pulso.'],
-                ['icone' => 'fa-eye', 'titulo' => '2. Teste no simulador ao lado', 'texto' => 'Use o simulador em tempo real ou o botão Testar em Tela Cheia para validar a experiência.'],
+                ['icone' => 'fa-wand-magic-sparkles', 'titulo' => 'Selecione o estilo desejado', 'texto' => 'Disponível em 7 variações: Radar GPS, Órbita Cósmica, Satélite Orbital, HUD Militar, Circuito Neon, Fluxo Holográfico e Pulso.'],
+                ['icone' => 'fa-eye', 'titulo' => 'Teste no simulador ao lado', 'texto' => 'Use o simulador em tempo real ou o botão Testar em Tela Cheia para validar a experiência.'],
             ],
             'links' => [
                 ['rotulo' => 'Ver resultado no site', 'rota' => 'site.home'],
@@ -802,8 +802,8 @@ return [
             'titulo' => 'Título exibido no Preloader',
             'onde' => 'Texto principal exibido abaixo da animação (padrão: Golden Rastreamento).',
             'passos' => [
-                ['icone' => 'fa-font', 'titulo' => '1. Digite um texto curto', 'texto' => 'Use o nome da empresa ou uma frase curta de até 80 caracteres.'],
-                ['icone' => 'fa-check', 'titulo' => '2. Salve e confira', 'texto' => 'O texto aparece centralizado logo abaixo do ícone animado.'],
+                ['icone' => 'fa-font', 'titulo' => 'Digite um texto curto', 'texto' => 'Use o nome da empresa ou uma frase curta de até 80 caracteres.'],
+                ['icone' => 'fa-check', 'titulo' => 'Salve e confira', 'texto' => 'O texto aparece centralizado logo abaixo do ícone animado.'],
             ],
             'links' => [
                 ['rotulo' => 'Ver resultado no site', 'rota' => 'site.home'],
@@ -814,8 +814,8 @@ return [
             'titulo' => 'Cor de destaque do Preloader',
             'onde' => 'Cor principal dos anéis, pulso e brilho da animação (padrão dourado #d4a017).',
             'passos' => [
-                ['icone' => 'fa-palette', 'titulo' => '1. Escolha no seletor de cor', 'texto' => 'Clique na amostra de cor para ajustar ao tom desejado ou escolha nas paletas rápidas.'],
-                ['icone' => 'fa-floppy-disk', 'titulo' => '2. Salve para aplicar', 'texto' => 'A cor atualiza tanto os anéis animados quanto o destaque visual da tela de carregamento.'],
+                ['icone' => 'fa-palette', 'titulo' => 'Escolha no seletor de cor', 'texto' => 'Clique na amostra de cor para ajustar ao tom desejado ou escolha nas paletas rápidas.'],
+                ['icone' => 'fa-floppy-disk', 'titulo' => 'Salve para aplicar', 'texto' => 'A cor atualiza tanto os anéis animados quanto o destaque visual da tela de carregamento.'],
             ],
             'links' => [
                 ['rotulo' => 'Ver resultado no site', 'rota' => 'site.home'],
@@ -881,8 +881,8 @@ return [
             'titulo' => 'Alertas por E-mail da Empresa',
             'onde' => 'Ativa o envio de e-mails transacionais instantâneos para a equipe e diretoria a cada acontecimento.',
             'passos' => [
-                ['icone' => 'fa-envelope-open-text', 'titulo' => '1. Configure o SMTP primeiro', 'texto' => 'Certifique-se de que o servidor SMTP na aba E-mail está configurado e testado.'],
-                ['icone' => 'fa-toggle-on', 'titulo' => '2. Ative os disparos', 'texto' => 'Dispara e-mails ricos no layout preto e dourado da Golden com todos os detalhes da ocorrência.'],
+                ['icone' => 'fa-envelope-open-text', 'titulo' => 'Configure o SMTP primeiro', 'texto' => 'Certifique-se de que o servidor SMTP na aba E-mail está configurado e testado.'],
+                ['icone' => 'fa-toggle-on', 'titulo' => 'Ative os disparos', 'texto' => 'Dispara e-mails ricos no layout preto e dourado da Golden com todos os detalhes da ocorrência.'],
             ],
             'links' => [
                 ['rotulo' => 'Contas de e-mail (cPanel)', 'url' => 'https://{host}:2083/email'],
@@ -920,8 +920,8 @@ return [
             'titulo' => 'Apagar não lidas depois de (dias)',
             'onde' => 'Prazo máximo de vida para alertas antigos que nunca foram abertos pelo usuário.',
             'passos' => [
-                ['icone' => 'fa-clock-rotate-left', 'titulo' => '1. Defina o prazo máximo', 'texto' => 'Informe em dias quanto tempo alertas não abertos permanecem no sino (ex.: 90 dias).'],
-                ['icone' => 'fa-broom', 'titulo' => '2. Poda automática', 'texto' => 'Evita que notificações esquecidas fiquem acumulando no contador do sino.'],
+                ['icone' => 'fa-clock-rotate-left', 'titulo' => 'Defina o prazo máximo', 'texto' => 'Informe em dias quanto tempo alertas não abertos permanecem no sino (ex.: 90 dias).'],
+                ['icone' => 'fa-broom', 'titulo' => 'Poda automática', 'texto' => 'Evita que notificações esquecidas fiquem acumulando no contador do sino.'],
             ],
             'links' => [
                 ['rotulo' => 'Ver notificações no painel', 'rota' => 'admin.notificacoes.index'],
@@ -1564,6 +1564,45 @@ return [
             ],
             'links' => [
                 ['rotulo' => 'Rever a lista de depoimentos', 'rota' => 'admin.conteudo.depoimentos.index'],
+            ],
+        ],
+
+        /* ---------------------------------------------------------------- Chaves: Slack */
+
+        'slack' => [
+            'onde' => 'Integração com seu workspace do Slack via Incoming Webhooks para notificar a equipe em tempo real sobre novos leads, pedidos pagos, atualizações de rastreio e chamados.',
+            'passos' => [
+                ['icone' => 'fa-plug', 'titulo' => 'Crie um App no Slack', 'texto' => 'No portal de aplicativos do Slack, crie um app simples para o workspace da sua equipe.'],
+                ['icone' => 'fa-webhook', 'titulo' => 'Ative o Incoming Webhook', 'texto' => 'Habilite o recurso Incoming Webhooks, escolha o canal de destino e copie a URL gerada.'],
+                ['icone' => 'fa-paper-plane', 'titulo' => 'Cole, salve e teste o disparo', 'texto' => 'Salve as chaves nesta aba e clique no botão de teste para confirmar a chegada do alerta no canal.'],
+            ],
+            'links' => [
+                ['rotulo' => 'Criar App / Webhook no Slack', 'url' => 'https://api.slack.com/apps'],
+                ['rotulo' => 'Documentação de Incoming Webhooks', 'url' => 'https://api.slack.com/messaging/webhooks'],
+                ['rotulo' => 'Preferências de Notificações', 'rota' => 'admin.notificacoes.preferencias'],
+            ],
+        ],
+
+        'notificacoes_slack_webhook' => [
+            'onde' => 'Endereço único gerado pelo Slack (Incoming Webhook) para receber as notificações enviadas pelo painel.',
+            'passos' => [
+                ['icone' => 'fa-globe', 'titulo' => 'Gere a URL no Slack Apps', 'texto' => 'Em `api.slack.com/apps`, abra Incoming Webhooks → Add New Webhook to Workspace e escolha o canal padrão.'],
+                ['icone' => 'fa-key', 'titulo' => 'Cole o endereço completo', 'texto' => 'Informe a URL iniciada por `https://hooks.slack.com/services/...` e clique em Salvar chaves.'],
+                ['icone' => 'fa-bolt', 'titulo' => 'Teste imediatamente', 'texto' => 'Use o botão "Disparar teste agora" logo abaixo ou na tela de Preferências de Notificações.'],
+            ],
+            'links' => [
+                ['rotulo' => 'Documentação Incoming Webhooks', 'url' => 'https://api.slack.com/messaging/webhooks'],
+            ],
+        ],
+
+        'notificacoes_slack_canal' => [
+            'onde' => 'Nome opcional de um canal específico do Slack para sobrescrever o canal padrão vinculado ao Webhook.',
+            'passos' => [
+                ['icone' => 'fa-hashtag', 'titulo' => 'Informe com cerquilha se desejar trocar', 'texto' => 'Digite por exemplo `#alertas-golden` se quiser direcionar os disparos para outro canal público do workspace.'],
+                ['icone' => 'fa-check', 'titulo' => 'Deixe vazio para usar o padrão', 'texto' => 'Quando vazio, cada alerta cai exatamente no canal escolhido durante a criação do Incoming Webhook.'],
+            ],
+            'links' => [
+                ['rotulo' => 'Preferências de Notificações', 'rota' => 'admin.notificacoes.preferencias'],
             ],
         ],
 

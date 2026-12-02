@@ -2,14 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\RsaPreview;
+use App\Models\Activity;
 use App\Models\Campaign;
 use App\Models\Category;
 use App\Models\ConhecimentoItem;
 use App\Models\Contract;
 use App\Models\Conversa;
 use App\Models\ConversaMensagem;
+use App\Models\Coupon;
 use App\Models\CronTarefa;
 use App\Models\Customer;
+use App\Models\EmailTemplate;
 use App\Models\Faq;
 use App\Models\FunnelPage;
 use App\Models\GoogleAdsPlano;
@@ -25,8 +29,10 @@ use App\Models\TicketMessage;
 use App\Models\User;
 use App\Models\Video;
 use App\Models\Visit;
+use App\Services\Mail\EmailTemplateService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -45,6 +51,45 @@ class PaginasDoPainelTest extends TestCase
         parent::setUp();
         $this->seed();
         $this->admin = User::where('email', 'admin@golden.com.br')->firstOrFail();
+
+        if (Customer::count() === 0) {
+            Customer::create([
+                'nome' => 'Cliente Páginas Teste',
+                'documento' => '22233344455',
+                'tipo' => 'fisica',
+                'email' => 'cliente.paginas@exemplo.com.br',
+                'status' => 'ativo',
+                'owner_id' => $this->admin->id,
+            ]);
+        }
+
+        if (Order::count() === 0) {
+            Order::create([
+                'nome' => 'Pedido Páginas Teste',
+                'email' => 'pedido.paginas@exemplo.com.br',
+                'telefone' => '11999990004',
+                'tipo_pessoa' => 'fisica',
+                'documento' => '22233344455',
+                'entrega' => 'entrega',
+                'subtotal_cents' => 19900,
+                'total_cents' => 19900,
+                'pagamento' => 'pix',
+                'status' => 'pendente',
+                'consent_given' => true,
+            ]);
+        }
+
+        $necessarios = itens_por_pagina() + 1;
+        while (Lead::count() < $necessarios) {
+            $n = Lead::count() + 1;
+            Lead::create([
+                'name' => 'Lead Paginação '.$n,
+                'phone' => '119999'.str_pad((string) $n, 5, '0', STR_PAD_LEFT),
+                'status' => 'novo',
+                'owner_id' => $this->admin->id,
+                'consent_given' => true,
+            ]);
+        }
     }
 
     public function test_todas_as_paginas_do_painel_abrem_para_o_admin(): void
@@ -146,12 +191,33 @@ class PaginasDoPainelTest extends TestCase
             'modelo' => 'gemini/gemini-3-flash-preview',
         ]);
 
+        $cupom = Coupon::first() ?? Coupon::create([
+            'codigo' => 'PAGINAS10',
+            'descricao' => 'Cupom teste rotas do painel',
+            'tipo' => 'percentual',
+            'valor' => 10,
+            'ativo' => true,
+        ]);
+
+        app(EmailTemplateService::class)->garantirPadroes();
+        $templateEmail = EmailTemplate::firstOrFail();
+
+        $pedido = Order::firstOrFail();
+        if (! $pedido->codigo_rastreio) {
+            $pedido->update([
+                'transportadora' => 'correios_sedex',
+                'codigo_rastreio' => 'QB123456789BR',
+                'status' => 'enviado',
+            ]);
+        }
+
         $parametros = [
             'admin.assistente.conhecimento.edit' => ['item' => ConhecimentoItem::firstOrFail()],
             'admin.assistente.conversas.show' => ['conversa' => $conversa],
             'admin.atribuicao.show' => ['visita' => Visit::latest('id')->firstOrFail()],
             'admin.campanhas.edit' => ['campaign' => Campaign::firstOrFail()],
             'admin.catalogo.categorias.edit' => ['category' => Category::firstOrFail()],
+            'admin.catalogo.cupons.edit' => ['cupom' => $cupom],
             'admin.catalogo.fornecedores.edit' => ['fornecedor' => Supplier::firstOrFail()],
             'admin.catalogo.produtos.edit' => ['produto' => $umProduto],
             'admin.catalogo.produtos.estoque.show' => ['produto' => $umProduto],
@@ -165,6 +231,8 @@ class PaginasDoPainelTest extends TestCase
             'admin.conteudo.videos.edit' => ['video' => Video::firstOrFail()],
             'admin.crons.edit' => ['tarefa' => $tarefa],
             'admin.crons.show' => ['tarefa' => $tarefa],
+            'admin.erros.edit' => ['code' => 404],
+            'admin.erros.preview' => ['code' => 404],
             'admin.funil.blocos.create' => ['pagina' => $funil],
             'admin.funil.blocos.edit' => ['pagina' => $funil, 'bloco' => $funil->blocks()->firstOrFail()],
             'admin.funil.edit' => ['pagina' => $funil],
@@ -173,7 +241,9 @@ class PaginasDoPainelTest extends TestCase
             'admin.google-ads.copiloto.editar' => ['plano' => $planoDoCopiloto],
             'admin.leads.show' => ['lead' => Lead::firstOrFail()],
             'admin.notificacoes.show' => ['notificacao' => $aviso],
-            'admin.pedidos.show' => ['pedido' => Order::firstOrFail()],
+            'admin.pedidos.show' => ['pedido' => $pedido],
+            'admin.pedidos.rastreio.consultar' => ['pedido' => $pedido],
+            'admin.templates-email.edit' => ['chave' => $templateEmail->chave],
             'admin.usuarios.edit' => ['user' => $this->admin],
         ];
 
@@ -187,9 +257,14 @@ class PaginasDoPainelTest extends TestCase
                 continue;
             }
 
-            // A exportação é download, não página: exige uma conta do Google Ads conectada e o
-            // formato do CSV já é conferido no CopilotoDoGoogleAdsTest.
-            if ($nome === 'admin.google-ads.relatorio.exportar') {
+            // A exportação é download, não página, e as telas vivas de campanha/asset exigem uma
+            // conta do Google Ads conectada e leitura da API — já cobertas em ConexaoGoogleAdsTest
+            // e CopilotoDoGoogleAdsTest.
+            if (
+                $nome === 'admin.google-ads.relatorio.exportar'
+                || $nome === 'admin.google-ads.asset.imagem'
+                || str_starts_with($nome, 'admin.google-ads.campanhas.')
+            ) {
                 continue;
             }
 
@@ -256,5 +331,31 @@ class PaginasDoPainelTest extends TestCase
         foreach (['admin/configuracoes', 'admin/usuarios', 'admin/catalogo/produtos', 'admin/conteudo/paginas', 'admin/auditoria', 'admin/funil', 'admin/assistente', 'admin/assistente/conhecimento', 'admin/crons'] as $pagina) {
             $this->get($pagina)->assertForbidden();
         }
+    }
+
+    public function test_auditoria_filtra_por_nome_da_acao_e_rsa_nao_ativa_summernote(): void
+    {
+        $this->actingAs($this->admin);
+
+        Activity::create([
+            'user_id' => $this->admin->id,
+            'user_name' => $this->admin->name,
+            'action' => 'login_dispositivo_novo',
+            'description' => 'Autenticação reconhecida em novo navegador.',
+            'ip' => '127.0.0.1',
+        ]);
+
+        $this->get(route('admin.activities.index', ['busca' => 'dispositivo']))
+            ->assertOk()
+            ->assertSee('Login dispositivo novo')
+            ->assertDontSee('Sem registros de auditoria.');
+
+        Livewire::test(RsaPreview::class)
+            ->assertSee('data-summernote="false"', false);
+
+        $this->get(route('admin.settings.index'))
+            ->assertOk()
+            ->assertSee('Logo, Favicon e Identidade Visual')
+            ->assertSee('href="#medicao"', false);
     }
 }

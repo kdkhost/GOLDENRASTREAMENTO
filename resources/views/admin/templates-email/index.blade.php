@@ -19,19 +19,19 @@
 <div class="row row-cols-2 row-cols-lg-4 g-3 mb-3">
     <div class="col">
         <x-admin.stat label="Templates Ativos" :value="$templates->where('ativo', true)->count() . ' / ' . $templates->count()"
-            icon="fa-envelope-open-text" tone="gold" meta="Rotas dedicadas por chave" />
+            icon="fa-envelope-open-text" tone="gold" hint="Rotas dedicadas por chave" />
     </div>
     <div class="col">
         <x-admin.stat label="Na Fila Anti-Spam" :value="(string) $estatisticasFila['pendentes']"
-            icon="fa-clock" tone="amber" :meta="$estatisticasFila['proximo_envio'] ? 'Próx: ' . $estatisticasFila['proximo_envio'] : 'Sem pendências'" />
+            icon="fa-clock" tone="amber" :hint="$estatisticasFila['proximo_envio'] ? 'Próx: ' . $estatisticasFila['proximo_envio'] : 'Sem pendências'" />
     </div>
     <div class="col">
         <x-admin.stat label="Enviados Hoje" :value="(string) $estatisticasFila['enviados_hoje']"
-            icon="fa-circle-check" tone="green" :meta="$estatisticasFila['enviados_hora'] . ' na última hora'" />
+            icon="fa-circle-check" tone="green" :hint="$estatisticasFila['enviados_hora'] . ' na última hora'" />
     </div>
     <div class="col">
         <x-admin.stat label="Layout Global" :value="$layout['marca_nome'] ?? 'GOLDEN'"
-            icon="fa-mobile-screen" tone="teal" :meta="'Largura ' . ($layout['largura_maxima_px'] ?? 580) . 'px · Responsivo'" />
+            icon="fa-mobile-screen" tone="teal" :hint="'Largura ' . ($layout['largura_maxima_px'] ?? 580) . 'px · Responsivo'" />
     </div>
 </div>
 

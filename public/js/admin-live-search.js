@@ -5,66 +5,82 @@
 (() => {
     let debounceTimer = null;
     let abortController = null;
+    let clickDelegado = false;
+
+    function localizarTabelaAlvo(docRaiz = document) {
+        const candidata = docRaiz.querySelector('.table-responsive');
+        return candidata ? candidata.closest('.card') : null;
+    }
 
     function initLiveSearch() {
         const filterForms = document.querySelectorAll('.filters-card form, form[data-async-search]');
-        if (!filterForms.length) return;
+        if (filterForms.length) {
+            filterForms.forEach(form => {
+                if (form.dataset.asyncBound) return;
+                form.dataset.asyncBound = 'true';
 
-        filterForms.forEach(form => {
-            if (form.dataset.asyncBound) return;
-            form.dataset.asyncBound = 'true';
+                const buscaInput = form.querySelector('input[name="busca"], input[data-async-input]');
+                const selects = form.querySelectorAll('select');
 
-            const buscaInput = form.querySelector('input[name="busca"], input[data-async-input]');
-            const selects = form.querySelectorAll('select');
-            const tableCard = document.querySelector('.card:has(.table-responsive), .table-responsive')?.closest('.card');
+                // Busca por digitação com debounce de 350ms
+                if (buscaInput) {
+                    buscaInput.addEventListener('input', () => {
+                        clearTimeout(debounceTimer);
+                        debounceTimer = setTimeout(() => {
+                            const tableCard = localizarTabelaAlvo();
+                            if (tableCard) executarBusca(form, tableCard);
+                        }, 350);
+                    });
 
-            if (!tableCard) return;
+                    // Limpar ao apertar Escape
+                    buscaInput.addEventListener('keydown', (e) => {
+                        if (e.key === 'Escape') {
+                            buscaInput.value = '';
+                            const tableCard = localizarTabelaAlvo();
+                            if (tableCard) executarBusca(form, tableCard);
+                        }
+                    });
+                }
 
-            // Busca por digitação com debounce de 350ms
-            if (buscaInput) {
-                buscaInput.addEventListener('input', () => {
-                    clearTimeout(debounceTimer);
-                    debounceTimer = setTimeout(() => {
-                        executarBusca(form, tableCard);
-                    }, 350);
+                // Filtros de seleção automática ao mudar select
+                selects.forEach(select => {
+                    select.addEventListener('change', () => {
+                        clearTimeout(debounceTimer);
+                        const tableCard = localizarTabelaAlvo();
+                        if (tableCard) {
+                            executarBusca(form, tableCard);
+                        } else {
+                            form.submit();
+                        }
+                    });
                 });
 
-                // Limpar ao apertar Escape
-                buscaInput.addEventListener('keydown', (e) => {
-                    if (e.key === 'Escape') {
-                        buscaInput.value = '';
-                        executarBusca(form, tableCard);
-                    }
-                });
-            }
-
-            // Filtros de seleção automática ao mudar select
-            selects.forEach(select => {
-                select.addEventListener('change', () => {
+                // Submit do form também assíncrono quando há tabela visível
+                form.addEventListener('submit', (e) => {
+                    const tableCard = localizarTabelaAlvo();
+                    if (!tableCard) return;
+                    e.preventDefault();
                     clearTimeout(debounceTimer);
                     executarBusca(form, tableCard);
                 });
             });
+        }
 
-            // Submit do form também assíncrono
-            form.addEventListener('submit', (e) => {
+        if (!clickDelegado) {
+            clickDelegado = true;
+            // Intercepta cliques de paginação apenas uma vez para navegar assincronamente
+            document.addEventListener('click', (e) => {
+                if (!(e.target instanceof Element)) return;
+                const link = e.target.closest('.pagination a, .table-responsive ~ nav a');
+                if (!link || !link.href) return;
+
+                const tableCard = link.closest('.card') || localizarTabelaAlvo();
+                if (!tableCard) return;
+
                 e.preventDefault();
-                clearTimeout(debounceTimer);
-                executarBusca(form, tableCard);
+                carregarUrl(link.href, tableCard);
             });
-        });
-
-        // Intercepta cliques de paginação para navegar assincronamente
-        document.addEventListener('click', (e) => {
-            const link = e.target.closest('.pagination a, .table-responsive ~ nav a');
-            if (!link) return;
-
-            const tableCard = link.closest('.card');
-            if (!tableCard) return;
-
-            e.preventDefault();
-            carregarUrl(link.href, tableCard);
-        });
+        }
     }
 
     function executarBusca(form, tableCard) {
@@ -101,16 +117,19 @@
                 signal: abortController.signal
             });
 
-            if (!res.ok) throw new Error('Erro na resposta');
+            if (!res.ok) throw new Error('Erro na resposta HTTP ' + res.status);
 
             const html = await res.text();
             const parser = new DOMParser();
             const doc = parser.parseFromString(html, 'text/html');
 
-            const newTable = doc.querySelector('.card:has(.table-responsive), .table-responsive')?.closest('.card');
-            if (newTable) {
-                tableCard.innerHTML = newTable.innerHTML;
+            const newTable = localizarTabelaAlvo(doc);
+            if (!newTable) {
+                window.location.assign(targetUrl);
+                return;
             }
+
+            tableCard.innerHTML = newTable.innerHTML;
 
             // Atualiza histórico do navegador sem recarregar
             window.history.replaceState({}, '', targetUrl);
@@ -123,7 +142,7 @@
             }
         } catch (err) {
             if (err.name !== 'AbortError') {
-                console.error('Falha na busca assíncrona:', err);
+                window.location.assign(targetUrl);
             }
         } finally {
             tableCard.style.opacity = '1';
@@ -136,5 +155,7 @@
     } else {
         initLiveSearch();
     }
+
+    document.addEventListener('golden:trocou', initLiveSearch);
 })();
 

@@ -222,7 +222,9 @@ class CuponsDeDescontoTest extends TestCase
             ])
             ->assertRedirect(route('admin.catalogo.produtos.index'));
 
-        $this->assertSame(0, $this->produto->fresh()->preco_cents);
-        $this->assertNull($this->produto->fresh()->mensalidade_cents);
+        $fresh = $this->produto->fresh();
+        $this->assertTrue((bool) $fresh->sob_consulta);
+        $this->assertSame(29900, $fresh->preco_cents);
+        $this->assertSame(5990, $fresh->mensalidade_cents);
     }
 }

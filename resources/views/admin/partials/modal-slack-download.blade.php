@@ -4,7 +4,7 @@
         <div class="modal-content shadow-lg border-0">
             <div class="modal-header border-bottom py-3">
                 <div class="d-flex align-items-center gap-2">
-                    <span class="badge rounded-circle p-2 bg-dark text-warning fs-5">
+                    <span class="badge rounded-circle p-2 tone-gold fs-5">
                         <i class="fab fa-slack" aria-hidden="true"></i>
                     </span>
                     <div>
@@ -59,12 +59,12 @@
                                     Notificações push em tempo real com som na tela de bloqueio do seu smartphone em qualquer lugar.
                                 </p>
                                 <div class="d-grid gap-2 mt-auto">
-                                    <a href="https://play.google.com/store/apps/details?id=com.Slack" target="_blank" rel="noopener" class="btn btn-outline-dark d-flex align-items-center justify-content-center gap-2">
-                                        <i class="fab fa-google-play fs-5 text-success"></i>
+                                    <a href="https://play.google.com/store/apps/details?id=com.Slack" target="_blank" rel="noopener" class="btn btn-outline-secondary d-flex align-items-center justify-content-center gap-2">
+                                        <i class="fab fa-google-play fs-5 text-tone-green"></i>
                                         <span>Instalar no <strong>Android (Google Play)</strong></span>
                                     </a>
-                                    <a href="https://apps.apple.com/app/slack/id618783545" target="_blank" rel="noopener" class="btn btn-outline-dark d-flex align-items-center justify-content-center gap-2">
-                                        <i class="fab fa-app-store-ios fs-5 text-primary"></i>
+                                    <a href="https://apps.apple.com/app/slack/id618783545" target="_blank" rel="noopener" class="btn btn-outline-secondary d-flex align-items-center justify-content-center gap-2">
+                                        <i class="fab fa-app-store-ios fs-5 text-gold"></i>
                                         <span>Instalar no <strong>iPhone / iOS (App Store)</strong></span>
                                     </a>
                                 </div>

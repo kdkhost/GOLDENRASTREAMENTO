@@ -134,8 +134,9 @@ class AdminProductUpdateTest extends TestCase
 
         $res->assertOk();
         $p->refresh();
-        $this->assertNull($p->mensalidade_cents);
-        $this->assertSame(0, $p->preco_cents);
+        $this->assertTrue((bool) $p->sob_consulta);
+        $this->assertSame(8990, $p->mensalidade_cents);
+        $this->assertSame(19900, $p->preco_cents);
     }
 
     public function test_adicionar_mensalidade_ao_rastreador_j16(): void

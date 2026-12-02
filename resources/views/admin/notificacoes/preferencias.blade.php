@@ -91,7 +91,7 @@
                         </form>
                         <form method="POST" action="{{ route('admin.notificacoes.testar.celular') }}">
                             @csrf
-                            <button class="btn btn-sm btn-outline-primary" type="submit" title="Dispara uma notificação de teste para o Telegram / Webhook móvel">
+                            <button class="btn btn-sm btn-outline-secondary" type="submit" title="Dispara uma notificação de teste para o Telegram / Webhook móvel">
                                 <i class="fas fa-mobile-screen-button me-1"></i> ⚡ Testar Alerta no Celular Agora
                             </button>
                         </form>
@@ -141,7 +141,7 @@
                 Ative as notificações nativas no navegador do seu smartphone para receber alertas na tela de bloqueio e avisos sonoros instantâneos.
             </p>
             <div id="pushStatusWrapper" class="mb-2">
-                <span id="pushStatusBadge" class="badge bg-secondary mb-2">Verificando suporte...</span>
+                <span id="pushStatusBadge" class="badge-status tone-neutral mb-2">Verificando suporte...</span>
             </div>
             <button type="button" id="btnAtivarPush" class="btn btn-golden btn-sm w-100">
                 <i class="fas fa-bell me-1"></i> Ativar Notificações no Celular
@@ -179,13 +179,16 @@
 
 @push('scripts')
 <script>
-document.addEventListener('DOMContentLoaded', function () {
+(function () {
+function initPreferenciasPush() {
     var btn = document.getElementById('btnAtivarPush');
     var badge = document.getElementById('pushStatusBadge');
+    if (btn && btn.dataset.pushBound === '1') return;
+    if (btn) btn.dataset.pushBound = '1';
 
     if (!('Notification' in window)) {
         if (badge) {
-            badge.className = 'badge bg-warning text-dark';
+            badge.className = 'badge-status tone-amber';
             badge.textContent = 'Navegador sem suporte a Push';
         }
         if (btn) btn.disabled = true;
@@ -195,17 +198,17 @@ document.addEventListener('DOMContentLoaded', function () {
     function atualizarBadge() {
         if (!badge) return;
         if (Notification.permission === 'granted') {
-            badge.className = 'badge bg-success';
+            badge.className = 'badge-status tone-green';
             badge.innerHTML = '<i class="fas fa-check-circle me-1"></i> Notificações ativas neste dispositivo';
             if (btn) {
                 btn.className = 'btn btn-outline-success btn-sm w-100';
                 btn.innerHTML = '<i class="fas fa-check me-1"></i> Notificações já ativadas (Clique para testar)';
             }
         } else if (Notification.permission === 'denied') {
-            badge.className = 'badge bg-danger';
+            badge.className = 'badge-status tone-red';
             badge.innerHTML = '<i class="fas fa-ban me-1"></i> Notificações bloqueadas no navegador';
         } else {
-            badge.className = 'badge bg-secondary';
+            badge.className = 'badge-status tone-neutral';
             badge.textContent = 'Permissão pendente';
         }
     }
@@ -220,14 +223,22 @@ document.addEventListener('DOMContentLoaded', function () {
                     try {
                         new Notification('Golden Rastreamento', {
                             body: '🔔 Notificações ativadas no seu celular! Você receberá avisos em tempo real de vendas, leads e entregas.',
-                            icon: '/favicon.ico'
+                            icon: (document.querySelector('link[rel~="icon"]') || {}).href || '/favicon.ico'
                         });
                     } catch(e) {}
                 }
             });
         });
     }
-});
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initPreferenciasPush);
+} else {
+    initPreferenciasPush();
+}
+document.addEventListener('golden:trocou', initPreferenciasPush);
+})();
 </script>
 @endpush
 @endsection

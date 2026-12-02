@@ -18,19 +18,19 @@
 <div class="row row-cols-2 row-cols-lg-4 g-3 mb-3">
     <div class="col">
         <x-admin.stat label="Aguardando Disparo" :value="(string) $estatisticas['pendentes']" icon="fa-hourglass-half" tone="amber"
-            :meta="$estatisticas['proximo_envio'] ? 'Próx: ' . $estatisticas['proximo_envio'] : 'Fila vazia'" />
+            :hint="$estatisticas['proximo_envio'] ? 'Próx: ' . $estatisticas['proximo_envio'] : 'Fila vazia'" />
     </div>
     <div class="col">
         <x-admin.stat label="Enviados na Última Hora" :value="$estatisticas['enviados_hora'] . ' / ' . $configFila['limite_por_hora']"
-            icon="fa-gauge-high" tone="teal" meta="Teto por hora anti-bloqueio" />
+            icon="fa-gauge-high" tone="teal" hint="Teto por hora anti-bloqueio" />
     </div>
     <div class="col">
         <x-admin.stat label="Enviados Hoje" :value="(string) $estatisticas['enviados_hoje']" icon="fa-paper-plane" tone="green"
-            :meta="$configFila['intervalo_entre_envios_seg'] . 's entre disparos'" />
+            :hint="$configFila['intervalo_entre_envios_seg'] . 's entre disparos'" />
     </div>
     <div class="col">
         <x-admin.stat label="Falhas Registradas" :value="(string) $estatisticas['falhas']" icon="fa-triangle-exclamation"
-            :tone="$estatisticas['falhas'] > 0 ? 'red' : 'neutral'" meta="Backoff automático ativo" />
+            :tone="$estatisticas['falhas'] > 0 ? 'red' : 'neutral'" hint="Backoff automático ativo" />
     </div>
 </div>
 

@@ -42,7 +42,7 @@
             </li>
             <li>
                 <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
-                <div><strong>Tentativas restantes: {{ $restam }}</strong><span>Proteção automática contra acessos não autorizados.</span></div>
+                <div><strong>Restam {{ $restam }} tentativa(s)</strong><span>Proteção automática contra acessos não autorizados.</span></div>
             </li>
         </ul>
     </aside>

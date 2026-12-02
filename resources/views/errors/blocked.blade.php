@@ -437,6 +437,7 @@
         <header class="shield-header">
             <a href="{{ url('/') }}" class="shield-brand" title="Golden Rastreamento">
                 <img src="{{ asset('img/logo-golden.png') }}" alt="Golden Rastreamento" onerror="this.style.display='none'">
+                <img src="{{ site_img('marca_logo') ?: asset('img/logo-golden.png') }}" alt="Golden Rastreamento" onerror="this.style.display='none'">
                 <span>Golden <b>Rastreamento</b></span>
             </a>
 
@@ -456,6 +457,7 @@
         <div>
             <span class="badge-threat-level">
                 <i class="fa-solid fa-triangle-exclamation me-1"></i> Bloqueio Preventivo de Segurança
+                <i class="fa-solid fa-triangle-exclamation me-1"></i> Bloqueio de Defesa Militar Ativo
             </span>
         </div>
 

@@ -40,7 +40,7 @@
                 <div class="row g-3">
                     <x-admin.field name="titulo" label="Título da página" :value="$pagina->titulo" maxlength="190" :opcional="true"
                         hint="Sem ele, o nome interno vira o <title> e o H1 da abertura." />
-                    <x-admin.field name="meta_description" type="textarea" label="Meta descrição" :value="$pagina->meta_description" rows="2" maxlength="255" :opcional="true"
+                    <x-admin.field name="meta_description" type="textarea" label="Meta descrição" :value="$pagina->meta_description" rows="2" maxlength="255" :opcional="true" data-summernote="false"
                         hint="As duas linhas que aparecem no resultado da busca e no card compartilhado." />
                     <x-admin.field name="meta_keywords" label="Palavras-chave" :value="$pagina->meta_keywords" maxlength="190" :opcional="true"
                         hint="Separadas por vírgula. A busca moderna dá peso à frase da página, não à lista." />
@@ -85,9 +85,9 @@
                         hint="Dispara no cadastro concluído, com o preço anunciado como valor." />
                     <x-admin.field name="pixel_meta" label="Meta (Facebook/Instagram) Pixel ID" :value="$pagina->pixel_meta" col="col-12 col-md-6" maxlength="60" :opcional="true" />
                     <x-admin.field name="pixel_tiktok" label="TikTok Pixel ID" :value="$pagina->pixel_tiktok" col="12 col-md-6" maxlength="60" :opcional="true" />
-                    <x-admin.field name="codigo_head" type="textarea" label="Código adicional do <head>" :value="$pagina->codigo_head" rows="3" :opcional="true" class="font-monospace"
+                    <x-admin.field name="codigo_head" type="textarea" label="Código adicional do <head>" :value="$pagina->codigo_head" rows="3" :opcional="true" class="font-monospace" data-summernote="false"
                         hint="Outras plataformas (LinkedIn, Bing, X). Cole a tag <script> como ela é." />
-                    <x-admin.field name="codigo_body" type="textarea" label="Código adicional após a página" :value="$pagina->codigo_body" rows="3" :opcional="true" class="font-monospace" />
+                    <x-admin.field name="codigo_body" type="textarea" label="Código adicional após a página" :value="$pagina->codigo_body" rows="3" :opcional="true" class="font-monospace" data-summernote="false" />
                 </div>
             </x-admin.card>
         </div>

@@ -47,7 +47,7 @@
                     <x-admin.field name="url" type="url" label="Página de destino" :value="$valores['url']" :required="true" maxlength="255" col="col-12"
                         hint="É a página que o anúncio abre. Só o que existe no site." />
 
-                    <x-admin.field name="regioes" type="textarea" label="Regiões" :value="$valores['regioes']" :required="true" :rows="3" maxlength="255" col="col-12"
+                    <x-admin.field name="regioes" type="textarea" label="Regiões" :value="$valores['regioes']" :required="true" :rows="3" maxlength="255" col="col-12" data-summernote="false"
                         hint="Uma região por linha. Vale cidade, estado ou país — o Google resolve o resto." />
                 </div>
             </x-admin.card>
@@ -55,13 +55,13 @@
             <x-admin.card title="O anúncio responsivo" icon="fa-rectangle-ad" class="mt-3"
                 descricao="Título e descrição que a busca do Google combina entre si. O que passar do limite do Google é deixado fora, e a tela avisa.">
                 <div class="row g-3">
-                    <x-admin.field name="titulos" type="textarea" label="Títulos" :value="$valores['titulos']" :rows="8" :required="true" maxlength="600" col="col-12 col-lg-6"
+                    <x-admin.field name="titulos" type="textarea" label="Títulos" :value="$valores['titulos']" :rows="8" :required="true" maxlength="600" col="col-12 col-lg-6" data-summernote="false"
                         hint="Um por linha, até {{ $titulosMax }} de {{ config('google_ads.rsa.caracteres_titulo') }} caracteres. São preciso pelo menos três." />
 
-                    <x-admin.field name="descricoes" type="textarea" label="Descrições" :value="$valores['descricoes']" :rows="8" :required="true" maxlength="500" col="col-12 col-lg-6"
+                    <x-admin.field name="descricoes" type="textarea" label="Descrições" :value="$valores['descricoes']" :rows="8" :required="true" maxlength="500" col="col-12 col-lg-6" data-summernote="false"
                         hint="Uma por linha, até {{ $descricoesMax }} de {{ config('google_ads.rsa.caracteres_descricao') }} caracteres. São preciso pelo menos duas." />
 
-                    <x-admin.field name="caminhos" type="textarea" label="Rotas de exibição" :value="$valores['caminhos']" :rows="2" maxlength="60" col="col-12" :opcional="true"
+                    <x-admin.field name="caminhos" type="textarea" label="Rotas de exibição" :value="$valores['caminhos']" :rows="2" maxlength="60" col="col-12" :opcional="true" data-summernote="false"
                         placeholder="frota&#10;24h"
                         hint="O texto que aparece depois do endereço no anúncio. No máximo duas, de {{ config('google_ads.rsa.caracteres_rota') }} caracteres." />
                 </div>
@@ -92,7 +92,7 @@
             <x-admin.card title="Por que este plano" icon="fa-comment-dots" class="mt-3"
                 descricao="A explicação que quem aprova lê antes de assinar embaixo.">
                 <x-admin.field name="justificativa" type="textarea" label="Justificativa do plano" :value="$valores['justificativa']" :rows="4"
-                    maxlength="2000" col="col-12" :opcional="true" />
+                    maxlength="2000" col="col-12" :opcional="true" data-summernote="false" />
             </x-admin.card>
 
             <div class="d-flex flex-wrap align-items-center gap-2 mt-3">

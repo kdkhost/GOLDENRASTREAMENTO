@@ -33,10 +33,10 @@
                         :required="true" step="0.01" min="1" max="5000" col="col-12 col-md-4"
                         hint="Quanto pode ser gasto por dia, no máximo." />
 
-                    <x-admin.field name="regioes" type="textarea" label="Regiões" :value="$regioes" :required="true" :rows="4" maxlength="500" col="col-12 col-md-6"
+                    <x-admin.field name="regioes" type="textarea" label="Regiões" :value="$regioes" :required="true" :rows="4" maxlength="500" col="col-12 col-md-6" data-summernote="false"
                         hint="Uma região por linha. Vale cidade, estado ou país — o Google resolve o resto. Tirar uma linha tira a região da campanha." />
 
-                    <x-admin.field name="negativas" type="textarea" label="Palavras negativas da campanha" :value="$negativas" :rows="4" maxlength="6000" col="col-12 col-md-6" :opcional="true"
+                    <x-admin.field name="negativas" type="textarea" label="Palavras negativas da campanha" :value="$negativas" :rows="4" maxlength="6000" col="col-12 col-md-6" :opcional="true" data-summernote="false"
                         placeholder="grátis&#10;emprego&#10;como funciona"
                         hint="Buscas que não devem mostrar nenhum anúncio desta campanha. Uma por linha." />
                 </div>

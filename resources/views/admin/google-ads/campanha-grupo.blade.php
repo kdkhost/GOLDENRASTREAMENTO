@@ -71,7 +71,7 @@
                         hint="Lance máximo por clique para este grupo." />
 
                     <x-admin.field name="palavras" type="textarea" label="Palavras-chave"
-                        :value="$palavrasTexto" :rows="7" :required="true" maxlength="2500" col="col-12"
+                        :value="$palavrasTexto" :rows="7" :required="true" maxlength="2500" col="col-12" data-summernote="false"
                         placeholder="rastreamento veicular | frase&#10;rastreador de frota | ampla&#10;empresa de rastreamento | exata"
                         hint="Uma palavra por linha. Especifique a correspondência com barra: ampla, frase ou exata. Se não informar, assume correspondência de frase." />
                 </div>
@@ -92,12 +92,12 @@
                         hint="Até 2 termos curtos de até 15 letras." />
 
                     <x-admin.field name="titulos" type="textarea" label="Títulos do anúncio"
-                        :value="$titulosTexto" :rows="8" :required="true" maxlength="600" col="col-12 col-md-6"
+                        :value="$titulosTexto" :rows="8" :required="true" maxlength="600" col="col-12 col-md-6" data-summernote="false"
                         placeholder="Golden Rastreamento&#10;Monitore em Tempo Real&#10;Bloqueio Via Aplicativo&#10;Cotação Rápida e Fácil"
                         hint="Um título por linha (de 3 a 15 títulos). Limite de 30 caracteres cada." />
 
                     <x-admin.field name="descricoes" type="textarea" label="Descrições do anúncio"
-                        :value="$descricoesTexto" :rows="8" :required="true" maxlength="500" col="col-12 col-md-6"
+                        :value="$descricoesTexto" :rows="8" :required="true" maxlength="500" col="col-12 col-md-6" data-summernote="false"
                         placeholder="Proteja seu veículo 24h por dia com tecnologia de ponta e suporte dedicado.&#10;Instalação rápida e cobertura em todo o território nacional. Faça sua simulação."
                         hint="Uma descrição por linha (de 2 a 4 descrições). Limite de 90 caracteres cada." />
                 </div>

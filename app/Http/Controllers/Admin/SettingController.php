@@ -338,7 +338,13 @@ class SettingController extends Controller
         $canal = trim((string) (Setting::get('notificacoes_slack_canal') ?: config('services.slack.notifications.channel', '')));
 
         if ($webhook === '') {
-            return back()->with('error', 'Preencha e salve a URL do Webhook do Slack antes de realizar o teste.');
+            return back()
+                ->with('sonda_slack', [
+                    'estado' => 'erro',
+                    'titulo' => 'Webhook ausente',
+                    'texto' => 'Preencha e salve a URL do Webhook do Slack antes de realizar o teste.',
+                ])
+                ->with('error', 'Preencha e salve a URL do Webhook do Slack antes de realizar o teste.');
         }
 
         $ok = Notifica::enviarSlack(
@@ -358,10 +364,22 @@ class SettingController extends Controller
         Activity::log('slack_sondado', 'Conexão com o Webhook do Slack testada ('.($ok ? 'ok' : 'falha').').');
 
         if ($ok) {
-            return back()->with('success', 'Mensagem de teste enviada com sucesso para o Slack! Verifique seu canal no aplicativo.');
+            return back()
+                ->with('sonda_slack', [
+                    'estado' => 'ok',
+                    'titulo' => 'Entrega confirmada',
+                    'texto' => 'Mensagem de teste enviada com sucesso para o Slack! Verifique seu canal no aplicativo.',
+                ])
+                ->with('success', 'Mensagem de teste enviada com sucesso para o Slack! Verifique seu canal no aplicativo.');
         }
 
-        return back()->with('error', 'Não foi possível entregar a mensagem no Slack. Verifique se a URL do Webhook está correta e com permissão de envio.');
+        return back()
+            ->with('sonda_slack', [
+                'estado' => 'erro',
+                'titulo' => 'Falha no envio',
+                'texto' => 'Não foi possível entregar a mensagem no Slack. Verifique se a URL do Webhook está correta e com permissão de envio.',
+            ])
+            ->with('error', 'Não foi possível entregar a mensagem no Slack. Verifique se a URL do Webhook está correta e com permissão de envio.');
     }
 
     /** Liga/desliga a loja virtual imediatamente, sem recarregar o formulário. */

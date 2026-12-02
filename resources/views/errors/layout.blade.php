@@ -599,6 +599,7 @@
         <header class="err-header">
             <a href="{{ url('/') }}" class="err-brand" title="Golden Rastreamento">
                 <img src="{{ asset('img/logo-golden.png') }}" alt="Golden Rastreamento" onerror="this.style.display='none'">
+                <img src="{{ site_img('marca_logo') ?: asset('img/logo-golden.png') }}" alt="Golden Rastreamento" onerror="this.style.display='none'">
                 <span>Golden <b>Rastreamento</b></span>
             </a>
 

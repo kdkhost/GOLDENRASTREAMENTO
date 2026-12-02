@@ -170,7 +170,7 @@
                 @csrf
                 <x-admin.field name="tipo" type="select" label="Tipo" col="col-6 col-md-4" :options="$tipos" :required="true" />
                 <x-admin.field name="assunto" label="Assunto" col="col-6 col-md-8" maxlength="190" placeholder="Ex.: Envio de proposta de 12 veículos" :opcional="true" />
-                <x-admin.field name="descricao" type="textarea" label="Detalhes" rows="2" maxlength="5000" placeholder="O que foi conversado, o que ficou pendente..." :opcional="true" />
+                <x-admin.field name="descricao" type="textarea" label="Detalhes" rows="2" maxlength="5000" placeholder="O que foi conversado, o que ficou pendente..." :opcional="true" data-summernote="false" />
                 <x-admin.field name="proxima_acao_em" type="date" label="Próxima ação" col="col-8 col-md-9" :opcional="true" />
                 <div class="col-4 d-flex align-items-end">
                     <button class="btn btn-golden w-100"><i class="fas fa-plus me-1"></i> Registrar</button>

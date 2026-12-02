@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Setting;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /**
@@ -72,9 +73,23 @@ class ConteudoSite
             return null;
         }
 
-        return str_starts_with($caminho, self::PASTA.'/')
-            ? asset('storage/'.$caminho)
-            : asset($caminho);
+        if (! str_starts_with($caminho, self::PASTA.'/')) {
+            return asset($caminho);
+        }
+
+        $url = asset('storage/'.$caminho);
+        $versao = null;
+
+        if (is_file(public_path('storage/'.$caminho))) {
+            $versao = @filemtime(public_path('storage/'.$caminho)) ?: null;
+        } elseif (Storage::disk('public')->exists($caminho)) {
+            $absoluto = Storage::disk('public')->path($caminho);
+            if (is_file($absoluto)) {
+                $versao = @filemtime($absoluto) ?: null;
+            }
+        }
+
+        return $versao !== null ? $url.'?v='.$versao : $url;
     }
 
     /** Descrição alternativa do <img>: a edição do painel, ou a do registro. */
