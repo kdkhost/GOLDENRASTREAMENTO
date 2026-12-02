@@ -166,6 +166,13 @@
             object-fit: contain;
         }
 
+        .maint-brand-personalizada img {
+            height: auto;
+            max-height: 48px;
+            max-width: 220px;
+            width: auto;
+        }
+
         .maint-brand span {
             font-family: var(--font-display);
             font-size: clamp(0.96rem, 2.2vw, 1.15rem);
@@ -624,10 +631,21 @@
     {{-- Cartão Principal da Página de Manutenção --}}
     <main class="maint-card" role="main">
         {{-- Cabeçalho com Logotipo Oficial e Status --}}
+        @php
+            try {
+                $marcaPersonalizada = function_exists('site_img_enviada') && site_img_enviada('marca_logo');
+                $marcaLogoUrl = function_exists('site_img') ? (site_img('marca_logo') ?: asset('img/logo-golden.png')) : asset('img/logo-golden.png');
+            } catch (\Throwable) {
+                $marcaPersonalizada = false;
+                $marcaLogoUrl = asset('img/logo-golden.png');
+            }
+        @endphp
         <header class="maint-header">
-            <a href="{{ url('/') }}" class="maint-brand" title="Golden Rastreamento">
-                <img src="{{ site_img('marca_logo') ?: asset('img/logo-golden.png') }}" alt="Golden Rastreamento" onerror="this.style.display='none'">
-                <span>Golden <b>Rastreamento</b></span>
+            <a href="{{ url('/') }}" class="maint-brand{{ $marcaPersonalizada ? ' maint-brand-personalizada' : '' }}" title="Golden Rastreamento">
+                <img src="{{ $marcaLogoUrl }}" alt="Golden Rastreamento" onerror="this.style.display='none'">
+                @unless($marcaPersonalizada)
+                    <span>Golden <b>Rastreamento</b></span>
+                @endunless
             </a>
 
             <div class="maint-status-pill">

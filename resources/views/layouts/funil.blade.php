@@ -80,9 +80,8 @@
 @include('partials.preloader', ['area' => 'site'])
 <header class="f-topo">
     <div class="wrap">
-        <a class="brand" href="{{ $pagina->url() }}">
-            <x-site.img imagem="marca_logo" :largura="false" :altura="false" :lazy="false" />
-            <span><b>GOLDEN</b><small>Rastreamento · Gestão</small></span>
+        <a class="brand{{ site_img_enviada('marca_logo') ? ' brand-personalizada' : '' }}" href="{{ $pagina->url() }}">
+            <x-site.marca subtitulo="Rastreamento · Gestão" :lazy="false" />
         </a>
         <div class="f-topo-contatos">
             <a href="{{ $golden['whatsapp_url'] }}" target="_blank" rel="noopener" data-track="whatsapp_click" data-cta="topo_funil">

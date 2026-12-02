@@ -236,9 +236,8 @@
             </div>
         </div>
     </div>
-    <div class="cta-marca">
-        <x-site.img imagem="marca_logo" alt="" :largura="44" :altura="44" />
-        <span><b>GOLDEN</b><small>Rastreamento</small></span>
+    <div class="cta-marca{{ site_img_enviada('marca_logo') ? ' cta-marca-personalizada' : '' }}">
+        <x-site.marca subtitulo="Rastreamento" altPadrao="" :larguraPadrao="44" :alturaPadrao="44" :lazy="true" />
     </div>
 </section>
 @endsection

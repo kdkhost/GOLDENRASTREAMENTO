@@ -156,6 +156,13 @@
             object-fit: contain;
         }
 
+        .shield-brand-personalizada img {
+            height: auto;
+            max-height: 48px;
+            max-width: 220px;
+            width: auto;
+        }
+
         .shield-brand span {
             font-family: var(--font-display);
             font-size: clamp(0.96rem, 2.2vw, 1.1rem);
@@ -434,11 +441,21 @@
     @endphp
 
     <main class="shield-card" role="main">
+        @php
+            try {
+                $marcaPersonalizada = function_exists('site_img_enviada') && site_img_enviada('marca_logo');
+                $marcaLogoUrl = function_exists('site_img') ? (site_img('marca_logo') ?: asset('img/logo-golden.png')) : asset('img/logo-golden.png');
+            } catch (\Throwable) {
+                $marcaPersonalizada = false;
+                $marcaLogoUrl = asset('img/logo-golden.png');
+            }
+        @endphp
         <header class="shield-header">
-            <a href="{{ url('/') }}" class="shield-brand" title="Golden Rastreamento">
-                <img src="{{ asset('img/logo-golden.png') }}" alt="Golden Rastreamento" onerror="this.style.display='none'">
-                <img src="{{ site_img('marca_logo') ?: asset('img/logo-golden.png') }}" alt="Golden Rastreamento" onerror="this.style.display='none'">
-                <span>Golden <b>Rastreamento</b></span>
+            <a href="{{ url('/') }}" class="shield-brand{{ $marcaPersonalizada ? ' shield-brand-personalizada' : '' }}" title="Golden Rastreamento">
+                <img src="{{ $marcaLogoUrl }}" alt="Golden Rastreamento" onerror="this.style.display='none'">
+                @unless($marcaPersonalizada)
+                    <span>Golden <b>Rastreamento</b></span>
+                @endunless
             </a>
 
             <div class="shield-status-pill">

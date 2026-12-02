@@ -30,6 +30,8 @@ body.funil #formulario{scroll-margin-top:84px}
 .f-topo .wrap{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:68px}
 .f-topo .brand{color:#fff}
 .f-topo .brand img{width:38px;height:38px;border-radius:9px}
+.f-topo .brand.brand-personalizada{gap:0}
+.f-topo .brand.brand-personalizada img{width:auto;height:auto;max-height:50px;max-width:min(220px,46vw);border-radius:0;object-fit:contain;display:block}
 .f-topo-contatos{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .f-topo-contatos a{display:inline-flex;align-items:center;gap:8px;font-size:.86rem;font-weight:600;color:#dbe2e9;border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:9px 15px;transition:.18s}
 .f-topo-contatos a:hover{border-color:var(--gold);color:var(--gold-soft)}

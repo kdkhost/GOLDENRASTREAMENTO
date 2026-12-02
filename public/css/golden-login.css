@@ -54,6 +54,19 @@ body{
     object-fit:cover;
     box-shadow:0 6px 18px rgba(0,0,0,.22);
 }
+.auth-brand.auth-brand-personalizada{
+    gap:0;
+}
+.auth-brand.auth-brand-personalizada img{
+    width:auto;
+    height:auto;
+    max-height:62px;
+    max-width:260px;
+    border-radius:0;
+    object-fit:contain;
+    box-shadow:none;
+    display:block;
+}
 .auth-brand b{
     display:block;
     font-family:var(--font-head);

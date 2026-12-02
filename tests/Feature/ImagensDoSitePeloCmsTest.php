@@ -378,4 +378,60 @@ class ImagensDoSitePeloCmsTest extends TestCase
         $this->assertStringContainsString('.app-sidebar .sidebar-brand .brand-logo-completa{', $css);
         $this->assertStringContainsString('body.sidebar-mini.sidebar-collapse .app-sidebar:not(:hover) .sidebar-brand .brand-visao-recolhida{display:flex!important}', $css);
     }
+
+    public function test_logo_personalizada_substitui_conjunto_da_marca_no_site_rodape_cta_e_acesso(): void
+    {
+        $homePadrao = $this->get('/')->assertOk()->getContent();
+        $this->assertStringNotContainsString('brand-personalizada', $homePadrao);
+        $this->assertStringNotContainsString('cta-marca-personalizada', $homePadrao);
+        $this->assertStringNotContainsString('foot-brand-personalizada', $homePadrao);
+        $this->assertStringNotContainsString('marca-personalizada-img', $homePadrao);
+        $this->assertStringContainsString('<span><b>GOLDEN</b><small>Rastreamento · Gestão</small></span>', $homePadrao);
+        $this->assertStringContainsString('<span><b>GOLDEN</b><small>Rastreamento</small></span>', $homePadrao);
+
+        Storage::fake('public');
+        Storage::disk('public')->put('site/logo-marca-completa.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 54"><rect width="240" height="54"/></svg>');
+
+        $this->actingAs($this->admin)
+            ->from(route('admin.conteudo.imagens.index'))
+            ->post(route('admin.conteudo.imagens.update'), [
+                'imagem' => ['marca_logo' => 'site/logo-marca-completa.svg'],
+                'alt' => [],
+            ])
+            ->assertRedirect(route('admin.conteudo.imagens.index'));
+
+        $homeComLogo = $this->get('/')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<a class="brand brand-personalizada"[^>]*>\s*<img[^>]*class="marca-personalizada-img"#', $homeComLogo);
+        $this->assertMatchesRegularExpression('#<div class="drawer-head drawer-head-personalizada">\s*<span>\s*<img[^>]*class="marca-personalizada-img"#', $homeComLogo);
+        $this->assertMatchesRegularExpression('#<div class="foot-brand foot-brand-personalizada">\s*<img[^>]*class="marca-personalizada-img"#', $homeComLogo);
+        $this->assertMatchesRegularExpression('#<div class="cta-marca cta-marca-personalizada">\s*<img[^>]*class="marca-personalizada-img"#', $homeComLogo);
+
+        $this->assertStringContainsString('storage/site/logo-marca-completa.svg?v=', $homeComLogo);
+        $this->assertStringNotContainsString('<b>GOLDEN</b>', $homeComLogo);
+        $this->assertStringNotContainsString('<small>Rastreamento · Gestão</small>', $homeComLogo);
+        $this->assertStringNotContainsString('<small>Rastreamento</small>', $homeComLogo);
+
+        $loginComLogo = $this->get(route('login'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<div class="auth-brand auth-brand-personalizada">\s*<img[^>]*class="marca-personalizada-img"#', $loginComLogo);
+        $this->assertStringContainsString('storage/site/logo-marca-completa.svg?v=', $loginComLogo);
+        $this->assertStringNotContainsString('<b>GOLDEN</b>', $loginComLogo);
+        $this->assertStringNotContainsString('<small>Painel Administrativo</small>', $loginComLogo);
+
+        $portalLogin = $this->get(route('portal.login'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<div class="auth-brand auth-brand-personalizada">\s*<img[^>]*class="marca-personalizada-img"#', $portalLogin);
+        $this->assertStringNotContainsString('<small>Portal do cliente</small>', $portalLogin);
+
+        $cssSite = (string) file_get_contents(public_path('css/golden-site.css'));
+        $this->assertStringContainsString('.brand.brand-personalizada img{', $cssSite);
+        $this->assertStringContainsString('.cta-marca.cta-marca-personalizada img{', $cssSite);
+        $this->assertStringContainsString('.foot-brand.foot-brand-personalizada img{', $cssSite);
+        $this->assertStringContainsString('.drawer-head.drawer-head-personalizada img{', $cssSite);
+
+        $cssFunil = (string) file_get_contents(public_path('css/golden-funil.css'));
+        $this->assertStringContainsString('.f-topo .brand.brand-personalizada img{', $cssFunil);
+
+        $cssLogin = (string) file_get_contents(public_path('css/golden-login.css'));
+        $this->assertStringContainsString('.auth-brand.auth-brand-personalizada img{', $cssLogin);
+    }
 }

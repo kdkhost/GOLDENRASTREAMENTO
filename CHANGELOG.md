@@ -3,6 +3,17 @@
 Todo o registro de mudanças notáveis deste projeto. O formato segue
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/) e o projeto usa Versionamento Semântico.
 
+## [2.70.0] - 2026-12-02
+
+### Alterado
+- **Substituição Integral da Marca por Logomarca Personalizada (`x-site.marca`, `layouts/site`, `layouts/funil`, `site/home`, `auth/*`, `portal/layout-auth`, `errors/*`)**:
+  - Ao enviar uma imagem no slot `marca_logo` (`/admin/conteudo/imagens`), o componente `<x-site.marca>` substitui integralmente o bloco padrão (`emblema + GOLDEN + subtítulo`) no cabeçalho principal (`.brand`), gaveta mobile (`.drawer-head`), rodapé (`.foot-brand`), assinatura do CTA final da Home (`.cta-marca`), topo das páginas de funil, telas de login/recuperação/2FA do painel e portal (`.auth-brand`) e cabeçalho das páginas de manutenção 503, erro e escudo WAF.
+  - Removida a tag `<img>` duplicada que aparecia junto ao emblema personalizado nas views `errors/layout` e `errors/blocked`.
+  - Ajustados `public/css/golden-site.css`, `public/css/golden-funil.css`, `public/css/golden-login.css` e `public/css/golden-preloader.css` para exibir a logomarca personalizada com proporção preservada (`width:auto`, `height:auto`, `object-fit:contain`) sem corte nem distorção quadrada.
+
+### Testes
+- Adicionado o teste `test_logo_personalizada_substitui_conjunto_da_marca_no_site_rodape_cta_e_acesso` em `ImagensDoSitePeloCmsTest`.
+
 ## [2.69.0] - 2026-12-02
 
 ### Adicionado

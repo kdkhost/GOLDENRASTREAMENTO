@@ -71,11 +71,13 @@
 height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <!-- End Google Tag Manager (noscript) -->
 @endif
+@php
+    $marcaPersonalizada = site_img_enviada('marca_logo');
+@endphp
 <header class="site-header">
     <div class="wrap nav">
-        <a class="brand" href="{{ route('site.home') }}">
-            <x-site.img imagem="marca_logo" :largura="false" :altura="false" :lazy="false" />
-            <span><b>GOLDEN</b><small>Rastreamento · Gestão</small></span>
+        <a class="brand{{ $marcaPersonalizada ? ' brand-personalizada' : '' }}" href="{{ route('site.home') }}">
+            <x-site.marca subtitulo="Rastreamento · Gestão" :lazy="false" />
         </a>
         <nav class="nav-links" aria-label="Menu principal">
             @include('site.partials.nav-links', ['escopo' => 'topo'])
@@ -99,10 +101,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 {{-- Gaveta lateral (aparece só em telas menores) --}}
 <nav class="nav-drawer" id="navDrawer" aria-label="Menu principal">
-    <div class="drawer-head">
+    <div class="drawer-head{{ $marcaPersonalizada ? ' drawer-head-personalizada' : '' }}">
         <span>
-            <x-site.img imagem="marca_logo" alt="" :largura="false" :altura="false" />
-            GOLDEN
+            <x-site.marca :negritoPadrao="false" altPadrao="" textoPadrao="GOLDEN" />
         </span>
         <button type="button" class="drawer-close" data-nav-close aria-label="Fechar menu"><i class="fa-solid fa-xmark"></i></button>
     </div>
@@ -123,9 +124,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <div class="wrap">
         <div class="foot-grid">
             <div>
-                <div class="foot-brand">
-                    <x-site.img imagem="marca_logo" :largura="false" :altura="false" />
-                    <b>GOLDEN</b>
+                <div class="foot-brand{{ $marcaPersonalizada ? ' foot-brand-personalizada' : '' }}">
+                    <x-site.marca textoPadrao="GOLDEN" :lazy="true" />
                 </div>
                 <p style="max-width:34ch">{{ $golden['marca']['slogan'] }}. Tecnologia de autorrastreamento e gestão para quem faz o negócio acontecer.</p>
                 <p style="font-size:.85rem"><i class="fa-solid fa-location-dot" style="color:var(--gold)"></i> {{ $golden['endereco'] }} — {{ $golden['cidade_uf'] }} · CEP {{ $golden['cep'] }}</p>

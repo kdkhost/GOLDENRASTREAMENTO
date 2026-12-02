@@ -28,12 +28,8 @@
 <main class="auth-shell">
     <aside class="auth-showcase">
         <div>
-            <div class="auth-brand">
-                <x-site.img imagem="marca_logo" alt="{{ config('golden.marca.nome', 'Golden Rastreamento') }}" :largura="false" :altura="false" :lazy="false" />
-                <span>
-                    <b>GOLDEN</b>
-                    <small>Painel Administrativo</small>
-                </span>
+            <div class="auth-brand{{ site_img_enviada('marca_logo') ? ' auth-brand-personalizada' : '' }}">
+                <x-site.marca subtitulo="Painel Administrativo" :lazy="false" />
             </div>
 
             <div style="margin-top:22px">

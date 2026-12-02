@@ -100,6 +100,8 @@
 }
 
 .golden-preloader__logo {
+    width: auto;
+    height: auto;
     max-width: 34px;
     max-height: 34px;
     object-fit: contain;

@@ -20,12 +20,8 @@
 <main class="auth-shell">
     <aside class="auth-showcase">
         <div>
-            <div class="auth-brand">
-                <x-site.img imagem="marca_logo" alt="{{ $golden['marca']['nome'] }}" :largura="false" :altura="false" :lazy="false" />
-                <span>
-                    <b>GOLDEN</b>
-                    <small>@yield('marca', 'Portal do cliente')</small>
-                </span>
+            <div class="auth-brand{{ site_img_enviada('marca_logo') ? ' auth-brand-personalizada' : '' }}">
+                <x-site.marca :subtitulo="trim($__env->yieldContent('marca', 'Portal do cliente'))" :lazy="false" />
             </div>
 
             @yield('showcase')
