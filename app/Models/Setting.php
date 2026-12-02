@@ -16,10 +16,12 @@ class Setting extends Model
     {
         static::saved(function () {
             Cache::forget('golden_settings');
+            Cache::forget('golden.sitemap_entradas');
             static::$memoria = null;
         });
         static::deleted(function () {
             Cache::forget('golden_settings');
+            Cache::forget('golden.sitemap_entradas');
             static::$memoria = null;
         });
     }
@@ -60,6 +62,7 @@ class Setting extends Model
         // Delete pela consulta não dispara o evento saved/deleted: a invalidação
         // precisa acontecer aqui, senão a cópia em memória continua com a chave.
         Cache::forget('golden_settings');
+        Cache::forget('golden.sitemap_entradas');
         static::$memoria = null;
     }
 }

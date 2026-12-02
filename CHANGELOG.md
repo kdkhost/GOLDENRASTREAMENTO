@@ -3,6 +3,21 @@
 Todo o registro de mudanças notáveis deste projeto. O formato segue
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/) e o projeto usa Versionamento Semântico.
 
+## [2.67.0] - 2026-12-02
+
+### Adicionado
+- **Sitemap XML e `robots.txt` Dinâmicos (`App\Support\Sitemap`, `Site\SitemapController`)**:
+  - Rota pública `GET /sitemap.xml` (`site.sitemap`) no padrão Sitemaps 0.9 gerando automaticamente URLs do site institucional, páginas dinâmicas por segmento (`/para-quem/{slug}`), páginas CMS publicadas (`/p/{slug}`), rastreamento público (`/rastreamento`) e, quando a loja estiver ativa (`loja_ativa`), vitrine, categorias com produtos ativos e todos os produtos ativos (`/loja/{slug}`) com `<lastmod>`.
+  - Rota dinâmica `GET /robots.txt` (`site.robots`) apontando `Sitemap:` para o domínio ativo da requisição e bloqueando rotas administrativas (`/admin`), portal (`/portal`), autenticação, carrinho/checkout e funis (`noindex`).
+  - Meta tag `<link rel="sitemap">` adicionada em `resources/views/layouts/site.blade.php`.
+  - Cache compartilhado por caminhos relativos (`golden.sitemap_entradas` com zero consultas SQL em cache quente) e invalidação automática ao alterar `Page`, `Product`, `Category`, `Faq`, `Video` e `Setting`.
+
+### Removido
+- Removido o arquivo estático `public/robots.txt` para permitir o atendimento dinâmico de `/robots.txt` pelo Laravel.
+
+### Testes
+- Adicionada a suíte `SitemapDinamicoTest` cobrindo validade XML Sitemaps 0.9, inclusão/exclusão de rascunhos/inativos/funis, zero consultas em cache quente, reação à desativação da loja e cabeçalhos de `/robots.txt`.
+
 ## [2.66.0] - 2026-12-02
 
 ### Adicionado

@@ -7,6 +7,7 @@
     <title>@yield('title', $golden['marca']['nome'] . ' — ' . $golden['marca']['slogan'])</title>
     <meta name="description" content="@yield('meta_description', 'Rastreamento e gestão veicular para frotas, motoristas e empresas. Kits com rastreador J16 4G/2G e chip M2M.')">
     <link rel="canonical" href="{{ url()->current() }}">
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="{{ route('site.sitemap') }}">
     <meta property="og:title" content="@yield('title', $golden['marca']['nome'])">
     <meta property="og:description" content="@yield('meta_description', 'Rastreamento e gestão veicular.')">
     <meta property="og:type" content="website">

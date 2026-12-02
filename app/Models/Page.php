@@ -10,7 +10,7 @@ class Page extends Model
 {
     use CachesContent;
 
-    protected array $cacheKeys = ['golden.paginas_publicadas'];
+    protected array $cacheKeys = ['golden.paginas_publicadas', 'golden.sitemap_entradas'];
 
     protected $fillable = [
         'titulo', 'slug', 'eyebrow', 'intro', 'corpo', 'imagem', 'imagem_alt',

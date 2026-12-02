@@ -12,7 +12,7 @@ class Product extends Model
 {
     use CachesContent;
 
-    protected array $cacheKeys = ['golden.loja_catalogo'];
+    protected array $cacheKeys = ['golden.loja_catalogo', 'golden.sitemap_entradas'];
 
     public const OPERADORAS_CHIP = [
         'algar' => [

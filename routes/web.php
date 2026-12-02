@@ -58,6 +58,7 @@ use App\Http\Controllers\Site\LeadController as SiteLeadController;
 use App\Http\Controllers\Site\PageController;
 use App\Http\Controllers\Site\RastreamentoController;
 use App\Http\Controllers\Site\RastreioController as SiteRastreioController;
+use App\Http\Controllers\Site\SitemapController;
 use App\Http\Controllers\Site\StoreController;
 use App\Http\Controllers\Site\WhmcsWebhookController;
 use App\Http\Middleware\CheckCustomMaintenance;
@@ -95,6 +96,29 @@ Route::get('/rastreio-encomenda', fn () => redirect()->route('site.rastreio.inde
 
 // Funil de vendas pago: não entra no menu, no rodapé nem na busca — só chega quem tem o link.
 Route::get('/c/{slug}', [FunnelController::class, 'show'])->name('site.funil');
+
+// Sitemap XML e robots.txt dinâmicos para indexação pelos buscadores.
+Route::get('/sitemap.xml', [SitemapController::class, 'index'])
+    ->withoutMiddleware([
+        StartSession::class,
+        ShareErrorsFromSession::class,
+        ValidateCsrfToken::class,
+        PreventRequestForgery::class,
+        IdentificadorVisita::class,
+        RegistrarRastreio::class,
+    ])
+    ->name('site.sitemap');
+
+Route::get('/robots.txt', [SitemapController::class, 'robots'])
+    ->withoutMiddleware([
+        StartSession::class,
+        ShareErrorsFromSession::class,
+        ValidateCsrfToken::class,
+        PreventRequestForgery::class,
+        IdentificadorVisita::class,
+        RegistrarRastreio::class,
+    ])
+    ->name('site.robots');
 
 // Captura de leads (validação + rate limit + honeypot)
 Route::post('/leads', [SiteLeadController::class, 'store'])

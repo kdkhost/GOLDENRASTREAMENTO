@@ -10,7 +10,7 @@ class Faq extends Model
 {
     use CachesContent;
 
-    protected array $cacheKeys = ['golden.faqs_site'];
+    protected array $cacheKeys = ['golden.faqs_site', 'golden.sitemap_entradas'];
 
     protected $fillable = ['pergunta', 'resposta', 'ordem', 'ativa'];
 

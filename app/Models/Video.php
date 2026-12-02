@@ -15,7 +15,7 @@ class Video extends Model
 {
     use CachesContent;
 
-    protected array $cacheKeys = ['golden.videos_site'];
+    protected array $cacheKeys = ['golden.videos_site', 'golden.sitemap_entradas'];
 
     protected $fillable = ['titulo', 'codigo', 'categoria', 'descricao', 'ordem', 'ativa'];
 

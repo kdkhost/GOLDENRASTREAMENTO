@@ -11,7 +11,7 @@ class Category extends Model
 {
     use CachesContent;
 
-    protected array $cacheKeys = ['golden.categorias_ativas', 'golden.loja_catalogo'];
+    protected array $cacheKeys = ['golden.categorias_ativas', 'golden.loja_catalogo', 'golden.sitemap_entradas'];
 
     protected $fillable = ['nome', 'slug', 'descricao', 'ordem', 'ativa'];
 
