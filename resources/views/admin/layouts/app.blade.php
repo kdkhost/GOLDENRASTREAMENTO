@@ -83,14 +83,11 @@
     {{-- SIDEBAR --}}
     @php $u = auth()->user(); @endphp
     <aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
-        <div class="sidebar-brand d-flex align-items-center justify-content-between px-3 py-3 border-bottom border-secondary">
-            <a href="{{ route('admin.dashboard') }}" class="brand-link text-decoration-none d-flex align-items-center gap-2">
-                <x-site.img imagem="marca_logo" alt="Golden" :largura="false" :altura="34" class="brand-image" :lazy="false" />
-                <span class="fw-bold text-white">GOLDEN</span>
-                <span class="badge badge-menu tone-gold ms-1 small">{{ strtoupper($u->role) }}</span>
-            </a>
-            <button type="button" class="btn btn-sm btn-link text-white-50 d-lg-none p-1" data-lte-toggle="sidebar"><i class="fas fa-times fs-5"></i></button>
-        </div>
+    @include('admin.partials.sidebar-brand', [
+        'rota' => route('admin.dashboard'),
+        'etiqueta' => strtoupper($u->role),
+        'aria' => config('golden.marca.nome', 'Golden Rastreamento').' — Ir ao painel',
+    ])
         <div class="sidebar-wrapper">
             <nav class="mt-2">
                 <ul class="nav sidebar-menu flex-column" role="menu">

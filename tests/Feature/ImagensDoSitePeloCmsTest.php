@@ -323,4 +323,59 @@ class ImagensDoSitePeloCmsTest extends TestCase
         $this->assertStringContainsString('data-sem-ajax', $tela);
         $this->assertStringContainsString('data-summernote="false"', $tela);
     }
+
+    public function test_logo_personalizada_ocupa_bloco_da_sidebar_e_recolhida_alterna_para_favicon(): void
+    {
+        $padrao = $this->actingAs($this->admin)
+            ->get(route('admin.conteudo.imagens.index'))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('sidebar-brand-padrao', $padrao);
+        $this->assertStringContainsString('brand-visao-expandida', $padrao);
+        $this->assertStringContainsString('brand-visao-recolhida', $padrao);
+        $this->assertStringContainsString('brand-favicon', $padrao);
+        $this->assertStringNotContainsString('sidebar-brand-personalizada', $padrao);
+        $this->assertStringNotContainsString('brand-logo-completa', $padrao);
+
+        Storage::fake('public');
+        Storage::disk('public')->put('site/logo-painel.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 56"><rect width="250" height="56"/></svg>');
+        Storage::disk('public')->put('site/favicon-painel.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="24"/></svg>');
+
+        $this->actingAs($this->admin)
+            ->from(route('admin.conteudo.imagens.index'))
+            ->post(route('admin.conteudo.imagens.update'), [
+                'imagem' => [
+                    'marca_logo' => 'site/logo-painel.svg',
+                    'favicon' => 'site/favicon-painel.svg',
+                ],
+                'alt' => [],
+            ])
+            ->assertRedirect(route('admin.conteudo.imagens.index'));
+
+        $comLogo = $this->actingAs($this->admin)
+            ->get(route('admin.conteudo.imagens.index'))
+            ->assertOk()
+            ->getContent();
+
+        $inicioBrand = strpos($comLogo, '<div class="sidebar-brand ');
+        $fimBrand = strpos($comLogo, '<div class="sidebar-wrapper">', (int) $inicioBrand);
+        $this->assertNotFalse($inicioBrand);
+        $this->assertNotFalse($fimBrand);
+        $blocoBrand = substr($comLogo, (int) $inicioBrand, (int) $fimBrand - (int) $inicioBrand);
+
+        $this->assertStringContainsString('sidebar-brand-personalizada', $blocoBrand);
+        $this->assertStringContainsString('brand-link-personalizada', $blocoBrand);
+        $this->assertStringContainsString('brand-logo-completa', $blocoBrand);
+        $this->assertStringContainsString('storage/site/logo-painel.svg?v=', $blocoBrand);
+        $this->assertStringContainsString('brand-favicon', $blocoBrand);
+        $this->assertStringContainsString('storage/site/favicon-painel.svg?v=', $blocoBrand);
+        $this->assertStringNotContainsString('<span class="fw-bold text-white">GOLDEN</span>', $blocoBrand);
+        $this->assertStringNotContainsString('badge badge-menu', $blocoBrand);
+
+        $css = (string) file_get_contents(public_path('css/admin-golden.css'));
+        $this->assertStringContainsString('.app-sidebar .sidebar-brand.sidebar-brand-personalizada{padding:0!important;justify-content:center!important}', $css);
+        $this->assertStringContainsString('.app-sidebar .sidebar-brand .brand-logo-completa{', $css);
+        $this->assertStringContainsString('body.sidebar-mini.sidebar-collapse .app-sidebar:not(:hover) .sidebar-brand .brand-visao-recolhida{display:flex!important}', $css);
+    }
 }

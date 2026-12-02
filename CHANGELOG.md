@@ -3,6 +3,16 @@
 Todo o registro de mudanças notáveis deste projeto. O formato segue
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/) e o projeto usa Versionamento Semântico.
 
+## [2.68.0] - 2026-12-02
+
+### Alterado
+- **Cabeçalho de Marca da Sidebar (`admin/partials/sidebar-brand`, `admin/layouts/app`, `portal/layout`, `admin-golden.css`)**:
+  - Ao enviar uma logotipo personalizada no slot `marca_logo` (`/admin/conteudo/imagens`), ela substitui integralmente o bloco padrão (`emblema + GOLDEN + etiqueta de papel`) e ocupa toda a largura e altura do bloco `.sidebar-brand` da sidebar no painel administrativo e no portal do cliente.
+  - Ao recolher a sidebar no desktop (`sidebar-mini.sidebar-collapse` fora de `:hover`), o cabeçalho alterna automaticamente para a exibição centralizada da `favicon` ativa (enviada no CMS ou padrão do pacote), restaurando a marca completa ao passar o mouse sobre o menu lateral.
+
+### Testes
+- Adicionado o teste `test_logo_personalizada_ocupa_bloco_da_sidebar_e_recolhida_alterna_para_favicon` em `ImagensDoSitePeloCmsTest`.
+
 ## [2.67.0] - 2026-12-02
 
 ### Adicionado

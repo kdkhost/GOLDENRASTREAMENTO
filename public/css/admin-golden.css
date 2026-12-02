@@ -4,6 +4,22 @@
 /* O menu rola dentro da sidebar; seu excedente não pode aumentar o documento além do rodapé. */
 .sidebar-expand-lg.layout-fixed .app-sidebar{display:flex;flex-direction:column;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh}
 .app-sidebar .sidebar-brand{flex-shrink:0}
+.app-sidebar .sidebar-brand{position:relative}
+.app-sidebar .sidebar-brand .brand-visao-expandida{display:flex;align-items:center;gap:.5rem;min-width:0}
+.app-sidebar .sidebar-brand .brand-visao-recolhida{display:none;align-items:center;justify-content:center;width:100%;height:100%}
+.app-sidebar .sidebar-brand .brand-favicon{display:block;width:34px;height:34px;max-width:100%;max-height:100%;object-fit:contain;object-position:center}
+.app-sidebar .sidebar-brand.sidebar-brand-personalizada{padding:0!important;justify-content:center!important}
+.app-sidebar .sidebar-brand.sidebar-brand-personalizada .brand-link{display:flex;align-items:center;justify-content:center;width:100%;height:100%}
+.app-sidebar .sidebar-brand.sidebar-brand-personalizada .brand-visao-personalizada{width:100%;height:100%;justify-content:center;gap:0}
+.app-sidebar .sidebar-brand .brand-logo-completa{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center}
+.app-sidebar .sidebar-brand .sidebar-brand-fechar{position:relative;z-index:2;flex-shrink:0}
+.app-sidebar .sidebar-brand.sidebar-brand-personalizada .sidebar-brand-fechar{position:absolute;right:.45rem;top:50%;transform:translateY(-50%)}
+@media (min-width:992px){
+    body.sidebar-mini.sidebar-collapse .app-sidebar:not(:hover) .sidebar-brand{padding:.5rem!important;justify-content:center!important}
+    body.sidebar-mini.sidebar-collapse .app-sidebar:not(:hover) .sidebar-brand .brand-link{width:auto;height:100%;justify-content:center}
+    body.sidebar-mini.sidebar-collapse .app-sidebar:not(:hover) .sidebar-brand .brand-visao-expandida{display:none!important}
+    body.sidebar-mini.sidebar-collapse .app-sidebar:not(:hover) .sidebar-brand .brand-visao-recolhida{display:flex!important}
+}
 .sidebar-expand-lg.layout-fixed .app-sidebar .sidebar-wrapper{flex:1 1 auto;min-height:0;height:auto;overflow-y:auto;overscroll-behavior-y:contain}
 
 /* Sidebar: o menu é escuro nos dois temas, então fixa o par de cores em vez de herdar.
