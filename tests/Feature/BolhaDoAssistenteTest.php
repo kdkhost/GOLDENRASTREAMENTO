@@ -195,7 +195,7 @@ class BolhaDoAssistenteTest extends TestCase
         $this->assertSame('/planos', $conversa->pagina);
         $this->assertCount(2, $conversa->mensagens);
         $this->assertSame('assistente', $conversa->mensagens()->first()->autor);
-        $this->assertSame(Assistente::paraABolha()->textoPerguntaNome(), $conversa->mensagens()->latest('id')->firstOrFail()->corpo);
+        $this->assertSame(Assistente::paraABolha()->textoPerguntaNome(), $conversa->mensagens()->reorder('id', 'desc')->firstOrFail()->corpo);
         $this->assertSame(1, $conversa->refresh()->nome_pedidos);
 
         // Voltar à página não repete o "olá" na tela de quem já está no meio da conversa.
@@ -831,7 +831,7 @@ class BolhaDoAssistenteTest extends TestCase
 
         $ultimaFala = (string) $conversa->mensagens()
             ->where('autor', 'assistente')
-            ->latest('id')
+            ->reorder('id', 'desc')
             ->value('corpo');
 
         $this->assertStringNotContainsString('Foi um prazer ajudar', $ultimaFala);

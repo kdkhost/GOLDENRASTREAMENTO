@@ -28,12 +28,13 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
-    'slack' => [
-        'notifications' => [
-            'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
-            'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
-        ],
-        'webhook_url' => env('SLACK_WEBHOOK_URL'),
+    'telegram' => [
+        'bot_token' => env('TELEGRAM_BOT_TOKEN'),
+        'bot_username' => env('TELEGRAM_BOT_USERNAME'),
+        'chat_id' => env('TELEGRAM_CHAT_ID'),
+        'community_chat_id' => env('TELEGRAM_COMMUNITY_CHAT_ID'),
+        'community_url' => env('TELEGRAM_COMMUNITY_URL'),
+        'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET'),
     ],
 
     /*

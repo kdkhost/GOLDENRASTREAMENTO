@@ -62,6 +62,7 @@ class AtualizarRastreamentosCommand extends Command
             if ($disparou > 0) {
                 $atualizados++;
                 $this->line("Pedido {$pedido->numero} ({$codigo}): {$ultimo['titulo']}");
+                Notifica::notificarEntregaTelegramCliente($pedido, $titulo, $descricao, $ultimo['local'] ?? 'Trânsito');
             }
 
             // Se o objeto foi entregue, atualiza automaticamente o status do pedido para entregue

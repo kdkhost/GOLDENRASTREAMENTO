@@ -23,6 +23,7 @@ class Customer extends Model implements AuthenticatableContract
     protected $fillable = [
         'whmcs_id',
         'nome', 'documento', 'nascimento', 'placas', 'tipo', 'telefone', 'email', 'email_portal', 'password',
+        'telegram_chat_id', 'telegram_username', 'telegram_vinculado_em',
         'endereco', 'cidade', 'uf', 'cep',
         'segmento', 'frota_tamanho', 'plataforma', 'usuario_plataforma', 'status', 'owner_id', 'lead_id', 'valor_anual_cents', 'observacoes',
     ];
@@ -37,6 +38,7 @@ class Customer extends Model implements AuthenticatableContract
         'nascimento' => 'date',
         'password' => 'hashed',
         'ultimo_acesso_em' => 'datetime',
+        'telegram_vinculado_em' => 'datetime',
     ];
 
     /** Rótulo de um status, com o próprio valor por baixo quando o status não é conhecido. */
@@ -280,5 +282,17 @@ class Customer extends Model implements AuthenticatableContract
         }
 
         return $c;
+    }
+
+    /** A ficha já vinculada ao chat do Telegram informado. */
+    public static function porTelegramChatId(string $chatId): ?self
+    {
+        $limpo = trim($chatId);
+
+        if ($limpo === '') {
+            return null;
+        }
+
+        return static::where('telegram_chat_id', $limpo)->first();
     }
 }

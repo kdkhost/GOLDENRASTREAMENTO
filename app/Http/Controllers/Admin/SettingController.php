@@ -331,55 +331,55 @@ class SettingController extends Controller
         return back()->with('sonda_email', $resultado)->with($tom, $resultado['titulo'].' '.$resultado['texto']);
     }
 
-    /** Dispara mensagem de teste real para o Webhook do Slack. */
-    public function sondarSlack(Request $request): RedirectResponse
+    /** Dispara mensagem de teste real para o Bot/Grupo do Telegram. */
+    public function sondarTelegram(Request $request): RedirectResponse
     {
-        $webhook = trim((string) (Setting::get('notificacoes_slack_webhook') ?: config('services.slack.webhook_url', '')));
-        $canal = trim((string) (Setting::get('notificacoes_slack_canal') ?: config('services.slack.notifications.channel', '')));
+        $token = trim((string) (ChavesDeIntegracao::vigente('notificacoes_telegram_token') ?: config('services.telegram.bot_token', '')));
+        $chatId = trim((string) (ChavesDeIntegracao::vigente('notificacoes_telegram_chat_id') ?: config('services.telegram.chat_id', '')));
 
-        if ($webhook === '') {
+        if ($token === '' || $chatId === '') {
             return back()
-                ->with('sonda_slack', [
+                ->with('sonda_telegram', [
                     'estado' => 'erro',
-                    'titulo' => 'Webhook ausente',
-                    'texto' => 'Preencha e salve a URL do Webhook do Slack antes de realizar o teste.',
+                    'titulo' => 'Credenciais ausentes',
+                    'texto' => 'Preencha e salve o Token do Bot e o Chat ID da Equipe no Telegram antes de testar.',
                 ])
-                ->with('error', 'Preencha e salve a URL do Webhook do Slack antes de realizar o teste.');
+                ->with('error', 'Preencha e salve o Token do Bot e o Chat ID da Equipe no Telegram antes de testar.');
         }
 
-        $ok = Notifica::enviarSlack(
-            $webhook,
+        $ok = Notifica::enviarTelegram(
+            $token,
+            $chatId,
             'lead_novo',
-            '⚡ Sonda de Conexão Slack — Golden Rastreamento',
-            'Parabéns! Teste de conexão disparado pelas Configurações do Painel. A integração está pronta para despachar alertas em tempo real.',
-            route('admin.settings.index').'#aba-chaves',
+            '⚡ Sonda de Conexão Telegram — Golden Rastreamento',
+            'Parabéns! Teste de conexão disparado pelas Configurações do Painel. O bot e os alertas estão conectados com sucesso.',
+            route('admin.telegram.index'),
             [
                 'status' => 'Conectado com sucesso',
-                'canal' => $canal !== '' ? $canal : 'Padrão do Webhook',
+                'chat_id' => $chatId,
                 'solicitado_por' => $request->user()->name,
-            ],
-            $canal !== '' ? $canal : null
+            ]
         );
 
-        Activity::log('slack_sondado', 'Conexão com o Webhook do Slack testada ('.($ok ? 'ok' : 'falha').').');
+        Activity::log('telegram_sondado', 'Conexão com o Bot do Telegram testada ('.($ok ? 'ok' : 'falha').').');
 
         if ($ok) {
             return back()
-                ->with('sonda_slack', [
+                ->with('sonda_telegram', [
                     'estado' => 'ok',
                     'titulo' => 'Entrega confirmada',
-                    'texto' => 'Mensagem de teste enviada com sucesso para o Slack! Verifique seu canal no aplicativo.',
+                    'texto' => 'Mensagem de teste enviada com sucesso para o Telegram! Verifique o aplicativo.',
                 ])
-                ->with('success', 'Mensagem de teste enviada com sucesso para o Slack! Verifique seu canal no aplicativo.');
+                ->with('success', 'Mensagem de teste enviada com sucesso para o Telegram! Verifique o aplicativo.');
         }
 
         return back()
-            ->with('sonda_slack', [
+            ->with('sonda_telegram', [
                 'estado' => 'erro',
                 'titulo' => 'Falha no envio',
-                'texto' => 'Não foi possível entregar a mensagem no Slack. Verifique se a URL do Webhook está correta e com permissão de envio.',
+                'texto' => 'Não foi possível entregar a mensagem no Telegram. Confira o Token do Bot e o Chat ID.',
             ])
-            ->with('error', 'Não foi possível entregar a mensagem no Slack. Verifique se a URL do Webhook está correta e com permissão de envio.');
+            ->with('error', 'Não foi possível entregar a mensagem no Telegram. Confira o Token do Bot e o Chat ID.');
     }
 
     /** Liga/desliga a loja virtual imediatamente, sem recarregar o formulário. */

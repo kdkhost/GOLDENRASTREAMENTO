@@ -32,32 +32,35 @@
                 @endforeach
 
                 @can('admin')
-                    <div class="col-12"><div class="zone-title mt-3"><i class="fab fa-slack me-1 text-golden"></i> Alertas no Slack (Workspace e Canais da Equipe)</div></div>
+                    <div class="col-12"><div class="zone-title mt-3"><i class="fab fa-telegram me-1 text-gold"></i> Telegram Oficial (Bot, WHMCS, Vendas, Entregas e Comunidade)</div></div>
 
-                    <x-admin.switch name="slack_ativo" label="Ativar envio de alertas e notificações em tempo real no Slack" :checked="$slack_ativo"
-                        hint="Notifique canais e membros da sua equipe no Slack sempre que novas vendas, leads, chamados ou coletas ocorrerem." />
-
-                    <x-admin.field name="slack_webhook" type="url" label="URL do Webhook do Slack (Incoming Webhook)" :value="$slack_webhook" col="col-md-8"
-                        placeholder="https://hooks.slack.com/services/seu-webhook-aqui" hint="Crie no Slack em Apps > Incoming Webhooks e copie a URL gerada para o seu canal." />
-
-                    <x-admin.field name="slack_canal" type="text" label="Canal do Slack (opcional)" :value="$slack_canal" col="col-md-4"
-                        placeholder="Ex: #alertas-golden ou #comercial" hint="Opcional. Se vazio, utiliza o canal padrão definido no Webhook." />
-
-                    <div class="col-12"><div class="zone-title mt-3"><i class="fas fa-mobile-screen me-1 text-golden"></i> Alertas Direto no Celular (Telegram / WhatsApp / Push)</div></div>
-
-                    <x-admin.switch name="celular_ativo" label="Ativar envio de alertas instantâneos direto no celular do administrador" :checked="$celular_ativo"
-                        hint="Receba notificações em tempo real com som e vibração no smartphone sempre que houver novo lead, venda, depoimento, coleta ou entrega." />
+                    <x-admin.switch name="telegram_ativo" label="Ativar envio de alertas em tempo real e atendimento no Telegram" :checked="$telegram_ativo"
+                        hint="Substitui integrações antigas: notifica a equipe no Telegram e opera o bot oficial de 2ª via WHMCS, loja com fotos, criação de conta, entregas e comunidade." />
 
                     <x-admin.field name="telegram_token" type="text" label="Token do Bot do Telegram" :value="$telegram_token" col="col-md-7"
                         placeholder="Ex: 123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ" hint="Crie gratuitamente no @BotFather no Telegram em menos de 1 minuto." />
 
-                    <x-admin.field name="telegram_chat_id" type="text" label="Chat ID do Telegram" :value="$telegram_chat_id" col="col-md-5"
-                        placeholder="Ex: 123456789" hint="Seu ID de usuário ou do grupo no Telegram (consulte no @userinfobot)." />
+                    <x-admin.field name="telegram_bot_username" type="text" label="Username do Bot (sem @)" :value="$telegram_bot_username" col="col-md-5"
+                        placeholder="Ex: GoldenRastreamentoBot" hint="Usado nos links diretos e botões de compra." />
+
+                    <x-admin.field name="telegram_chat_id" type="text" label="Chat ID da Equipe / Administrador" :value="$telegram_chat_id" col="col-md-6"
+                        placeholder="Ex: 123456789 ou -100..." hint="Seu ID ou grupo da equipe no Telegram (consulte no @userinfobot)." />
+
+                    <x-admin.field name="telegram_comunidade_chat_id" type="text" label="Chat ID do Grupo/Canal da Comunidade (opcional)" :value="$telegram_comunidade_chat_id" col="col-md-6"
+                        placeholder="Ex: -1009876543210 ou @comunidadegolden" hint="Onde o bot publica novidades, ofertas e produtos com botão de compras." />
+
+                    <x-admin.field name="telegram_comunidade_url" type="url" label="Link de convite da Comunidade no Telegram (opcional)" :value="$telegram_comunidade_url" col="col-12"
+                        placeholder="https://t.me/+seuConvite" hint="Exibido aos clientes dentro do bot para entrarem na comunidade ativa." />
+
+                    <div class="col-12"><div class="zone-title mt-3"><i class="fas fa-mobile-screen me-1 text-gold"></i> Alertas no Celular &amp; Webhook Móvel (WhatsApp / Push)</div></div>
+
+                    <x-admin.switch name="celular_ativo" label="Ativar envio de alertas instantâneos para canais móveis (Telegram e Webhook)" :checked="$celular_ativo"
+                        hint="Receba notificações em tempo real com som e vibração sempre que houver novo lead, venda, depoimento, coleta ou entrega." />
 
                     <x-admin.field name="webhook_celular" type="url" label="Webhook Móvel / WhatsApp (opcional)" :value="$webhook_celular" col="col-12"
                         placeholder="https://api.seugateway.com/webhook..." hint="URL para receber POST JSON caso utilize WhatsApp API (Evolution, Z-API), N8N ou Discord." />
 
-                    <div class="col-12"><div class="zone-title mt-3"><i class="fas fa-envelope me-1 text-golden"></i> Alertas por E-mail</div></div>
+                    <div class="col-12"><div class="zone-title mt-3"><i class="fas fa-envelope me-1 text-gold"></i> Alertas por E-mail</div></div>
 
                     <x-admin.switch name="email_ativo" label="Enviar alertas para a caixa de e-mail da empresa" :checked="$email_ativo"
                         hint="Dispara e-mails transacionais instantâneos detalhando os acontecimentos da empresa." />
@@ -65,7 +68,7 @@
                     <x-admin.field name="email_destinatarios" type="text" label="Destinatários de e-mail (separados por vírgula)" :value="$email_destinatarios" col="col-12"
                         placeholder="admin@golden.com.br, comercial@goldenrastreamento.com.br" hint="Se vazio, utiliza o e-mail da equipe da loja ou o do administrador cadastrado." />
 
-                    <div class="col-12"><div class="zone-title mt-3"><i class="fas fa-clock-rotate-left me-1 text-golden"></i> Prazos da central de notificações</div></div>
+                    <div class="col-12"><div class="zone-title mt-3"><i class="fas fa-clock-rotate-left me-1 text-gold"></i> Prazos da central de notificações</div></div>
 
                     <x-admin.field name="retencao" type="number" label="Guardar as lidas por (dias)" :value="$retencao" col="col-md-6"
                         min="1" max="365" hint="Depois disto, a poda apaga a notificação lida — de todo mundo." />
@@ -83,15 +86,15 @@
             @can('admin')
                 <div class="border-top pt-3 mt-4">
                     <div class="d-flex flex-wrap gap-2 align-items-center">
-                        <form method="POST" action="{{ route('admin.notificacoes.testar.slack') }}">
+                        <form method="POST" action="{{ route('admin.notificacoes.testar.telegram') }}">
                             @csrf
-                            <button class="btn btn-sm btn-outline-warning" type="submit" title="Dispara uma notificação de teste para o Webhook do Slack">
-                                <i class="fab fa-slack me-1"></i> ⚡ Testar Alerta no Slack Agora
+                            <button class="btn btn-sm btn-golden" type="submit" title="Dispara uma notificação de teste para o Telegram">
+                                <i class="fab fa-telegram me-1"></i> ⚡ Testar Alerta no Telegram Agora
                             </button>
                         </form>
                         <form method="POST" action="{{ route('admin.notificacoes.testar.celular') }}">
                             @csrf
-                            <button class="btn btn-sm btn-outline-secondary" type="submit" title="Dispara uma notificação de teste para o Telegram / Webhook móvel">
+                            <button class="btn btn-sm btn-outline-secondary" type="submit" title="Dispara uma notificação de teste para os canais móveis">
                                 <i class="fas fa-mobile-screen-button me-1"></i> ⚡ Testar Alerta no Celular Agora
                             </button>
                         </form>
@@ -101,6 +104,9 @@
                                 <i class="fas fa-paper-plane me-1"></i> 📧 Testar Alerta por E-mail
                             </button>
                         </form>
+                        <a href="{{ route('admin.telegram.index') }}" class="btn btn-sm btn-outline-secondary">
+                            <i class="fas fa-sliders me-1"></i> Painel Telegram &amp; Comunidade
+                        </a>
                     </div>
                 </div>
             @endcan
@@ -108,31 +114,30 @@
     </div>
 
     <div class="col-lg-4">
-        <x-admin.card title="Aplicativo Slack (Download)" icon="fab fa-slack" class="mb-3">
+        <x-admin.card title="Aplicativo Telegram (Download)" icon="fab fa-telegram" class="mb-3">
             <p class="small text-secondary mb-3">
-                Baixe o aplicativo oficial do Slack no seu computador e celular para receber notificações e gerenciar sua equipe:
+                Baixe o aplicativo oficial do Telegram no seu computador e celular para receber alertas, emitir faturas e acompanhar entregas:
             </p>
             <div class="d-grid gap-2 mb-3">
-                <a href="https://slack.com/ssb/download-win64" target="_blank" rel="noopener" class="btn btn-golden btn-sm d-flex align-items-center justify-content-center gap-2">
+                <a href="https://telegram.org/dl/desktop/win64" target="_blank" rel="noopener" class="btn btn-golden btn-sm d-flex align-items-center justify-content-center gap-2">
                     <i class="fab fa-windows"></i> <span>Baixar para <strong>Windows (64-bit)</strong></span>
                 </a>
-                <a href="https://slack.com/ssb/download-mac" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-sm d-flex align-items-center justify-content-center gap-2">
+                <a href="https://telegram.org/dl/desktop/mac" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-sm d-flex align-items-center justify-content-center gap-2">
                     <i class="fab fa-apple"></i> <span>Baixar para <strong>macOS</strong></span>
                 </a>
-                <button type="button" class="btn btn-outline-warning btn-sm" data-bs-toggle="modal" data-bs-target="#modalSlackDownload">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#modalTelegramDownload">
                     <i class="fas fa-download me-1"></i> Ver todas as opções (Android / iOS / Web)
                 </button>
             </div>
         </x-admin.card>
 
-        <x-admin.card title="Como Configurar o Slack (1 Min)" icon="fab fa-slack" class="mb-3">
-            <ol class="small text-secondary ps-3 mb-0" style="line-height:1.7">
-                <li>Abra o Slack (no app ou navegador).</li>
-                <li>Acesse <strong>api.slack.com/apps</strong> e crie um App (<em>From scratch</em>).</li>
-                <li>Ative <strong>Incoming Webhooks</strong>.</li>
-                <li>Clique em <strong>Add New Webhook to Workspace</strong> e selecione o canal (ex: <em>#alertas-golden</em>).</li>
-                <li>Copie a <strong>Webhook URL</strong>, cole no formulário e salve.</li>
-                <li>Clique no botão <strong>⚡ Testar Alerta no Slack Agora</strong>.</li>
+        <x-admin.card title="Como Configurar o Bot & Comunidade" icon="fab fa-telegram" class="mb-3">
+            <ol class="small text-secondary ps-3 mb-0">
+                <li>No Telegram do seu celular, abra <strong>@BotFather</strong>.</li>
+                <li>Envie <code>/newbot</code> e escolha um nome (ex: <em>GoldenRastreamentoBot</em>).</li>
+                <li>Copie o <strong>Token</strong> e o <strong>@username</strong> e salve ao lado.</li>
+                <li>Abra <strong>@userinfobot</strong> para ver seu <strong>Chat ID</strong> e adicione o bot ao grupo da equipe e ao canal da comunidade.</li>
+                <li>Acesse <strong>Atendimento → Telegram &amp; Comunidade</strong> para ativar o webhook e os comandos <code>/fatura</code>, <code>/loja</code>, <code>/entregas</code>, <code>/conta</code> e <code>/comunidade</code>.</li>
             </ol>
         </x-admin.card>
 
@@ -146,16 +151,6 @@
             <button type="button" id="btnAtivarPush" class="btn btn-golden btn-sm w-100">
                 <i class="fas fa-bell me-1"></i> Ativar Notificações no Celular
             </button>
-        </x-admin.card>
-
-        <x-admin.card title="Como Configurar o Telegram (1 Min)" icon="fa-paper-plane" class="mb-3">
-            <ol class="small text-secondary ps-3 mb-0" style="line-height:1.7">
-                <li>No Telegram do seu celular, abra <strong>@BotFather</strong>.</li>
-                <li>Envie <code>/newbot</code> e escolha um nome (ex: <em>GoldenAlertasBot</em>).</li>
-                <li>Copie o <strong>Token</strong> gerado e cole no campo ao lado.</li>
-                <li>Abra <strong>@userinfobot</strong> para ver seu <strong>Chat ID</strong> numérico e cole no campo.</li>
-                <li>Clique em <strong>Salvar</strong> e depois em <strong>⚡ Testar Alerta no Celular</strong>.</li>
-            </ol>
         </x-admin.card>
 
         <x-admin.card title="Como a central funciona" icon="fa-circle-info">

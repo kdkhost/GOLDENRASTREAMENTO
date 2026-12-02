@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'versao' => '2.68.0',
+    'versao' => '2.69.0',
 
     'marca' => [
         'nome' => 'Golden Rastreamento',
@@ -988,6 +988,7 @@ return [
             ['titulo' => 'Conversas do site', 'rota' => 'admin.assistente.conversas.index', 'prefixo' => 'admin.assistente.conversas.', 'icone' => 'fa-comments', 'bolha' => 'conversas_aguardando', 'tom' => 'amber'],
             ['titulo' => 'Assistente virtual', 'rota' => 'admin.assistente.persona', 'prefixo' => 'admin.assistente.persona', 'icone' => 'fa-robot', 'admin' => true],
             ['titulo' => 'O que o assistente sabe', 'rota' => 'admin.assistente.conhecimento.index', 'prefixo' => 'admin.assistente.conhecimento.', 'icone' => 'fa-book-open', 'admin' => true],
+            ['titulo' => 'Telegram & Comunidade', 'rota' => 'admin.telegram.index', 'prefixo' => 'admin.telegram.', 'icone' => 'fa-paper-plane', 'admin' => true],
             ['titulo' => 'Contratos', 'rota' => 'admin.contratos.index', 'prefixo' => 'admin.contratos.', 'icone' => 'fa-file-signature'],
         ]],
 

@@ -8,6 +8,7 @@ use App\Models\Activity;
 use App\Models\Notificacao;
 use App\Models\NotificacaoPreferencia;
 use App\Models\Setting;
+use App\Support\ChavesDeIntegracao;
 use App\Support\Notifica;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -144,12 +145,13 @@ class NotificacaoController extends Controller
             'email_ativo' => Setting::get('notificacoes_email_ativo', '1') === '1',
             'email_destinatarios' => Setting::get('notificacoes_email_destinatarios', Setting::get('loja_email_equipe', '')),
             'celular_ativo' => Setting::get('notificacoes_celular_ativo', '1') === '1',
-            'telegram_token' => Setting::get('notificacoes_telegram_token', ''),
-            'telegram_chat_id' => Setting::get('notificacoes_telegram_chat_id', ''),
+            'telegram_ativo' => Setting::get('notificacoes_telegram_ativo', '1') === '1',
+            'telegram_token' => (string) (ChavesDeIntegracao::vigente('notificacoes_telegram_token') ?? ''),
+            'telegram_bot_username' => (string) (ChavesDeIntegracao::vigente('telegram_bot_username') ?? ''),
+            'telegram_chat_id' => (string) (ChavesDeIntegracao::vigente('notificacoes_telegram_chat_id') ?? ''),
+            'telegram_comunidade_chat_id' => (string) (ChavesDeIntegracao::vigente('telegram_comunidade_chat_id') ?? ''),
+            'telegram_comunidade_url' => (string) (ChavesDeIntegracao::vigente('telegram_comunidade_url') ?? ''),
             'webhook_celular' => Setting::get('notificacoes_webhook_celular', ''),
-            'slack_ativo' => Setting::get('notificacoes_slack_ativo', '1') === '1',
-            'slack_webhook' => Setting::get('notificacoes_slack_webhook', ''),
-            'slack_canal' => Setting::get('notificacoes_slack_canal', ''),
         ]);
     }
 
@@ -167,17 +169,18 @@ class NotificacaoController extends Controller
             'email_ativo' => ['nullable', 'boolean'],
             'email_destinatarios' => ['nullable', 'string', 'max:500'],
             'celular_ativo' => ['nullable', 'boolean'],
+            'telegram_ativo' => ['nullable', 'boolean'],
             'telegram_token' => ['nullable', 'string', 'max:255'],
-            'telegram_chat_id' => ['nullable', 'string', 'max:255'],
+            'telegram_bot_username' => ['nullable', 'string', 'max:100'],
+            'telegram_chat_id' => ['nullable', 'string', 'max:100'],
+            'telegram_comunidade_chat_id' => ['nullable', 'string', 'max:100'],
+            'telegram_comunidade_url' => ['nullable', 'url', 'max:255'],
             'webhook_celular' => ['nullable', 'url', 'max:500'],
-            'slack_ativo' => ['nullable', 'boolean'],
-            'slack_webhook' => ['nullable', 'url', 'max:500'],
-            'slack_canal' => ['nullable', 'string', 'max:100'],
         ], [
             'retencao.between' => 'A retenção fica entre 1 e 365 dias.',
             'expiracao.between' => 'O prazo de uma notificação não lida fica entre 1 e 365 dias.',
             'webhook_celular.url' => 'O endereço do webhook móvel deve ser uma URL válida (ex: https://...).',
-            'slack_webhook.url' => 'O endereço do webhook do Slack deve ser uma URL válida (ex: https://hooks.slack.com/...).',
+            'telegram_comunidade_url.url' => 'O link da comunidade do Telegram deve ser uma URL válida (ex: https://t.me/...).',
         ]);
 
         $catalogo = array_keys(Notificacao::catalogo());
@@ -205,17 +208,18 @@ class NotificacaoController extends Controller
             Setting::set('notificacoes_email_ativo', $request->boolean('email_ativo') ? '1' : '0');
             Setting::set('notificacoes_email_destinatarios', trim((string) ($dados['email_destinatarios'] ?? '')));
             Setting::set('notificacoes_celular_ativo', $request->boolean('celular_ativo') ? '1' : '0');
-            Setting::set('notificacoes_telegram_token', trim((string) ($dados['telegram_token'] ?? '')));
-            Setting::set('notificacoes_telegram_chat_id', trim((string) ($dados['telegram_chat_id'] ?? '')));
+            Setting::set('notificacoes_telegram_ativo', $request->boolean('telegram_ativo', true) ? '1' : '0');
+            ChavesDeIntegracao::guardar('notificacoes_telegram_token', $dados['telegram_token'] ?? null);
+            ChavesDeIntegracao::guardar('telegram_bot_username', ltrim(trim((string) ($dados['telegram_bot_username'] ?? '')), '@'));
+            ChavesDeIntegracao::guardar('notificacoes_telegram_chat_id', $dados['telegram_chat_id'] ?? null);
+            ChavesDeIntegracao::guardar('telegram_comunidade_chat_id', $dados['telegram_comunidade_chat_id'] ?? null);
+            ChavesDeIntegracao::guardar('telegram_comunidade_url', $dados['telegram_comunidade_url'] ?? null);
             Setting::set('notificacoes_webhook_celular', trim((string) ($dados['webhook_celular'] ?? '')));
-            Setting::set('notificacoes_slack_ativo', $request->boolean('slack_ativo') ? '1' : '0');
-            Setting::set('notificacoes_slack_webhook', trim((string) ($dados['slack_webhook'] ?? '')));
-            Setting::set('notificacoes_slack_canal', trim((string) ($dados['slack_canal'] ?? '')));
 
-            Activity::log('notificacoes_preferencias', 'Canais de notificação (E-mail, Celular e Slack) e prazos atualizados.');
+            Activity::log('notificacoes_preferencias', 'Canais de notificação (Telegram, Webhook Móvel e E-mail) e prazos atualizados.');
         }
 
-        return back()->with('success', 'Preferências de notificação e canais de alerta (Slack, Celular e E-mail) salvos com sucesso.');
+        return back()->with('success', 'Preferências de notificação e canais de alerta (Telegram, Celular e E-mail) salvos com sucesso.');
     }
 
     /**
@@ -225,8 +229,8 @@ class NotificacaoController extends Controller
     {
         abort_unless($request->user()->isAdmin(), 403);
 
-        $token = trim((string) Setting::get('notificacoes_telegram_token', ''));
-        $chatId = trim((string) Setting::get('notificacoes_telegram_chat_id', ''));
+        $token = trim((string) (ChavesDeIntegracao::vigente('notificacoes_telegram_token') ?: Setting::get('notificacoes_telegram_token', '')));
+        $chatId = trim((string) (ChavesDeIntegracao::vigente('notificacoes_telegram_chat_id') ?: Setting::get('notificacoes_telegram_chat_id', '')));
         $webhook = trim((string) Setting::get('notificacoes_webhook_celular', ''));
 
         if ($token === '' && $chatId === '' && $webhook === '') {
@@ -266,38 +270,38 @@ class NotificacaoController extends Controller
     }
 
     /**
-     * Dispara uma notificação de teste para o canal ou workspace do Slack.
+     * Dispara uma notificação de teste para o Bot/Grupo da Equipe no Telegram.
      */
-    public function testarSlack(Request $request): RedirectResponse
+    public function testarTelegram(Request $request): RedirectResponse
     {
         abort_unless($request->user()->isAdmin(), 403);
 
-        $webhook = trim((string) Setting::get('notificacoes_slack_webhook', ''));
-        $canal = trim((string) Setting::get('notificacoes_slack_canal', ''));
+        $token = trim((string) (ChavesDeIntegracao::vigente('notificacoes_telegram_token') ?: Setting::get('notificacoes_telegram_token', '')));
+        $chatId = trim((string) (ChavesDeIntegracao::vigente('notificacoes_telegram_chat_id') ?: Setting::get('notificacoes_telegram_chat_id', '')));
 
-        if ($webhook === '') {
-            return back()->with('error', 'Preencha a URL do Webhook do Slack antes de disparar o teste.');
+        if ($token === '' || $chatId === '') {
+            return back()->with('error', 'Preencha o Token do Bot e o Chat ID da Equipe no Telegram antes de disparar o teste.');
         }
 
-        $enviou = Notifica::enviarSlack(
-            $webhook,
+        $enviou = Notifica::enviarTelegram(
+            $token,
+            $chatId,
             'lead_novo',
-            '⚡ Teste de Notificação Slack - Golden Rastreamento',
-            'Parabéns! Sua integração do Slack está conectada com sucesso ao painel da Golden Rastreamento. Alertas de novos leads, pedidos pagos, coletas e chamados serão entregues instantaneamente neste canal.',
-            route('admin.notificacoes.index'),
+            '⚡ Teste de Notificação Telegram - Golden Rastreamento',
+            'Parabéns! Seu bot do Telegram está conectado com sucesso ao painel da Golden Rastreamento. Alertas de novos leads, pedidos pagos, coletas, entregas e 2ª via serão acompanhados por aqui.',
+            route('admin.telegram.index'),
             [
                 'status' => 'Conexão Bem-Sucedida',
-                'canal' => $canal !== '' ? $canal : 'Padrão do Webhook',
+                'chat_destino' => $chatId,
                 'solicitante' => $request->user()->name,
-            ],
-            $canal !== '' ? $canal : null
+            ]
         );
 
         if ($enviou) {
-            return back()->with('success', 'Mensagem de teste enviada com sucesso para o Slack! Verifique seu canal no aplicativo.');
+            return back()->with('success', 'Mensagem de teste enviada com sucesso para o Telegram! Verifique o aplicativo.');
         }
 
-        return back()->with('error', 'Falha ao entregar alerta no Slack. Verifique se a URL do Webhook está correta e ativa.');
+        return back()->with('error', 'Falha ao entregar alerta no Telegram. Verifique se o Token e o Chat ID estão corretos e se você já enviou /start ao bot.');
     }
 
     /**

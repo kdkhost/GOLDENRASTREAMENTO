@@ -1567,42 +1567,68 @@ return [
             ],
         ],
 
-        /* ---------------------------------------------------------------- Chaves: Slack */
+        /* ---------------------------------------------------------------- Chaves: Telegram */
 
-        'slack' => [
-            'onde' => 'Integração com seu workspace do Slack via Incoming Webhooks para notificar a equipe em tempo real sobre novos leads, pedidos pagos, atualizações de rastreio e chamados.',
+        'telegram' => [
+            'onde' => 'Integração oficial com o Bot do Telegram: alertas instantâneos para a equipe, emissão de 2ª via de faturas WHMCS com verificação de segurança, vendas com foto e botão de compras, criação de conta, rastreio de entregas e comunidade ativa.',
             'passos' => [
-                ['icone' => 'fa-plug', 'titulo' => 'Crie um App no Slack', 'texto' => 'No portal de aplicativos do Slack, crie um app simples para o workspace da sua equipe.'],
-                ['icone' => 'fa-webhook', 'titulo' => 'Ative o Incoming Webhook', 'texto' => 'Habilite o recurso Incoming Webhooks, escolha o canal de destino e copie a URL gerada.'],
-                ['icone' => 'fa-paper-plane', 'titulo' => 'Cole, salve e teste o disparo', 'texto' => 'Salve as chaves nesta aba e clique no botão de teste para confirmar a chegada do alerta no canal.'],
+                ['icone' => 'fa-robot', 'titulo' => 'Crie seu Bot no @BotFather', 'texto' => 'No Telegram, abra `@BotFather`, envie `/newbot` e copie o Token e o `@username` gerados.'],
+                ['icone' => 'fa-plug', 'titulo' => 'Informe os Chat IDs', 'texto' => 'Informe o Chat ID interno da equipe e, se desejar, o Chat ID e link da comunidade oficial de clientes.'],
+                ['icone' => 'fa-bolt', 'titulo' => 'Ative o Webhook em Sistema → Telegram', 'texto' => 'Com o token salvo, clique para registrar o webhook e os comandos do bot no Telegram em 1 clique.'],
             ],
             'links' => [
-                ['rotulo' => 'Criar App / Webhook no Slack', 'url' => 'https://api.slack.com/apps'],
-                ['rotulo' => 'Documentação de Incoming Webhooks', 'url' => 'https://api.slack.com/messaging/webhooks'],
+                ['rotulo' => 'Abrir @BotFather no Telegram', 'url' => 'https://t.me/BotFather'],
+                ['rotulo' => 'Central Telegram & Comunidade', 'rota' => 'admin.telegram.index'],
                 ['rotulo' => 'Preferências de Notificações', 'rota' => 'admin.notificacoes.preferencias'],
             ],
         ],
 
-        'notificacoes_slack_webhook' => [
-            'onde' => 'Endereço único gerado pelo Slack (Incoming Webhook) para receber as notificações enviadas pelo painel.',
+        'notificacoes_telegram_token' => [
+            'onde' => 'Token secreto do bot gerado pelo @BotFather para autenticar envios e comandos interativos.',
             'passos' => [
-                ['icone' => 'fa-globe', 'titulo' => 'Gere a URL no Slack Apps', 'texto' => 'Em `api.slack.com/apps`, abra Incoming Webhooks → Add New Webhook to Workspace e escolha o canal padrão.'],
-                ['icone' => 'fa-key', 'titulo' => 'Cole o endereço completo', 'texto' => 'Informe a URL iniciada por `https://hooks.slack.com/services/...` e clique em Salvar chaves.'],
-                ['icone' => 'fa-bolt', 'titulo' => 'Teste imediatamente', 'texto' => 'Use o botão "Disparar teste agora" logo abaixo ou na tela de Preferências de Notificações.'],
+                ['icone' => 'fa-robot', 'titulo' => 'Crie no @BotFather', 'texto' => 'Envie `/newbot` no Telegram para `@BotFather` e copie o token no formato `123456:ABC...`.'],
             ],
             'links' => [
-                ['rotulo' => 'Documentação Incoming Webhooks', 'url' => 'https://api.slack.com/messaging/webhooks'],
+                ['rotulo' => 'Abrir @BotFather', 'url' => 'https://t.me/BotFather'],
             ],
         ],
 
-        'notificacoes_slack_canal' => [
-            'onde' => 'Nome opcional de um canal específico do Slack para sobrescrever o canal padrão vinculado ao Webhook.',
+        'telegram_bot_username' => [
+            'onde' => 'Nome de usuário do bot criado no @BotFather (sem o `@`), usado para montar links diretos nos botões de compra e atendimento.',
             'passos' => [
-                ['icone' => 'fa-hashtag', 'titulo' => 'Informe com cerquilha se desejar trocar', 'texto' => 'Digite por exemplo `#alertas-golden` se quiser direcionar os disparos para outro canal público do workspace.'],
-                ['icone' => 'fa-check', 'titulo' => 'Deixe vazio para usar o padrão', 'texto' => 'Quando vazio, cada alerta cai exatamente no canal escolhido durante a criação do Incoming Webhook.'],
+                ['icone' => 'fa-at', 'titulo' => 'Exemplo: GoldenRastreamentoBot', 'texto' => 'Informe apenas o username público do bot (terminado em Bot) sem espaços nem `@`.'],
+            ],
+        ],
+
+        'notificacoes_telegram_chat_id' => [
+            'onde' => 'Identificador numérico do administrador ou do grupo interno da equipe que recebe os alertas operacionais.',
+            'passos' => [
+                ['icone' => 'fa-id-badge', 'titulo' => 'Descubra pelo @userinfobot', 'texto' => 'Fale com `@userinfobot` no Telegram para ler seu ID pessoal ou adicione o bot ao grupo da equipe.'],
+            ],
+        ],
+
+        'telegram_comunidade_chat_id' => [
+            'onde' => 'ID numérico (ex: `-100...`) ou `@usuario` do canal/grupo da comunidade onde o bot envia comunicados e ofertas com foto.',
+            'passos' => [
+                ['icone' => 'fa-users', 'titulo' => 'Adicione o bot como administrador', 'texto' => 'No grupo ou canal da comunidade, promova o bot a administrador com permissão de envio de mensagens e fotos.'],
+            ],
+        ],
+
+        'telegram_comunidade_url' => [
+            'onde' => 'Link de convite público (`https://t.me/...`) divulgado aos clientes no bot para entrar na comunidade.',
+            'passos' => [
+                ['icone' => 'fa-link', 'titulo' => 'Copie o link nas informações do grupo/canal', 'texto' => 'Cole o endereço completo iniciado por `https://t.me/` para gerar o botão de entrada automática.'],
+            ],
+        ],
+
+        'telegram_webhook_segredo' => [
+            'onde' => 'Chave secreta enviada pelo Telegram para garantir que apenas os servidores oficiais do Telegram acionem `/api/webhooks/telegram`.',
+            'passos' => [
+                ['icone' => 'fa-shield-halved', 'titulo' => 'Gerado automaticamente ao registrar o webhook', 'texto' => 'Se deixar em branco, o botão de registrar webhook na tela Telegram & Comunidade cria um segredo forte automaticamente.'],
             ],
             'links' => [
-                ['rotulo' => 'Preferências de Notificações', 'rota' => 'admin.notificacoes.preferencias'],
+                ['rotulo' => 'Documentação setWebhook (secret_token)', 'url' => 'https://core.telegram.org/bots/api#setwebhook'],
+                ['rotulo' => 'Central Telegram & Comunidade', 'rota' => 'admin.telegram.index'],
             ],
         ],
 

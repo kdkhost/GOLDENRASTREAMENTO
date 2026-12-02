@@ -420,6 +420,27 @@ return [
             ],
         ],
 
+        [
+            'id' => 'telegram',
+            'grupo' => 'Atendimento',
+            'titulo' => 'Telegram & Comunidade',
+            'icone' => 'fa-paper-plane',
+            'rota' => 'admin.telegram.index',
+            'resumo' => 'Bot oficial no Telegram integrado ao WHMCS para 2ª via de faturas em PDF, vendas diretas com foto, criação/vínculo de conta, entregas e comunidade ativa.',
+            'blocos' => [
+                ['tipo' => 'texto', 'conteudo' => 'Esta central conecta o bot da casa no Telegram (`@BotFather`) ao financeiro WHMCS, à loja, ao rastreamento de entregas e ao canal ou grupo da comunidade. As credenciais — Token do Bot, Chat de Alertas, Chat da Comunidade, Link de Convite e Secret Token do webhook — são gerenciadas em **Sistema → Configurações → Chaves de integração → Telegram**.'],
+                ['tipo' => 'passos', 'itens' => [
+                    ['icone' => 'fa-link', 'titulo' => 'Registrar webhook e comandos', 'texto' => 'Após salvar o Token do Bot nas chaves de integração, clique em **Registrar Webhook & Menu de Comandos** para conectar `POST /api/webhooks/telegram` com `X-Telegram-Bot-Api-Secret-Token` e publicar `/start`, `/fatura`, `/loja`, `/entregas`, `/conta`, `/comunidade` e `/ajuda`.'],
+                    ['icone' => 'fa-file-invoice-dollar', 'titulo' => 'Emitir 2ª via WHMCS verificada', 'texto' => 'Com `/fatura`, o bot identifica a conta e exige a mesma conferência de segurança do atendimento do site (`Verificacao`: CPF/CNPJ, nascimento, placas, telefone ou CEP) antes de enviar o PDF da fatura (`FaturaPdfService`), código Pix, linha digitável e link do WHMCS.'],
+                    ['icone' => 'fa-cart-shopping', 'titulo' => 'Vender direto pelo Telegram', 'texto' => 'No comando `/loja`, o cliente navega pelas categorias, vê foto real do equipamento, preço, operadora M2M, garantia e compra no próprio chat com cálculo de frete por CEP, cupom, criação de pedido e espelhamento no WHMCS.'],
+                    ['icone' => 'fa-user-plus', 'titulo' => 'Criar e vincular conta do cliente', 'texto' => 'Em `/conta`, novos clientes abrem cadastro completo sincronizado ao portal e ao WHMCS, enquanto clientes existentes vinculam o `telegram_chat_id` após validação segura.'],
+                    ['icone' => 'fa-truck-fast', 'titulo' => 'Acompanhar entregas e disparar alertas', 'texto' => 'O cliente acompanha pacotes pelo comando `/entregas` e recebe notificações automáticas no Telegram quando um pedido muda de status ou recebe movimentação de rastreio.'],
+                    ['icone' => 'fa-bullhorn', 'titulo' => 'Movimentar a comunidade ativa', 'texto' => 'Novos membros são recebidos com boas-vindas automáticas e a equipe pode publicar avisos ou vitrines de produtos com foto e botão direto de compra no grupo/canal da comunidade.'],
+                ]],
+                ['tipo' => 'aviso', 'tom' => 'gold', 'conteudo' => 'A emissão de 2ª via no Telegram obedece às mesmas travas de veiculação do WHMCS e nunca exibe dados do cadastro em caso de erro de conferência.'],
+            ],
+        ],
+
         /* ---------------------------------------------------------------- Conteúdo */
 
         [
@@ -806,6 +827,7 @@ return [
         'admin.assistente.persona' => 'assistente',
         'admin.assistente.conhecimento.' => 'assistente-conhecimento',
         'admin.assistente.conversas.' => 'assistente-conversas',
+        'admin.telegram.' => 'telegram',
         'admin.contratos.' => 'contratos',
         'admin.conteudo.paginas.' => 'paginas',
         'admin.conteudo.imagens.' => 'imagens',

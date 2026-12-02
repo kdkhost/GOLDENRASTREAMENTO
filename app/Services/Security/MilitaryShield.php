@@ -6,6 +6,7 @@ use App\Models\SecurityEvent;
 use App\Models\SecurityIpRule;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\ChavesDeIntegracao;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -94,6 +95,16 @@ class MilitaryShield
         // 1. Checa se o IP está explicitamente na Whitelist
         if ($this->ipEstaNaWhitelist($ip)) {
             return null;
+        }
+
+        // Webhook oficial do Telegram autenticado pelo secret token configurado
+        if ($request->is('api/webhooks/telegram')) {
+            $segredoEsperado = trim((string) (ChavesDeIntegracao::vigente('telegram_webhook_segredo') ?: Setting::get('telegram_webhook_segredo', '')));
+            $segredoRecebido = trim((string) $request->header('X-Telegram-Bot-Api-Secret-Token', ''));
+
+            if ($segredoEsperado !== '' && $segredoRecebido !== '' && hash_equals($segredoEsperado, $segredoRecebido)) {
+                return null;
+            }
         }
 
         // Administradores e operadores autenticados nunca são bloqueados pelo WAF

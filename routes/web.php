@@ -35,6 +35,7 @@ use App\Http\Controllers\Admin\SegurancaController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\SiteContentController;
 use App\Http\Controllers\Admin\SupplierController;
+use App\Http\Controllers\Admin\TelegramController;
 use App\Http\Controllers\Admin\TestimonialController;
 use App\Http\Controllers\Admin\TicketController;
 use App\Http\Controllers\Admin\UploadController;
@@ -60,6 +61,7 @@ use App\Http\Controllers\Site\RastreamentoController;
 use App\Http\Controllers\Site\RastreioController as SiteRastreioController;
 use App\Http\Controllers\Site\SitemapController;
 use App\Http\Controllers\Site\StoreController;
+use App\Http\Controllers\Site\TelegramWebhookController;
 use App\Http\Controllers\Site\WhmcsWebhookController;
 use App\Http\Middleware\CheckCustomMaintenance;
 use App\Http\Middleware\IdentificadorVisita;
@@ -383,7 +385,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'dois_fatores'])->gr
         Route::get('/preferencias', [NotificacaoController::class, 'preferencias'])->name('preferencias');
         Route::post('/preferencias', [NotificacaoController::class, 'salvarPreferencias'])->name('preferencias.salvar');
         Route::post('/testar-celular', [NotificacaoController::class, 'testarCelular'])->name('testar.celular');
-        Route::post('/testar-slack', [NotificacaoController::class, 'testarSlack'])->name('testar.slack');
+        Route::post('/testar-telegram', [NotificacaoController::class, 'testarTelegram'])->name('testar.telegram');
         Route::post('/testar-email', [NotificacaoController::class, 'testarEmail'])->name('testar.email');
         // Antes do {notificacao}: "sino" é um segmento só e cairia no parâmetro do id.
         Route::get('/sino', [NotificacaoController::class, 'sino'])->middleware('throttle:60,1')->name('sino');
@@ -648,6 +650,15 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'dois_fatores'])->gr
         });
     });
 
+    // Bot oficial no Telegram: 2ª via WHMCS, vendas com foto, contas, entregas e comunidade
+    Route::prefix('telegram')->name('telegram.')->middleware('role:admin')->group(function () {
+        Route::get('/', [TelegramController::class, 'index'])->name('index');
+        Route::post('/webhook', [TelegramController::class, 'ativarWebhook'])->name('webhook');
+        Route::post('/webhook/remover', [TelegramController::class, 'removerWebhook'])->name('webhook.remover');
+        Route::post('/comunidade/publicar', [TelegramController::class, 'publicarComunidade'])->name('comunidade.publicar');
+        Route::post('/clientes/{cliente}/desvincular', [TelegramController::class, 'desvincularCliente'])->whereNumber('cliente')->name('clientes.desvincular');
+    });
+
     // CMS: Páginas / Imagens e textos do site / Depoimentos / FAQs
     Route::prefix('conteudo')->name('conteudo.')->middleware('role:admin')->group(function () {
         Route::prefix('paginas')->name('paginas.')->group(function () {
@@ -759,7 +770,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'dois_fatores'])->gr
         Route::post('/chaves', [SettingController::class, 'chaves'])->name('chaves');
         Route::post('/whmcs-sondar', [SettingController::class, 'sondarWhmcs'])->name('whmcs.sondar');
         Route::post('/email-sondar', [SettingController::class, 'sondarEmail'])->name('email.sondar');
-        Route::post('/slack-sondar', [SettingController::class, 'sondarSlack'])->name('slack.sondar');
+        Route::post('/telegram-sondar', [SettingController::class, 'sondarTelegram'])->name('telegram.sondar');
     });
 
     /*
@@ -867,3 +878,18 @@ Route::post('/api/webhooks/whmcs', [WhmcsWebhookController::class, 'receber'])
     ])
     ->middleware('throttle:60,1')
     ->name('webhooks.whmcs');
+
+/*
+|--------------------------------------------------------------------------
+| Webhook oficial do Bot do Telegram
+|--------------------------------------------------------------------------
+*/
+Route::post('/api/webhooks/telegram', [TelegramWebhookController::class, 'receber'])
+    ->withoutMiddleware([
+        CheckCustomMaintenance::class,
+        IdentificadorVisita::class,
+        RegistrarRastreio::class,
+        ResponderEscritaAjax::class,
+    ])
+    ->middleware('throttle:120,1')
+    ->name('webhooks.telegram');

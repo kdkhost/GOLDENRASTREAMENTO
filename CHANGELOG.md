@@ -3,6 +3,30 @@
 Todo o registro de mudanças notáveis deste projeto. O formato segue
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/) e o projeto usa Versionamento Semântico.
 
+## [2.69.0] - 2026-12-02
+
+### Adicionado
+- **Bot Telegram Integrado ao WHMCS, Loja, Contas, Entregas e Comunidade (`App\Services\Telegram\*`, `TelegramWebhookController`)**:
+  - Webhook oficial `POST /api/webhooks/telegram` protegido por validação constant-time do cabeçalho `X-Telegram-Bot-Api-Secret-Token` (com exceção dedicada no `MilitaryShield` e isenção de CSRF em `bootstrap/app.php`).
+  - **2ª Via de Faturas WHMCS (`FluxoFaturaWhmcs`)**: emissão direta no chat com envio do PDF (`sendDocument` via `FaturaPdfService`), Pix Copia e Cola, linha digitável, link de pagamento e botão de reenvio para o e-mail cadastrado — aplicando exatamente as mesmas regras de verificação e proteção contra vazamento de dados do atendimento novo (`Verificacao`, `Whmcs\Veiculacao::segundaVia()` e `Whmcs\Cliente`).
+  - **Vendas Diretas pelo Telegram (`FluxoLojaTelegram`)**: vitrine com paginação e categorias (`/loja`), ficha detalhada do produto com foto real (`sendPhoto`), preço/promoção, operadora M2M/garantia e botão inline **Comprar pelo Telegram**, além de checkout guiado completo com CEP/ViaCEP, cálculo de frete, cupom, criação de `Order`/`OrderItem`/`OrderHistory`/`StockMovement`, cliente e espelhamento no WHMCS.
+  - **Criação e Vínculo de Conta (`FluxoContaUsuario`)**: cadastro de conta integrado ao `PortalDoCliente` e espelhamento automático no WHMCS (`espelharCliente()`), além de vinculação segura entre cliente CRM e `telegram_chat_id` (`/conta`).
+  - **Acompanhamento de Entregas (`FluxoEntregas` + `Notifica::notificarEntregaTelegramCliente()`)**: consulta interativa (`/entregas` e deep-link `rastrear_{codigo}`) via `RastreioEncomendaService` e notificações automáticas por push no Telegram do cliente em mudanças de status e novas movimentações de rastreio.
+  - **Comunidade Ativa e Painel `/admin/telegram` (`Admin\TelegramController`, `TelegramComunidadePost`, `TelegramSessao`)**: boas-vindas automáticas a novos membros no grupo (`new_chat_members`), divulgação de vitrines/ofertas com foto do produto e botão de compra direto no canal/grupo da comunidade, histórico de postagens e registro automático de webhook e comandos (`/start`, `/fatura`, `/loja`, `/entregas`, `/conta`, `/comunidade`, `/ajuda`).
+  - **Migração de banco**: nova migration `2026_12_02_111524_create_telegram_tables_and_customer_columns` adicionando `telegram_chat_id`, `telegram_username` e `telegram_vinculado_em` em `customers` e criando as tabelas `telegram_sessoes` e `telegram_comunidade_posts`.
+
+### Alterado
+- **Substituição completa do Slack pelo Telegram**:
+  - Chaves de integração e preferências migradas em `config/services.php`, `ChavesDeIntegracao`, `config/guia_configuracao.php`, `Notifica`, `NotificacaoController` e `SettingController` (incluindo sonda e teste ativo `testarTelegram`).
+  - Views administrativas atualizadas (`notificacoes/preferencias`, `settings/index`, `layouts/app` e modal `modal-telegram-download`), além do novo item de menu **Telegram & Comunidade** em `config/golden.php`.
+
+### Removido
+- Removido o modal de download/configuração do Slack (`resources/views/admin/partials/modal-slack-download.blade.php`) e todos os fluxos/rotas de webhook do Slack.
+
+### Testes
+- Adicionada a suíte `TelegramBotEComunidadeTest` cobrindo autenticação do webhook por secret token, emissão de 2ª via PDF WHMCS com `Verificacao`, criação de conta + espelhamento WHMCS, venda completa com foto no Telegram, rastreamento ativo + push automático e comunidade ativa pelo painel.
+- Atualizada `CentralDeNotificacoesTest` para validar alertas, preferências e testes com Telegram no lugar do Slack.
+
 ## [2.68.0] - 2026-12-02
 
 ### Alterado

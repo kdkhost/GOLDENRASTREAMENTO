@@ -629,16 +629,16 @@
                                         </div>
                                     </div>
                                 @endif
-                                @if($id === 'slack')
-                                    <div class="alert alert-warning d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 py-2 px-3 small">
+                                @if($id === 'telegram')
+                                    <div class="border rounded-3 p-2 px-3 mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2 small bg-body-tertiary">
                                         <div class="d-flex align-items-center gap-2">
-                                            <i class="fab fa-slack fa-lg text-warning" aria-hidden="true"></i>
+                                            <i class="fab fa-telegram fa-lg text-gold" aria-hidden="true"></i>
                                             <div>
-                                                Para gerenciar quais eventos (vendas, leads, coletas, entregas) tocam no Slack ou ativar notificações push, acesse <a href="{{ route('admin.notificacoes.preferencias') }}" class="alert-link text-decoration-underline">Preferências de Notificações</a>.
+                                                Gerencie eventos, webhook do bot de atendimento/vendas, 2ª via WHMCS e postagens na comunidade em <a href="{{ route('admin.telegram.index') }}" class="text-decoration-underline fw-semibold">Telegram &amp; Comunidade</a> ou <a href="{{ route('admin.notificacoes.preferencias') }}" class="text-decoration-underline">Preferências</a>.
                                             </div>
                                         </div>
-                                        <button type="button" class="btn btn-sm btn-golden" data-bs-toggle="modal" data-bs-target="#modalSlackDownload">
-                                            <i class="fas fa-download me-1"></i> Baixar Aplicativo Slack
+                                        <button type="button" class="btn btn-sm btn-golden" data-bs-toggle="modal" data-bs-target="#modalTelegramDownload">
+                                            <i class="fas fa-download me-1"></i> Baixar Aplicativo Telegram
                                         </button>
                                     </div>
                                 @endif
@@ -701,48 +701,55 @@
                                 </x-admin.card>
                             @endif
 
-                            @if($id === 'slack')
+                            @if($id === 'telegram')
                                 @php
-                                    $slackWebhookConfigurado = trim((string) (\App\Models\Setting::get('notificacoes_slack_webhook') ?: config('services.slack.webhook_url', ''))) !== '';
-                                    $sondaSlack = session('sonda_slack');
+                                    $telegramTokenConfigurado = trim((string) (\App\Support\ChavesDeIntegracao::vigente('notificacoes_telegram_token') ?: config('services.telegram.bot_token', ''))) !== '';
+                                    $telegramChatConfigurado = trim((string) (\App\Support\ChavesDeIntegracao::vigente('notificacoes_telegram_chat_id') ?: config('services.telegram.chat_id', ''))) !== '';
+                                    $telegramPronto = $telegramTokenConfigurado && $telegramChatConfigurado;
+                                    $sondaTelegram = session('sonda_telegram');
                                 @endphp
-                                <x-admin.card title="Testar Envio & Baixar Aplicativo Slack" icon="fab fa-slack" class="mt-3"
-                                    :descricao="'Dispare um alerta de prova diretamente no canal do Slack para verificar a conexão do Webhook, ou baixe o aplicativo oficial para computador e smartphone.'">
+                                <x-admin.card title="Testar Envio &amp; Baixar Aplicativo Telegram" icon="fab fa-telegram" class="mt-3"
+                                    :descricao="'Dispare um alerta de prova diretamente para o seu Bot/Grupo no Telegram, acesse o painel completo do Bot & Comunidade ou baixe o aplicativo oficial.'">
                                     <div class="row g-3 align-items-center">
                                         <div class="col-lg-6 border-end-lg">
-                                            <h6 class="fw-bold mb-2"><i class="fas fa-bolt text-golden me-1"></i> Disparar mensagem de teste</h6>
+                                            <h6 class="fw-bold mb-2"><i class="fas fa-bolt text-gold me-1"></i> Disparar mensagem de teste</h6>
                                             <p class="small text-secondary mb-3">
-                                                Envia uma mensagem de teste imediata com a marca da Golden Rastreamento para a URL do Webhook gravada acima.
+                                                Envia uma mensagem de teste imediata com a marca da Golden Rastreamento para o Chat ID da equipe gravado acima.
                                             </p>
-                                            <form method="POST" action="{{ route('admin.settings.slack.sondar') }}" data-atualiza=".app-content">
-                                                @csrf
-                                                <button class="btn btn-outline-warning" @if(!$slackWebhookConfigurado) disabled @endif>
-                                                    <i class="fab fa-slack me-1"></i> Disparar teste agora
-                                                </button>
-                                                @if(!$slackWebhookConfigurado)
-                                                    <span class="form-hint d-block mt-2">Preencha e salve a URL do Webhook do Slack acima para liberar o teste.</span>
-                                                @endif
-                                            </form>
-                                            @if($sondaSlack)
+                                            <div class="d-flex flex-wrap gap-2">
+                                                <form method="POST" action="{{ route('admin.settings.telegram.sondar') }}" data-atualiza=".app-content">
+                                                    @csrf
+                                                    <button class="btn btn-golden" @if(!$telegramPronto) disabled @endif>
+                                                        <i class="fab fa-telegram me-1"></i> Disparar teste agora
+                                                    </button>
+                                                </form>
+                                                <a href="{{ route('admin.telegram.index') }}" class="btn btn-outline-secondary">
+                                                    <i class="fas fa-sliders me-1"></i> Painel Telegram &amp; Comunidade
+                                                </a>
+                                            </div>
+                                            @if(!$telegramPronto)
+                                                <span class="form-hint d-block mt-2">Preencha e salve o Token do Bot e o Chat ID da Equipe acima para liberar o teste.</span>
+                                            @endif
+                                            @if($sondaTelegram)
                                                 <div class="d-flex align-items-start gap-2 mt-3">
-                                                    <x-admin.status :rotulo="$sondaSlack['titulo']" :tom="$sondaSlack['estado'] === 'ok' ? 'green' : 'red'" class="flex-shrink-0 mt-1" />
-                                                    <p class="small text-secondary mb-0">{{ $sondaSlack['texto'] }}</p>
+                                                    <x-admin.status :rotulo="$sondaTelegram['titulo']" :tom="$sondaTelegram['estado'] === 'ok' ? 'green' : 'red'" class="flex-shrink-0 mt-1" />
+                                                    <p class="small text-secondary mb-0">{{ $sondaTelegram['texto'] }}</p>
                                                 </div>
                                             @endif
                                         </div>
                                         <div class="col-lg-6 ps-lg-4">
-                                            <h6 class="fw-bold mb-2"><i class="fas fa-download text-golden me-1"></i> Aplicativo para a Equipe</h6>
+                                            <h6 class="fw-bold mb-2"><i class="fas fa-download text-gold me-1"></i> Aplicativo Oficial</h6>
                                             <p class="small text-secondary mb-3">
                                                 Disponível oficialmente para Windows, Mac, Android e iPhone.
                                             </p>
                                             <div class="d-flex flex-wrap gap-2">
-                                                <a href="https://slack.com/ssb/download-win64" target="_blank" rel="noopener" class="btn btn-sm btn-golden">
+                                                <a href="https://telegram.org/dl/desktop/win64" target="_blank" rel="noopener" class="btn btn-sm btn-golden">
                                                     <i class="fab fa-windows me-1"></i> Windows (64-bit)
                                                 </a>
-                                                <a href="https://slack.com/ssb/download-mac" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">
+                                                <a href="https://telegram.org/dl/desktop/mac" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">
                                                     <i class="fab fa-apple me-1"></i> macOS
                                                 </a>
-                                                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#modalSlackDownload">
+                                                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#modalTelegramDownload">
                                                     <i class="fas fa-mobile-screen me-1"></i> Todas as opções
                                                 </button>
                                             </div>

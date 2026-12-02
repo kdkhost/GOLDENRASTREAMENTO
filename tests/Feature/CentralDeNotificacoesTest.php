@@ -9,6 +9,7 @@ use App\Models\NotificacaoPreferencia;
 use App\Models\Order;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\ChavesDeIntegracao;
 use App\Support\Notifica;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -391,16 +392,16 @@ class CentralDeNotificacoesTest extends TestCase
         ]);
     }
 
-    public function test_disparo_envia_alerta_para_o_slack_via_webhook(): void
+    public function test_disparo_respeita_interruptor_e_envia_alerta_para_o_telegram(): void
     {
         Http::fake([
-            'https://hooks.slack.com/*' => Http::response(['ok' => true], 200),
+            'https://api.telegram.org/*' => Http::response(['ok' => true], 200),
         ]);
 
         Setting::set('notificacoes_celular_ativo', '1');
-        Setting::set('notificacoes_slack_ativo', '1');
-        Setting::set('notificacoes_slack_webhook', 'https://hooks.slack.com/services/teste/notificacao/webhook');
-        Setting::set('notificacoes_slack_canal', '#alertas-golden');
+        Setting::set('notificacoes_telegram_ativo', '1');
+        Setting::set('notificacoes_telegram_token', 'token-telegram-equipe');
+        Setting::set('notificacoes_telegram_chat_id', '-1001234567890');
 
         Notifica::disparar('lead_novo', 'Novo Lead Capturado', 'Chegou pela página inicial', '1', [
             'nome' => 'Carlos Silva',
@@ -408,81 +409,86 @@ class CentralDeNotificacoesTest extends TestCase
         ]);
 
         Http::assertSent(function (Request $request) {
-            $data = $request->data();
-
-            return str_contains($request->url(), 'hooks.slack.com')
-                && str_contains($data['text'], 'Novo Lead Capturado')
-                && ($data['channel'] ?? '') === '#alertas-golden'
-                && isset($data['attachments'][0]['blocks']);
+            return str_contains($request->url(), 'api.telegram.org/bottoken-telegram-equipe/sendMessage')
+                && (string) ($request['chat_id'] ?? '') === '-1001234567890'
+                && str_contains((string) ($request['text'] ?? ''), 'Novo Lead Capturado');
         });
     }
 
-    public function test_admin_dispara_teste_de_notificacao_para_o_slack(): void
+    public function test_admin_dispara_teste_de_notificacao_para_o_telegram(): void
     {
         Http::fake([
-            'https://hooks.slack.com/*' => Http::response(['ok' => true], 200),
+            'https://api.telegram.org/*' => Http::response(['ok' => true], 200),
         ]);
 
-        Setting::set('notificacoes_slack_webhook', 'https://hooks.slack.com/services/teste/notificacao/webhook');
-        Setting::set('notificacoes_slack_canal', '#comercial');
+        Setting::set('notificacoes_telegram_token', 'token-telegram-teste');
+        Setting::set('notificacoes_telegram_chat_id', '99887766');
 
         $response = $this->actingAs($this->admin)
-            ->post(route('admin.notificacoes.testar.slack'));
+            ->post(route('admin.notificacoes.testar.telegram'));
 
         $response->assertRedirect()->assertSessionHas('success');
 
         Http::assertSent(function (Request $request) {
-            return str_contains($request->url(), 'hooks.slack.com')
-                && str_contains($request['text'], 'Teste de Notificação Slack');
+            return str_contains($request->url(), 'api.telegram.org/bottoken-telegram-teste/sendMessage')
+                && str_contains((string) ($request['text'] ?? ''), 'Teste de Notificação Telegram');
         });
     }
 
-    public function test_admin_salva_preferencias_incluindo_slack(): void
+    public function test_admin_salva_preferencias_incluindo_telegram_e_comunidade(): void
     {
         $response = $this->actingAs($this->admin)
             ->post(route('admin.notificacoes.preferencias.salvar'), [
                 'tipos' => ['lead_novo', 'pedido_novo'],
                 'retencao' => 30,
                 'expiracao' => 15,
-                'slack_ativo' => '1',
-                'slack_webhook' => 'https://hooks.slack.com/services/teste/preferencias/webhook',
-                'slack_canal' => '#equipe-vendas',
+                'telegram_ativo' => '1',
+                'telegram_token' => '123456:token-novo-telegram',
+                'telegram_bot_username' => '@GoldenOficialBot',
+                'telegram_chat_id' => '-100555666777',
+                'telegram_comunidade_chat_id' => '-100888999000',
+                'telegram_comunidade_url' => 'https://t.me/GoldenComunidade',
             ]);
 
         $response->assertRedirect()->assertSessionHas('success');
 
-        $this->assertSame('1', Setting::get('notificacoes_slack_ativo'));
-        $this->assertSame('https://hooks.slack.com/services/teste/preferencias/webhook', Setting::get('notificacoes_slack_webhook'));
-        $this->assertSame('#equipe-vendas', Setting::get('notificacoes_slack_canal'));
+        $this->assertSame('1', Setting::get('notificacoes_telegram_ativo'));
+        $this->assertSame('123456:token-novo-telegram', ChavesDeIntegracao::vigente('notificacoes_telegram_token'));
+        $this->assertSame('GoldenOficialBot', Setting::get('telegram_bot_username'));
+        $this->assertSame('-100555666777', Setting::get('notificacoes_telegram_chat_id'));
+        $this->assertSame('-100888999000', Setting::get('telegram_comunidade_chat_id'));
+        $this->assertSame('https://t.me/GoldenComunidade', Setting::get('telegram_comunidade_url'));
     }
 
-    public function test_sonda_slack_em_configuracoes(): void
+    public function test_sonda_telegram_em_configuracoes(): void
     {
         Http::fake([
-            'https://hooks.slack.com/*' => Http::response(['ok' => true], 200),
+            'https://api.telegram.org/*' => Http::response(['ok' => true], 200),
         ]);
 
-        Setting::set('notificacoes_slack_webhook', 'https://hooks.slack.com/services/teste/notificacao/webhook');
+        Setting::set('notificacoes_telegram_token', 'token-sonda-telegram');
+        Setting::set('notificacoes_telegram_chat_id', '44556677');
 
         $response = $this->actingAs($this->admin)
-            ->post(route('admin.settings.slack.sondar'));
+            ->post(route('admin.settings.telegram.sondar'));
 
         $response->assertRedirect()->assertSessionHas('success');
 
         Http::assertSent(function (Request $request) {
-            return str_contains($request->url(), 'hooks.slack.com')
-                && str_contains($request['text'], 'Sonda de Conexão Slack');
+            return str_contains($request->url(), 'api.telegram.org/bottoken-sonda-telegram/sendMessage')
+                && str_contains((string) ($request['text'] ?? ''), 'Sonda de Conexão Telegram');
         });
     }
 
-    public function test_admin_visualiza_opcoes_de_download_do_slack(): void
+    public function test_admin_visualiza_opcoes_de_download_do_telegram(): void
     {
         $response = $this->actingAs($this->admin)
             ->get(route('admin.notificacoes.preferencias'));
 
         $response->assertOk()
-            ->assertSee('Baixar Aplicativo Slack')
-            ->assertSee('https://slack.com/ssb/download-win64')
-            ->assertSee('https://slack.com/ssb/download-mac');
+            ->assertSee('Baixar Aplicativo Telegram')
+            ->assertSee('https://telegram.org/dl/desktop/win64')
+            ->assertSee('https://telegram.org/dl/desktop/mac')
+            ->assertDontSee('modalSlackDownload');
     }
 }

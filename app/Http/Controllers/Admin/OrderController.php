@@ -307,6 +307,13 @@ class OrderController extends Controller
             "parada:{$pedido->id}:".md5($data['status'].$data['local'].$dataHora)
         );
 
+        Notifica::notificarEntregaTelegramCliente(
+            $pedido,
+            $data['status'],
+            (string) ($data['detalhe'] ?? ''),
+            $data['local']
+        );
+
         Activity::log(
             'pedido_rastreio_movimentacao',
             "Pedido {$pedido->numero}: parada '{$data['status']}' em {$data['local']}.",
