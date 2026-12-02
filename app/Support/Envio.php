@@ -154,7 +154,7 @@ class Envio
         $extensao = strtolower($arquivo->extension() ?: '');
         $extOriginal = strtolower((string) $arquivo->getClientOriginalExtension());
 
-        if (in_array('svg', $formatos, true) && $extOriginal === 'svg' && in_array($extensao, ['svg', 'txt', 'xml', 'html'], true)) {
+        if (in_array('svg', $formatos, true) && $extOriginal === 'svg' && in_array($extensao, ['svg', 'txt', 'xml', 'html', 'xhtml', 'bin', ''], true)) {
             $bruto = (string) @file_get_contents($arquivo->getRealPath());
             if ($bruto !== '' && ! str_contains($bruto, '<?php') && ! str_contains($bruto, '<?=') && self::sanitizarSvg($bruto) !== '') {
                 return 'svg';

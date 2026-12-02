@@ -163,13 +163,22 @@
             item.file = null;
             item.ativo = null;
           }
+          sincronizarValores();
           // O brilho segura a barra enquanto o servidor finaliza a gravação.
           raiz.classList.add('processando');
           setTimeout(function () {
             encerrar();
             marcarConcluido(item);
             atualizar();
-            if (enviarDepois && aguardando === 0 && form) form.requestSubmit();
+            raiz.dispatchEvent(new CustomEvent('golden:upload-concluido', {
+              bubbles: true,
+              detail: { item: item, cfg: cfg }
+            }));
+            if ((enviarDepois || (form && form.dataset.uploadEnviarDepois === '1'))
+                && aguardando === 0 && form && !form.querySelector('.upload.enviando')) {
+              delete form.dataset.uploadEnviarDepois;
+              form.requestSubmit();
+            }
           }, 260);
           return;
         }
@@ -386,7 +395,11 @@
         if (aguardando > 0) {
           e.preventDefault();
           enviarDepois = true;
+          form.dataset.uploadEnviarDepois = '1';
           marcarErro('Segure um instante: ' + aguardando + ' arquivo(s) ainda estão carregando.');
+          return;
+        }
+        if (e.defaultPrevented || form.querySelector('.upload.enviando')) {
           return;
         }
         enviarDepois = false;

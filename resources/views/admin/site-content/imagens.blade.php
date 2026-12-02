@@ -188,6 +188,51 @@
         lupa.addEventListener('hidden.bs.modal', function () {
             foto.removeAttribute('src');
         });
+
+        var formImagens = document.querySelector('form[action*="conteudo/imagens"]');
+        var notaSalvar = formImagens ? formImagens.querySelector('.abas-salvar-note') : null;
+        var btnSalvar = formImagens ? formImagens.querySelector('.abas-salvar .btn-golden') : null;
+        var textoNotaPadrao = notaSalvar ? notaSalvar.innerHTML : '';
+
+        function atualizarResumoPendentes() {
+            if (!formImagens) return;
+            var pendentes = formImagens.querySelectorAll('.slot[data-upload-pendente="1"]').length;
+            if (notaSalvar) {
+                notaSalvar.innerHTML = pendentes > 0
+                    ? '<strong>' + pendentes + (pendentes === 1 ? ' nova imagem pronta' : ' novas imagens prontas') + '</strong> — clique em <strong>Salvar imagens do site</strong> ao lado para aplicar no site.'
+                    : textoNotaPadrao;
+            }
+            if (btnSalvar) {
+                btnSalvar.classList.toggle('shadow', pendentes > 0);
+            }
+        }
+
+        document.addEventListener('golden:upload-concluido', function (evento) {
+            var detail = evento.detail || {};
+            var item = detail.item;
+            var uploadBox = evento.target instanceof Element ? evento.target.closest('.slot') : null;
+            if (!uploadBox || !item || !item.url) return;
+
+            uploadBox.setAttribute('data-upload-pendente', '1');
+            var quadro = uploadBox.querySelector('.slot-quadro');
+            if (quadro) {
+                if (quadro.classList.contains('vazio')) {
+                    var imgNova = document.createElement('img');
+                    imgNova.src = item.url;
+                    imgNova.alt = 'Prévia pronta para salvar';
+                    quadro.classList.remove('vazio');
+                    quadro.innerHTML = '';
+                    quadro.appendChild(imgNova);
+                } else {
+                    var imgExistente = quadro.querySelector('img');
+                    if (imgExistente) {
+                        imgExistente.src = item.url;
+                    }
+                    quadro.dataset.src = item.url;
+                }
+            }
+            atualizarResumoPendentes();
+        });
     })();
 </script>
 @endpush

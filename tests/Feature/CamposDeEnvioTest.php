@@ -310,4 +310,35 @@ class CamposDeEnvioTest extends TestCase
 
         $this->assertSame(13, $encontrados, 'Os campos de arrastar-e-soltar do painel mudaram de quantidade.');
     }
+
+    public function test_site_imagem_aceita_svg_com_comentario_e_ico_real_via_upload_mas_recusa_php_disfarcado(): void
+    {
+        $svgTmp = tempnam(sys_get_temp_dir(), 'svg-');
+        file_put_contents($svgTmp, "<!-- comentario inicial -->\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><circle cx=\"32\" cy=\"32\" r=\"20\"/></svg>");
+
+        $respSvg = $this->enviar('site_imagem', new UploadedFile($svgTmp, 'marca-site.svg', null, null, true));
+        $respSvg->assertOk()->assertJsonPath('ok', true);
+        $this->assertStringStartsWith('site/', $respSvg->json('arquivo.caminho'));
+        $this->assertStringEndsWith('.svg', $respSvg->json('arquivo.caminho'));
+        Storage::disk('public')->assertExists($respSvg->json('arquivo.caminho'));
+        @unlink($svgTmp);
+
+        $icoReal = file_get_contents(public_path('favicon.ico'));
+        $icoTmp = tempnam(sys_get_temp_dir(), 'ico-');
+        file_put_contents($icoTmp, $icoReal);
+
+        $respIco = $this->enviar('site_imagem', new UploadedFile($icoTmp, 'icone-site.ico', null, null, true));
+        $respIco->assertOk()->assertJsonPath('ok', true);
+        $this->assertStringEndsWith('.ico', $respIco->json('arquivo.caminho'));
+        Storage::disk('public')->assertExists($respIco->json('arquivo.caminho'));
+        @unlink($icoTmp);
+
+        $phpDisfarcado = tempnam(sys_get_temp_dir(), 'php-');
+        file_put_contents($phpDisfarcado, '<?php echo "evil"; ?><svg></svg>');
+
+        $this->enviar('site_imagem', new UploadedFile($phpDisfarcado, 'evil.svg', null, null, true))
+            ->assertStatus(422)
+            ->assertJsonPath('ok', false);
+        @unlink($phpDisfarcado);
+    }
 }
