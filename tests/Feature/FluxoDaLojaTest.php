@@ -1230,4 +1230,47 @@ class FluxoDaLojaTest extends TestCase
             ->assertOk()
             ->assertSee('Escolha a operadora do chip');
     }
+
+    public function test_cards_da_loja_usam_imagem_estatica_e_galeria_troca_apenas_no_produto_individual(): void
+    {
+        $this->produto->update([
+            'imagem' => 'img/home/rastreador-j16.jpg',
+            'galeria' => ['img/home/chip-m2m.jpg', 'img/logo-golden.png'],
+        ]);
+
+        // Na vitrine (/loja), cada card mostra apenas a imagem principal estática (sem pontos ou rotação no hover)
+        $vitrine = $this->get(route('site.loja.index'))
+            ->assertOk()
+            ->assertSee('class="prod-cover-img"', false)
+            ->assertSee('img/home/rastreador-j16.jpg', false)
+            ->assertDontSee('img/home/chip-m2m.jpg', false)
+            ->assertDontSee('prod-dots', false)
+            ->assertDontSee('prod-slide-img', false)
+            ->assertDontSee('prod-count-badge', false)
+            ->assertDontSee('data-slide-index', false)
+            ->getContent();
+
+        $this->assertStringNotContainsString("thumb.addEventListener('mousemove'", $vitrine);
+
+        // No produto individual (/loja/{slug}), as miniaturas extras permitem trocar temporariamente a imagem principal ao clicar
+        $detalhe = $this->get(route('site.loja.produto', $this->produto->slug))
+            ->assertOk()
+            ->assertSee('id="prodMainImg"', false)
+            ->assertSee('class="prod-thumbs-strip"', false)
+            ->assertSee('Visualizar foto 1', false)
+            ->assertSee('Visualizar foto 2', false)
+            ->assertSee('Visualizar foto 3', false)
+            ->assertSee('img/home/chip-m2m.jpg', false)
+            ->assertSee('setGalleryIndex', false)
+            ->assertDontSee('prod-dots', false)
+            ->assertDontSee('prod-slide-img', false)
+            ->getContent();
+
+        $this->assertStringNotContainsString("thumb.addEventListener('mousemove'", $detalhe);
+
+        $css = (string) file_get_contents(public_path('css/golden-site.css'));
+        $this->assertStringContainsString('.prod-cover-img{', $css);
+        $this->assertStringNotContainsString('.prod-card:hover .prod-slide-img', $css);
+        $this->assertStringNotContainsString('.prod-dots{', $css);
+    }
 }

@@ -37,7 +37,6 @@
 @endsection
 
 @push('scripts')
-@include('site.store._product-card-scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const nav = document.getElementById('storeCategoriesNav');

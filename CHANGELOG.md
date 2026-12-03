@@ -3,6 +3,19 @@
 Todo o registro de mudanças notáveis deste projeto. O formato segue
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/) e o projeto usa Versionamento Semântico.
 
+## [2.73.0] - 2026-12-03
+
+### Alterado
+- **Cards de Produto Estáticos na Vitrine da Loja (`site/store/_product-card`, `golden-site.css`, `golden-site.js`)**:
+  - Removida a rotação de imagens ao passar o mouse (`mousemove` / `mouseenter`), os pontos indicadores (`.prod-dots`), o contador múltiplo e o empilhamento de fotos secundárias dentro dos cards da listagem da loja (`/loja` e seção de produtos relacionados). Cada card exibe agora somente a sua foto de capa estática (`.prod-cover-img`).
+  - Mantida exclusivamente na página individual de cada produto (`/loja/{slug}`) a faixa interativa de miniaturas da galeria (`.prod-thumbs-strip`), permitindo ao visitante clicar nas fotos extras para substituir temporariamente a imagem principal (`#prodMainImg`) durante a leitura.
+
+### Removido
+- Removido o script `resources/views/site/store/_product-card-scripts.blade.php` responsável pelo giro/rotação de imagens no hover dos cards da loja.
+
+### Testes
+- Adicionado o teste `test_cards_da_loja_usam_imagem_estatica_e_galeria_troca_apenas_no_produto_individual` em `FluxoDaLojaTest`.
+
 ## [2.72.0] - 2026-12-03
 
 ### Corrigido

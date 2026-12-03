@@ -558,7 +558,6 @@
 @endsection
 
 @push('scripts')
-@include('site.store._product-card-scripts')
 <style>
 .pdp-hero{background:var(--paper);padding:34px 0 64px}
 .pdp-breadcrumb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.86rem;color:var(--muted);margin-bottom:24px}

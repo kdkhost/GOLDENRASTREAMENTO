@@ -1,24 +1,14 @@
 @php
     $fotos = !empty($p['imagens']) ? $p['imagens'] : (!empty($p['imagem']) ? [$p['imagem']] : []);
-    $totalFotos = count($fotos);
+    $capa = $fotos[0] ?? null;
     $qtdNoCarrinho = \App\Support\Carrinho::daSessao()->quantidadeDoProduto((int) $p['id']);
 @endphp
 <article class="prod-card" data-card-prod>
     <div class="prod-thumb" data-prod-thumb>
-        @if($totalFotos > 0)
-            <a href="{{ route('site.loja.produto', $p['slug']) }}" class="prod-slides" data-slides aria-label="Ver {{ $p['nome'] }}">
-                @foreach($fotos as $idx => $foto)
-                    <img src="{{ produto_foto_url($foto) }}" alt="{{ $p['nome'] }}" class="prod-slide-img {{ $idx === 0 ? 'active' : '' }}" data-slide-index="{{ $idx }}" loading="lazy">
-                @endforeach
+        @if($capa)
+            <a href="{{ route('site.loja.produto', $p['slug']) }}" class="prod-thumb-link" aria-label="Ver {{ $p['nome'] }}">
+                <img src="{{ produto_foto_url($capa) }}" alt="{{ $p['nome'] }}" class="prod-cover-img" loading="lazy">
             </a>
-            @if($totalFotos > 1)
-                <div class="prod-dots" data-dots>
-                    @foreach($fotos as $idx => $foto)
-                        <button type="button" class="prod-dot {{ $idx === 0 ? 'active' : '' }}" data-dot="{{ $idx }}" aria-label="Foto {{ $idx + 1 }} de {{ $p['nome'] }}"></button>
-                    @endforeach
-                </div>
-                <span class="prod-count-badge" title="Este produto possui {{ $totalFotos }} fotos"><i class="fa-solid fa-camera"></i> {{ $totalFotos }}</span>
-            @endif
         @else
             <a href="{{ route('site.loja.produto', $p['slug']) }}" class="prod-thumb-empty" aria-label="Ver {{ $p['nome'] }}">
                 <i class="fa-solid fa-satellite-dish"></i>

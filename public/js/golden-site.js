@@ -1064,7 +1064,7 @@
     if (semMovimento || !('IntersectionObserver' in window)) return;
 
     var blocos = escopo.querySelectorAll('main > section:not(:first-child), .prod-card, .kit-card, .seg-card, .video-card, .atalho, .step, .plan-card, .card');
-    var imagens = escopo.querySelectorAll('main img:not(.prod-slide-img)');
+    var imagens = escopo.querySelectorAll('main img:not(.prod-cover-img)');
 
     var observer = new IntersectionObserver(function (entries, obs) {
       entries.forEach(function (entry) {
