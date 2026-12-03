@@ -130,22 +130,31 @@ class TelegramBotApi
 
         try {
             if ($arquivoLocal !== null) {
-                $http = Http::connectTimeout(3)->timeout(10)
-                    ->attach('photo', (string) file_get_contents($arquivoLocal), basename($arquivoLocal));
+                $midia = $this->prepararFotoParaTelegram($arquivoLocal);
+                if ($midia['bytes'] !== '') {
+                    $http = Http::connectTimeout(3)->timeout(12)
+                        ->attach('photo', $midia['bytes'], $midia['filename']);
 
-                $campos = [
-                    'chat_id' => $chatId,
-                    'caption' => $legendaCurta,
-                    'parse_mode' => 'HTML',
-                ];
-                if ($replyMarkup !== null) {
-                    $campos['reply_markup'] = $replyMarkup;
-                }
+                    $campos = [
+                        'chat_id' => $chatId,
+                        'caption' => $legendaCurta,
+                        'parse_mode' => 'HTML',
+                    ];
+                    if ($replyMarkup !== null) {
+                        $campos['reply_markup'] = $replyMarkup;
+                    }
 
-                $res = $http->post($this->endpoint('sendPhoto'), $campos);
+                    $res = $http->post($this->endpoint('sendPhoto'), $campos);
 
-                if ($res->successful() && $res->json('ok') === true) {
-                    return (array) $res->json('result', []);
+                    if ($res->successful() && $res->json('ok') === true) {
+                        return (array) $res->json('result', []);
+                    }
+
+                    Log::warning('TelegramBotApi: falha no envio multipart de sendPhoto', [
+                        'status' => $res->status(),
+                        'description' => $res->json('description'),
+                        'arquivo' => $midia['filename'],
+                    ]);
                 }
             }
 
@@ -370,20 +379,78 @@ class TelegramBotApi
         return self::BASE_URL.'/bot'.$this->token().'/'.$metodo;
     }
 
+    /** @return array{bytes: string, filename: string} */
+    private function prepararFotoParaTelegram(string $caminhoArquivo): array
+    {
+        $bytes = @file_get_contents($caminhoArquivo);
+        if (! is_string($bytes) || $bytes === '') {
+            return ['bytes' => '', 'filename' => basename($caminhoArquivo)];
+        }
+
+        $ext = strtolower(pathinfo($caminhoArquivo, PATHINFO_EXTENSION));
+        if ($ext === 'webp' && function_exists('imagecreatefromstring') && function_exists('imagejpeg')) {
+            $img = @imagecreatefromstring($bytes);
+            if ($img !== false) {
+                $largura = imagesx($img);
+                $altura = imagesy($img);
+                $tela = imagecreatetruecolor($largura, $altura);
+                if ($tela !== false) {
+                    $branco = imagecolorallocate($tela, 255, 255, 255);
+                    imagefill($tela, 0, 0, $branco);
+                    imagealphablending($tela, true);
+                    imagecopy($tela, $img, 0, 0, 0, 0, $largura, $altura);
+
+                    ob_start();
+                    imagejpeg($tela, null, 90);
+                    $jpegBytes = (string) ob_get_clean();
+
+                    imagedestroy($tela);
+                    imagedestroy($img);
+
+                    if ($jpegBytes !== '') {
+                        return [
+                            'bytes' => $jpegBytes,
+                            'filename' => pathinfo($caminhoArquivo, PATHINFO_FILENAME).'.jpg',
+                        ];
+                    }
+                } else {
+                    imagedestroy($img);
+                }
+            }
+        }
+
+        return ['bytes' => $bytes, 'filename' => basename($caminhoArquivo)];
+    }
+
     private function resolverArquivoLocal(string $origem): ?string
     {
-        $limpo = ltrim(strtok(trim($origem), '?') ?: '', '/');
-        if ($limpo === '' || str_starts_with($limpo, 'http://') || str_starts_with($limpo, 'https://')) {
+        $bruto = trim($origem);
+        if ($bruto === '') {
             return null;
         }
 
-        if (str_starts_with($limpo, 'storage/')) {
-            $rel = substr($limpo, strlen('storage/'));
-            if (Storage::disk('public')->exists($rel)) {
-                $caminho = Storage::disk('public')->path($rel);
-                if (is_file($caminho)) {
-                    return $caminho;
-                }
+        if (str_starts_with($bruto, 'http://') || str_starts_with($bruto, 'https://')) {
+            $hostOrigem = strtolower((string) parse_url($bruto, PHP_URL_HOST));
+            $hostApp = strtolower((string) parse_url(url('/'), PHP_URL_HOST));
+            if ($hostOrigem === '' || $hostApp === '' || $hostOrigem !== $hostApp) {
+                return null;
+            }
+            $bruto = (string) parse_url($bruto, PHP_URL_PATH);
+        }
+
+        $limpo = ltrim(strtok($bruto, '?') ?: '', '/');
+        if ($limpo === '') {
+            return null;
+        }
+
+        $candidatoStorage = str_starts_with($limpo, 'storage/')
+            ? substr($limpo, strlen('storage/'))
+            : $limpo;
+
+        if ($candidatoStorage !== '' && Storage::disk('public')->exists($candidatoStorage)) {
+            $caminho = Storage::disk('public')->path($candidatoStorage);
+            if (is_file($caminho)) {
+                return $caminho;
             }
         }
 
@@ -406,6 +473,11 @@ class TelegramBotApi
             return $limpo;
         }
 
-        return url(ltrim($limpo, '/'));
+        $semBarra = ltrim($limpo, '/');
+        if (! str_starts_with($semBarra, 'storage/') && Storage::disk('public')->exists($semBarra)) {
+            return url('storage/'.$semBarra);
+        }
+
+        return url($semBarra);
     }
 }

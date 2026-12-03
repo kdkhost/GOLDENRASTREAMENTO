@@ -3,6 +3,16 @@
 Todo o registro de mudanças notáveis deste projeto. O formato segue
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/) e o projeto usa Versionamento Semântico.
 
+## [2.72.0] - 2026-12-03
+
+### Corrigido
+- **Envio de Fotos de Produtos e Ofertas no Telegram (`App\Services\Telegram\TelegramBotApi`)**:
+  - `resolverArquivoLocal()` e `resolverUrlPublica()` agora resolvem corretamente caminhos armazenados no disco `public` sem prefixo `storage/` (como `produtos/*.webp` no catálogo real de produtos) e também URLs absolutas do próprio domínio.
+  - Adicionado `prepararFotoParaTelegram()` convertendo arquivos `.webp` para JPEG em memória (com fundo branco para transparências) antes do envio multipart em `sendPhoto`, evitando rejeição da Telegram Bot API e fallback para texto sem imagem.
+
+### Testes
+- Adicionado o teste `test_send_photo_resolve_imagem_em_disco_publico_e_converte_webp_para_jpeg` em `TelegramBotEComunidadeTest`.
+
 ## [2.71.0] - 2026-12-02
 
 ### Alterado

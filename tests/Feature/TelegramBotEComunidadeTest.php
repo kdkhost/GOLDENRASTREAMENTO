@@ -10,12 +10,14 @@ use App\Models\Product;
 use App\Models\Setting;
 use App\Models\TelegramComunidadePost;
 use App\Models\User;
+use App\Services\Telegram\TelegramBotApi;
 use App\Support\ChavesDeIntegracao;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class TelegramBotEComunidadeTest extends TestCase
@@ -513,5 +515,42 @@ class TelegramBotEComunidadeTest extends TestCase
         // Vendedor não acessa painel administrativo exclusivo do Telegram
         $vendedor = User::where('email', 'vendedor@golden.com.br')->firstOrFail();
         $this->actingAs($vendedor)->get(route('admin.telegram.index'))->assertForbidden();
+    }
+
+    public function test_send_photo_resolve_imagem_em_disco_publico_e_converte_webp_para_jpeg(): void
+    {
+        if (! function_exists('imagewebp') || ! function_exists('imagejpeg')) {
+            $this->markTestSkipped('Extensão GD sem suporte a WebP/JPEG neste ambiente.');
+        }
+
+        Storage::fake('public');
+
+        $canvas = imagecreatetruecolor(20, 20);
+        $dourado = imagecolorallocate($canvas, 224, 163, 62);
+        imagefill($canvas, 0, 0, $dourado);
+        ob_start();
+        imagewebp($canvas);
+        $webpBytes = (string) ob_get_clean();
+        imagedestroy($canvas);
+
+        Storage::disk('public')->put('produtos/rastreador-real.webp', $webpBytes);
+
+        ChavesDeIntegracao::guardar('notificacoes_telegram_token', 'bot-token-oficial');
+        Http::fake([
+            'https://api.telegram.org/*' => Http::response(['ok' => true, 'result' => ['message_id' => 777]], 200),
+        ]);
+
+        $res = app(TelegramBotApi::class)
+            ->enviarFoto('123456', 'produtos/rastreador-real.webp', '<b>Rastreador J16</b>');
+
+        $this->assertIsArray($res);
+        $this->assertSame(777, $res['message_id']);
+
+        Http::assertSent(fn (Request $req) => str_contains($req->url(), 'sendPhoto')
+            && $req->isMultipart()
+            && $req->hasFile('photo')
+            && str_contains($req->body(), 'rastreador-real.jpg')
+            && str_contains($req->body(), "\xFF\xD8\xFF"));
+        Http::assertNotSent(fn (Request $req) => str_contains($req->url(), 'sendMessage'));
     }
 }
