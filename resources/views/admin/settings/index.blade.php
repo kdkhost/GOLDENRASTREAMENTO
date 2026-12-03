@@ -25,6 +25,7 @@
     // tabela de config('golden.tons_status'), e sem sonda feita o pacote é nulo — a tela fica em
     // branco, não em vermelho.
     $sonda = session('sonda');
+    $syncWhmcs = session('sync_whmcs');
     $sondaEmail = session('sonda_email');
 @endphp
 
@@ -569,6 +570,42 @@
                                 </div>
                             @endif
                         </form>
+                    </x-admin.card>
+                </div>
+
+                <div class="col-12">
+                    <x-admin.card title="Módulo Conexão Total WHMCS 8.8+ &amp; Sincronização em Lote" icon="fa-arrows-rotate"
+                        descricao="Baixe o addon instalável v2.0.0 para instalar manualmente no seu servidor WHMCS ou importe clientes do financeiro agora mesmo.">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                            <div class="d-flex flex-wrap gap-2">
+                                <a href="{{ route('admin.faturas-modelo.whmcs-plugin') }}" class="btn btn-outline-secondary">
+                                    <i class="fas fa-file-zipper me-1"></i> Baixar Módulo WHMCS 8.8+ (.zip)
+                                </a>
+                                <a href="{{ route('admin.faturas-modelo.index') }}" class="btn btn-outline-secondary">
+                                    <i class="fas fa-plug me-1"></i> Abrir Painel WHMCS &amp; Gateway
+                                </a>
+                            </div>
+
+                            <form method="POST" action="{{ route('admin.settings.whmcs.sincronizar') }}" class="d-inline" data-atualiza=".app-content">
+                                @csrf
+                                <input type="hidden" name="offset" value="{{ is_array($syncWhmcs) && ($syncWhmcs['proximo_offset'] ?? null) !== null ? (int) $syncWhmcs['proximo_offset'] : 0 }}">
+                                <button type="submit" class="btn btn-golden" @if(!$financeiro['configurado']) disabled @endif>
+                                    <i class="fas fa-users-gear me-1"></i>
+                                    {{ is_array($syncWhmcs) && ($syncWhmcs['proximo_offset'] ?? null) !== null ? 'Sincronizar Próximo Lote (100 clientes)' : 'Sincronizar Base de Clientes WHMCS' }}
+                                </button>
+                            </form>
+                        </div>
+
+                        @if(is_array($syncWhmcs))
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <x-admin.status :rotulo="$syncWhmcs['ok'] ? 'Lote concluído' : 'Falha na sincronização'" :tom="$syncWhmcs['ok'] ? 'green' : 'red'" />
+                                <span class="small text-secondary">{{ $syncWhmcs['mensagem'] }}</span>
+                            </div>
+                        @else
+                            <p class="small text-secondary mb-0">
+                                Traz clientes e campos personalizados (CPF/CNPJ, nascimento, plataforma e usuário) em lotes de 100 por clique, sem sobrescrever edições manuais do CRM.
+                            </p>
+                        @endif
                     </x-admin.card>
                 </div>
 

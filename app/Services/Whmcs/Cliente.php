@@ -3,6 +3,8 @@
 namespace App\Services\Whmcs;
 
 use App\Models\Customer;
+use App\Models\Order;
+use App\Models\Setting;
 use App\Support\ChavesDeIntegracao;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
@@ -1833,6 +1835,456 @@ class Cliente
     }
 
     /**
+     * Emite uma fatura oficial no WHMCS para um pedido concluído na Loja Virtual ou Telegram
+     * quando a sincronização comercial está habilitada em `Veiculacao::sincronizarPedidos()`,
+     * mapeando a forma de pagamento ao gateway ativo e persistindo PIX/Boleto/URL no pedido.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function criarCobrancaPedido(Order $pedido, ?Customer $cliente = null): ?array
+    {
+        if (! $this->configurado() || ! Veiculacao::sincronizarPedidos() || $pedido->total_cents <= 0) {
+            return null;
+        }
+
+        if ((int) $pedido->whmcs_invoice_id > 0) {
+            return $this->detalharFatura((int) $pedido->whmcs_invoice_id);
+        }
+
+        $clienteLocal = $cliente ?: $pedido->customer;
+        $whmcsClientId = 0;
+
+        if ($clienteLocal !== null) {
+            $whmcsClientId = (int) ($clienteLocal->whmcs_id ?: ($this->espelharCliente($clienteLocal) ?? 0));
+        }
+
+        if ($whmcsClientId <= 0 && filled($pedido->email)) {
+            $whmcsClientId = (int) ($this->idDoCliente((string) $pedido->email) ?? 0);
+        }
+
+        if ($whmcsClientId <= 0) {
+            return null;
+        }
+
+        $gateway = $this->resolverGatewayParaFormaPagamento((string) $pedido->pagamento);
+        $gatewayModulo = (string) ($gateway['modulo'] ?? '');
+        $gatewayNome = (string) ($gateway['nome'] ?? 'Gateway WHMCS');
+
+        $pedido->loadMissing('items');
+        $parametros = [
+            'userid' => $whmcsClientId,
+            'status' => 'Unpaid',
+            'sendinvoice' => '0',
+            'autoapplycredit' => '0',
+            'date' => now()->format('Y-m-d'),
+            'duedate' => now()->addDays(3)->format('Y-m-d'),
+            'notes' => "Pedido Loja Golden #{$pedido->numero}",
+        ];
+
+        if ($gatewayModulo !== '') {
+            $parametros['paymentmethod'] = $gatewayModulo;
+        }
+
+        $indice = 1;
+        foreach ($pedido->items as $item) {
+            $parametros["itemdescription{$indice}"] = "{$item->quantidade}x {$item->nome}";
+            $parametros["itemamount{$indice}"] = number_format(((int) $item->subtotal_cents) / 100, 2, '.', '');
+            $parametros["itemtaxed{$indice}"] = '0';
+            $indice++;
+        }
+
+        if ((int) $pedido->frete_cents > 0) {
+            $parametros["itemdescription{$indice}"] = "Frete ({$pedido->transportadoraLabel()})";
+            $parametros["itemamount{$indice}"] = number_format(((int) $pedido->frete_cents) / 100, 2, '.', '');
+            $parametros["itemtaxed{$indice}"] = '0';
+            $indice++;
+        }
+
+        if ((int) $pedido->desconto_cents > 0) {
+            $cupom = $pedido->cupom_codigo ? " (Cupom {$pedido->cupom_codigo})" : '';
+            $parametros["itemdescription{$indice}"] = "Desconto{$cupom}";
+            $parametros["itemamount{$indice}"] = '-'.number_format(((int) $pedido->desconto_cents) / 100, 2, '.', '');
+            $parametros["itemtaxed{$indice}"] = '0';
+        }
+
+        $resposta = $this->chamar('CreateInvoice', $parametros);
+        $invoiceId = is_array($resposta) ? (int) ($resposta['invoiceid'] ?? 0) : 0;
+
+        if ($invoiceId <= 0) {
+            return null;
+        }
+
+        $detalhes = $this->detalharFatura($invoiceId, $whmcsClientId) ?? [];
+        $checkoutUrl = (string) ($detalhes['checkout_url'] ?? '');
+        if ($checkoutUrl === '') {
+            $checkoutUrl = $this->linkDaArea('viewinvoice', $invoiceId);
+        }
+
+        $pedido->forceFill([
+            'whmcs_invoice_id' => $invoiceId,
+            'whmcs_gateway' => (string) ($detalhes['metodo_rotulo'] ?? $gatewayNome),
+            'whmcs_pix_copia_cola' => trim((string) ($detalhes['pix_copia_cola'] ?? '')) ?: null,
+            'whmcs_linha_digitavel' => trim((string) ($detalhes['linha_digitavel'] ?? '')) ?: null,
+            'whmcs_checkout_url' => $checkoutUrl !== '' ? $checkoutUrl : null,
+        ])->save();
+
+        return $detalhes + ['invoiceid' => $invoiceId];
+    }
+
+    /**
+     * Gera um link SSO temporário via `CreateSsoToken` levando o cliente já autenticado
+     * diretamente para a fatura solicitada dentro do WHMCS.
+     */
+    public function linkSsoFatura(int $whmcsClientId, int $invoiceId): ?string
+    {
+        if ($whmcsClientId <= 0 || $invoiceId <= 0 || ! $this->configurado() || ! Veiculacao::sso()) {
+            return null;
+        }
+
+        $sonda = $this->chamarCrua('CreateSsoToken', [
+            'client_id' => $whmcsClientId,
+            'destination' => 'sso:custom_redirect',
+            'sso_redirect_path' => 'viewinvoice.php?id='.$invoiceId,
+        ]);
+
+        if ($sonda['estado'] !== 'ok' || ! is_array($sonda['resposta'])) {
+            return null;
+        }
+
+        $url = trim((string) ($sonda['resposta']['redirect_url'] ?? ''));
+
+        return $url !== '' ? $url : null;
+    }
+
+    /**
+     * Importa e reconcilia clientes do WHMCS em lote via `goldengetinvoicepaymentdata` (`sync_clients=1`)
+     * ou `GetClients`, criando/vinculando fichas locais sem interromper o painel em caso de falha.
+     *
+     * @return array{ok: bool, total_whmcs: int, processados: int, criados: int, atualizados: int, proximo_offset: int|null, origem: string, mensagem: string}
+     */
+    public function sincronizarClientesEmLote(int $limite = 100, int $offset = 0): array
+    {
+        if (! $this->configurado()) {
+            return [
+                'ok' => false,
+                'total_whmcs' => 0,
+                'processados' => 0,
+                'criados' => 0,
+                'atualizados' => 0,
+                'proximo_offset' => null,
+                'origem' => 'indisponivel',
+                'mensagem' => 'Credenciais do WHMCS não configuradas.',
+            ];
+        }
+
+        $limiteSeguro = min(200, max(1, $limite));
+        $offsetSeguro = max(0, $offset);
+        $origem = 'plugin';
+
+        $sondaPlugin = $this->chamarCrua('goldengetinvoicepaymentdata', [
+            'sync_clients' => 1,
+            'limit' => $limiteSeguro,
+            'offset' => $offsetSeguro,
+        ]);
+
+        $lista = [];
+        $total = 0;
+
+        if ($sondaPlugin['estado'] === 'ok' && is_array($sondaPlugin['resposta'])) {
+            $total = (int) ($sondaPlugin['resposta']['total'] ?? 0);
+            $lista = $this->lista($sondaPlugin['resposta']['clients'] ?? []);
+        } else {
+            $origem = 'api_padrao';
+            $sondaPadrao = $this->chamarCrua('GetClients', [
+                'limitstart' => $offsetSeguro,
+                'limitnum' => $limiteSeguro,
+                'sorting' => 'ASC',
+            ]);
+
+            if ($sondaPadrao['estado'] !== 'ok' || ! is_array($sondaPadrao['resposta'])) {
+                return [
+                    'ok' => false,
+                    'total_whmcs' => 0,
+                    'processados' => 0,
+                    'criados' => 0,
+                    'atualizados' => 0,
+                    'proximo_offset' => null,
+                    'origem' => $origem,
+                    'mensagem' => 'Falha ao consultar clientes no WHMCS: '.($sondaPadrao['detalhe'] ?: 'sem resposta'),
+                ];
+            }
+
+            $total = (int) ($sondaPadrao['resposta']['totalresults'] ?? 0);
+            $lista = $this->lista($sondaPadrao['resposta']['clients']['client'] ?? []);
+        }
+
+        $criados = 0;
+        $atualizados = 0;
+        $processados = 0;
+
+        foreach ($lista as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            $jaExistia = null;
+            $whmcsId = (int) ($item['whmcs_id'] ?? $item['id'] ?? 0);
+            $email = mb_strtolower(trim((string) ($item['email'] ?? '')));
+
+            if ($whmcsId > 0) {
+                $jaExistia = Customer::where('whmcs_id', $whmcsId)->exists();
+            }
+            if (! $jaExistia && $email !== '') {
+                $jaExistia = Customer::porEmail($email) !== null;
+            }
+
+            $ficha = $this->sincronizarFichaLocalPorDados($item, false);
+            if ($ficha !== null) {
+                $processados++;
+                if ($jaExistia) {
+                    $atualizados++;
+                } else {
+                    $criados++;
+                }
+            }
+        }
+
+        $proximo = ($offsetSeguro + count($lista)) < $total ? $offsetSeguro + count($lista) : null;
+
+        return [
+            'ok' => true,
+            'total_whmcs' => $total,
+            'processados' => $processados,
+            'criados' => $criados,
+            'atualizados' => $atualizados,
+            'proximo_offset' => $proximo,
+            'origem' => $origem,
+            'mensagem' => "Lote sincronizado via {$origem}: {$processados} cliente(s) processado(s) ({$criados} novos, {$atualizados} vinculados/completados).",
+        ];
+    }
+
+    /**
+     * Cria ou reconcilia uma ficha local `Customer` a partir de dados normalizados ou brutos
+     * vindos do WHMCS (`ClientAdd`, `ClientEdit`, `GetClients`, `AcceptOrder` ou `sync_clients`).
+     *
+     * @param  array<string, mixed>  $dados
+     */
+    public function sincronizarFichaLocalPorDados(array $dados, bool $sobrescreverCampos = false): ?Customer
+    {
+        $whmcsId = (int) ($dados['whmcs_id'] ?? $dados['clientid'] ?? $dados['userid'] ?? $dados['id'] ?? 0);
+        $email = mb_strtolower(trim((string) ($dados['email'] ?? '')));
+        $docBruto = trim((string) ($dados['documento'] ?? $dados['tax_id'] ?? ''));
+        $docDigitos = (string) preg_replace('/\D/', '', $docBruto);
+
+        $nome = trim((string) ($dados['nome'] ?? $dados['fullname'] ?? ''));
+        if ($nome === '') {
+            $nome = trim(((string) ($dados['firstname'] ?? '')).' '.((string) ($dados['lastname'] ?? '')));
+        }
+        if ($nome === '') {
+            $nome = trim((string) ($dados['companyname'] ?? ''));
+        }
+
+        $telefone = $this->telefone($dados['telefone'] ?? $dados['phonenumber'] ?? '');
+        $endereco = trim((string) ($dados['endereco'] ?? ''));
+        if ($endereco === '') {
+            $endereco = implode(' - ', array_filter([
+                trim((string) ($dados['address1'] ?? '')),
+                trim((string) ($dados['address2'] ?? '')),
+            ]));
+        }
+
+        $cidade = trim((string) ($dados['cidade'] ?? $dados['city'] ?? ''));
+        $uf = mb_strtoupper(substr(trim((string) ($dados['uf'] ?? $dados['state'] ?? '')), 0, 2));
+        $cep = (string) preg_replace('/\D/', '', (string) ($dados['cep'] ?? $dados['postcode'] ?? ''));
+        $nascimento = $this->dataDeNascimento($dados['nascimento'] ?? null);
+        $plataforma = trim((string) ($dados['plataforma'] ?? ''));
+        $usuarioPlataforma = trim((string) ($dados['usuario_plataforma'] ?? ''));
+
+        $cliente = null;
+        if ($whmcsId > 0) {
+            $cliente = Customer::where('whmcs_id', $whmcsId)->first();
+        }
+        if ($cliente === null && $email !== '') {
+            $cliente = Customer::porEmail($email);
+        }
+        if ($cliente === null && $docDigitos !== '') {
+            $cliente = Customer::where('documento', $docDigitos)->first();
+        }
+
+        $statusBruto = mb_strtolower(trim((string) ($dados['status'] ?? '')));
+        $statusLocal = match ($statusBruto) {
+            'inactive', 'closed', 'inativo' => 'inativo',
+            'active', 'ativo' => 'ativo',
+            default => null,
+        };
+
+        $fichaDados = [
+            'nome' => $nome,
+            'email' => $email,
+            'telefone' => $telefone,
+            'documento' => $docDigitos !== '' ? $docDigitos : $docBruto,
+            'nascimento' => $nascimento?->format('Y-m-d'),
+            'endereco' => $endereco,
+            'cidade' => $cidade,
+            'uf' => $uf,
+            'cep' => $cep,
+            'plataforma' => $plataforma,
+            'usuario_plataforma' => $usuarioPlataforma,
+        ];
+
+        if ($cliente === null) {
+            if ($nome === '' && $email === '') {
+                return null;
+            }
+
+            return Customer::create([
+                'whmcs_id' => $whmcsId > 0 ? $whmcsId : null,
+                'nome' => $nome !== '' ? $nome : ($email !== '' ? $email : "Cliente WHMCS #{$whmcsId}"),
+                'tipo' => $docDigitos !== '' ? Customer::tipoPorDocumento($docDigitos) : 'fisica',
+                'documento' => $fichaDados['documento'] !== '' ? $fichaDados['documento'] : null,
+                'nascimento' => $fichaDados['nascimento'],
+                'telefone' => $telefone !== '' ? $telefone : null,
+                'email' => $email !== '' ? $email : null,
+                'endereco' => $endereco !== '' ? $endereco : null,
+                'cidade' => $cidade !== '' ? $cidade : null,
+                'uf' => $uf !== '' ? $uf : null,
+                'cep' => $cep !== '' ? $cep : null,
+                'plataforma' => $plataforma !== '' ? $plataforma : null,
+                'usuario_plataforma' => $usuarioPlataforma !== '' ? $usuarioPlataforma : null,
+                'status' => $statusLocal ?? 'ativo',
+            ]);
+        }
+
+        if ($whmcsId > 0 && empty($cliente->whmcs_id)) {
+            $cliente->whmcs_id = $whmcsId;
+        }
+
+        $cliente->absorverDoFinanceiro($fichaDados, false);
+
+        if ($sobrescreverCampos) {
+            $atualizaveis = [
+                'nome' => $nome,
+                'telefone' => $telefone,
+                'email' => $email,
+                'endereco' => $endereco,
+                'cidade' => $cidade,
+                'uf' => $uf,
+                'cep' => $cep,
+                'plataforma' => $plataforma,
+                'usuario_plataforma' => $usuarioPlataforma,
+            ];
+
+            foreach ($atualizaveis as $coluna => $valorNovo) {
+                if ($valorNovo !== '') {
+                    $cliente->{$coluna} = $valorNovo;
+                }
+            }
+
+            if ($fichaDados['documento'] !== '') {
+                $cliente->documento = $fichaDados['documento'];
+                if ($docDigitos !== '') {
+                    $cliente->tipo = Customer::tipoPorDocumento($docDigitos);
+                }
+            }
+
+            if ($fichaDados['nascimento'] !== null) {
+                $cliente->nascimento = $fichaDados['nascimento'];
+            }
+
+            if ($statusLocal !== null) {
+                $cliente->status = $statusLocal;
+            }
+        }
+
+        if ($cliente->isDirty()) {
+            $cliente->save();
+        }
+
+        return $cliente;
+    }
+
+    /**
+     * Resolve o módulo de gateway ativo no WHMCS correspondente à forma de pagamento do pedido.
+     *
+     * @return array{modulo: string, nome: string, tipo: string}
+     */
+    private function resolverGatewayParaFormaPagamento(string $forma): array
+    {
+        $formaNorm = mb_strtolower(trim($forma));
+        $gateways = $this->metodosDePagamento();
+
+        if ($gateways === []) {
+            $ping = $this->chamarCrua('goldengetinvoicepaymentdata', ['ping' => 1]);
+            if ($ping['estado'] === 'ok' && is_array($ping['resposta'])) {
+                $gateways = $this->normalizarGatewaysPlugin($ping['resposta']['gateways'] ?? []);
+            }
+        }
+
+        if ($gateways !== []) {
+            $prioridade = match ($formaNorm) {
+                'pix' => ['pix', 'boleto_pix', 'gateway'],
+                'boleto' => ['boleto_pix', 'pix', 'gateway'],
+                'cartao' => ['cartao', 'gateway'],
+                default => ['pix', 'boleto_pix', 'cartao', 'gateway'],
+            };
+
+            foreach ($prioridade as $tipoAlvo) {
+                $encontrado = collect($gateways)->first(fn (array $gw): bool => ($gw['tipo'] ?? '') === $tipoAlvo);
+                if (is_array($encontrado)) {
+                    return $encontrado;
+                }
+            }
+
+            return $gateways[0];
+        }
+
+        $salvo = Setting::get('fatura_modelo_v1');
+        $moduloFallback = '';
+        if (is_string($salvo) && $salvo !== '') {
+            $json = json_decode($salvo, true);
+            $moduloFallback = trim((string) ($json['estilo']['gateway_padrao_modulo'] ?? ''));
+        }
+
+        return [
+            'modulo' => $moduloFallback,
+            'nome' => $moduloFallback !== '' ? $moduloFallback : 'Gateway WHMCS',
+            'tipo' => $formaNorm !== '' ? $formaNorm : 'gateway',
+        ];
+    }
+
+    /**
+     * Converte o mapa `tblpaymentgateways` retornado pelo `ping=1` do plugin para o formato padrão.
+     *
+     * @return array<int, array{modulo: string, nome: string, tipo: string}>
+     */
+    private function normalizarGatewaysPlugin(mixed $bruto): array
+    {
+        if (! is_array($bruto)) {
+            return [];
+        }
+
+        $lista = [];
+        foreach ($bruto as $modulo => $configs) {
+            $slug = trim((string) $modulo);
+            if ($slug === '' || ! is_array($configs)) {
+                continue;
+            }
+            $visivel = strtolower(trim((string) ($configs['visible'] ?? 'on')));
+            if ($visivel === '' || $visivel === '0' || $visivel === 'off') {
+                continue;
+            }
+            $nome = trim((string) ($configs['name'] ?? '')) ?: $slug;
+            $lista[] = [
+                'modulo' => $slug,
+                'nome' => $nome,
+                'tipo' => $this->classificarTipoGateway($slug, $nome),
+            ];
+        }
+
+        return $lista;
+    }
+
+    /**
      * Verifica conectividade com a API do WHMCS e detecta se o plugin
      * `golden_rastreamento` está ativo no servidor WHMCS.
      *
@@ -1842,6 +2294,10 @@ class Cliente
      *   plugin_instalado: bool,
      *   versao_plugin: ?string,
      *   gateways_total: int,
+     *   gateways_ativos: array<int, array{modulo: string, nome: string, tipo: string}>,
+     *   campos_detectados: array<int, array<string, mixed>>,
+     *   permissoes: array<string, bool>,
+     *   aviso_permissao: ?string,
      *   mensagem: string
      * }
      */
@@ -1854,26 +2310,66 @@ class Cliente
                 'plugin_instalado' => false,
                 'versao_plugin' => null,
                 'gateways_total' => 0,
+                'gateways_ativos' => [],
+                'campos_detectados' => [],
+                'permissoes' => [
+                    'GetClients' => false,
+                    'GetPaymentMethods' => false,
+                    'goldengetinvoicepaymentdata' => false,
+                ],
+                'aviso_permissao' => null,
                 'mensagem' => 'Configure a URL, Identifier e Secret do WHMCS em Sistema → Configurações.',
             ];
         }
 
-        $gateways = $this->metodosDePagamento();
-        $ping = $this->chamarCrua('goldengetinvoicepaymentdata', ['ping' => 1]);
+        $sondaGateways = $this->chamarCrua('GetPaymentMethods', []);
+        $permGetPaymentMethods = $sondaGateways['estado'] === 'ok';
+        $gateways = $permGetPaymentMethods ? $this->metodosDePagamento() : [];
 
-        if ($ping['estado'] === 'ok' && is_array($ping['resposta'])) {
+        $ping = $this->chamarCrua('goldengetinvoicepaymentdata', ['ping' => 1]);
+        $pluginAtivo = $ping['estado'] === 'ok' && is_array($ping['resposta']);
+
+        if ($pluginAtivo) {
+            $gatewaysPlugin = $this->normalizarGatewaysPlugin($ping['resposta']['gateways'] ?? []);
+            if ($gateways === [] && $gatewaysPlugin !== []) {
+                $gateways = $gatewaysPlugin;
+            }
+            $camposDetectados = is_array($ping['resposta']['custom_fields'] ?? null)
+                ? $ping['resposta']['custom_fields']
+                : [];
+            $avisoPermissao = $permGetPaymentMethods
+                ? null
+                : 'Atenção: a API Role no WHMCS ainda responde HTTP 403 para GetPaymentMethods (os gateways foram lidos pelo plugin Golden). Libere GetPaymentMethods, CreateInvoice e CreateSsoToken na API Role do WHMCS.';
+
             return [
                 'configurado' => true,
                 'conectado' => true,
                 'plugin_instalado' => true,
                 'versao_plugin' => (string) ($ping['resposta']['version'] ?? '1.0.0'),
                 'gateways_total' => count($gateways),
+                'gateways_ativos' => $gateways,
+                'campos_detectados' => $camposDetectados,
+                'permissoes' => [
+                    'GetClients' => true,
+                    'GetPaymentMethods' => $permGetPaymentMethods,
+                    'goldengetinvoicepaymentdata' => true,
+                ],
+                'aviso_permissao' => $avisoPermissao,
                 'mensagem' => 'API WHMCS conectada e plugin Golden ativo no servidor financeiro.',
             ];
         }
 
-        $sondaPadrao = $this->chamarCrua('GetPaymentMethods', []);
-        $conectado = $sondaPadrao['estado'] === 'ok';
+        $sondaClientes = $permGetPaymentMethods
+            ? ['estado' => 'ok', 'status' => 200, 'detalhe' => '']
+            : $this->chamarCrua('GetClients', ['limitnum' => 1]);
+        $permGetClients = $sondaClientes['estado'] === 'ok';
+        $conectado = $permGetPaymentMethods || $permGetClients;
+
+        $avisoPermissao = null;
+        if ($permGetClients && ! $permGetPaymentMethods) {
+            $statusHttp = $sondaGateways['status'] ?? 403;
+            $avisoPermissao = "GetClients respondeu OK, porém GetPaymentMethods e goldengetinvoicepaymentdata retornaram HTTP {$statusHttp}. Envie o ZIP v2.0.0 para o WHMCS e marque as permissões na API Role.";
+        }
 
         return [
             'configurado' => true,
@@ -1881,9 +2377,17 @@ class Cliente
             'plugin_instalado' => false,
             'versao_plugin' => null,
             'gateways_total' => count($gateways),
+            'gateways_ativos' => $gateways,
+            'campos_detectados' => [],
+            'permissoes' => [
+                'GetClients' => $permGetClients,
+                'GetPaymentMethods' => $permGetPaymentMethods,
+                'goldengetinvoicepaymentdata' => false,
+            ],
+            'aviso_permissao' => $avisoPermissao,
             'mensagem' => $conectado
-                ? 'WHMCS conectado pela API padrão. Instale o plugin Golden no WHMCS para capturar PIX Copia e Cola, linha digitável e webhooks automáticos.'
-                : ($sondaPadrao['detalhe'] !== '' ? $sondaPadrao['detalhe'] : 'Não foi possível comunicar com o WHMCS.'),
+                ? 'WHMCS conectado pela API padrão. Instale o plugin Golden v2.0.0 no WHMCS para capturar PIX Copia e Cola, linha digitável e webhooks em tempo real.'
+                : ($sondaGateways['detalhe'] !== '' ? $sondaGateways['detalhe'] : 'Não foi possível comunicar com o WHMCS.'),
         ];
     }
 

@@ -103,6 +103,8 @@ return [
         'supervisao' => (bool) env('WHMCS_VEICULA_SUPERVISAO', true),
         'supervisao_minutos' => (int) env('WHMCS_VEICULA_SUPERVISAO_MINUTOS', 45),
         'segunda_via' => (bool) env('WHMCS_VEICULA_SEGUNDA_VIA', true),
+        'sincronizar_pedidos' => (bool) env('WHMCS_VEICULA_SINCRONIZAR_PEDIDOS', false),
+        'sso' => (bool) env('WHMCS_VEICULA_SSO', false),
     ],
 
     /*

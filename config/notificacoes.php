@@ -153,6 +153,20 @@ return [
             'audiencia' => 'equipe',
             'rota' => 'admin.pedidos.show',
         ],
+        'whmcs_fatura_paga' => [
+            'rotulo' => 'Fatura paga no WHMCS',
+            'icone' => 'fa-circle-check',
+            'tom' => 'green',
+            'audiencia' => 'admin',
+            'rota' => 'admin.faturas-modelo.index',
+        ],
+        'whmcs_servico' => [
+            'rotulo' => 'Serviço/Pedido no WHMCS',
+            'icone' => 'fa-arrows-rotate',
+            'tom' => 'teal',
+            'audiencia' => 'admin',
+            'rota' => 'admin.clientes.index',
+        ],
         'acesso_suspeito' => [
             'rotulo' => 'Tentativa de acesso bloqueada',
             'icone' => 'fa-user-lock',

@@ -149,4 +149,25 @@ class Veiculacao
     {
         return (bool) config('whmcs.veiculacao.segunda_via') && self::abre('faturas');
     }
+
+    /**
+     * Os pedidos concluídos na loja ou no Telegram devem gerar fatura automática no WHMCS?
+     *
+     * Desligado por padrão para preservar o fluxo autônomo até o administrador habilitar os
+     * gateways e permissões de API no WHMCS. Quando ligado, cada pedido gera cliente + fatura
+     * no WHMCS (`CreateInvoice`) e sincroniza status quando a fatura for paga.
+     */
+    public static function sincronizarPedidos(): bool
+    {
+        return (bool) config('whmcs.veiculacao.sincronizar_pedidos');
+    }
+
+    /**
+     * Os botões de pagamento no portal do cliente devem autenticar automaticamente no WHMCS via
+     * `CreateSsoToken` antes de abrir a fatura no gateway?
+     */
+    public static function sso(): bool
+    {
+        return (bool) config('whmcs.veiculacao.sso') && self::mostraLink();
+    }
 }

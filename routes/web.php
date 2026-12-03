@@ -281,6 +281,8 @@ Route::prefix('portal')->name('portal.')->group(function () {
             ->whereNumber('fatura')->middleware('throttle:30,1')->name('faturas.pdf');
         Route::get('faturas/{fatura}/imprimir', [PortalFinanceiroController::class, 'imprimir'])
             ->whereNumber('fatura')->middleware('throttle:30,1')->name('faturas.imprimir');
+        Route::get('faturas/{fatura}/pagar', [PortalFinanceiroController::class, 'pagar'])
+            ->whereNumber('fatura')->middleware('throttle:20,1')->name('faturas.pagar');
 
         Route::get('dados', [PortalContaController::class, 'dados'])->name('dados');
         Route::post('dados', [PortalContaController::class, 'salvarDados'])->name('dados.salvar');
@@ -769,6 +771,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'dois_fatores'])->gr
         Route::post('/whatsapp', [SettingController::class, 'whatsapp'])->name('whatsapp');
         Route::post('/chaves', [SettingController::class, 'chaves'])->name('chaves');
         Route::post('/whmcs-sondar', [SettingController::class, 'sondarWhmcs'])->name('whmcs.sondar');
+        Route::post('/whmcs-sincronizar', [SettingController::class, 'sincronizarClientesWhmcs'])->name('whmcs.sincronizar');
         Route::post('/email-sondar', [SettingController::class, 'sondarEmail'])->name('email.sondar');
         Route::post('/telegram-sondar', [SettingController::class, 'sondarTelegram'])->name('telegram.sondar');
     });

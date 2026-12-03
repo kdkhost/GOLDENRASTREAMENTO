@@ -6,6 +6,7 @@ use App\Models\SecurityEvent;
 use App\Models\SecurityIpRule;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Whmcs\WhmcsPluginService;
 use App\Support\ChavesDeIntegracao;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -103,6 +104,23 @@ class MilitaryShield
             $segredoRecebido = trim((string) $request->header('X-Telegram-Bot-Api-Secret-Token', ''));
 
             if ($segredoEsperado !== '' && $segredoRecebido !== '' && hash_equals($segredoEsperado, $segredoRecebido)) {
+                return null;
+            }
+        }
+
+        // Webhook oficial do plugin WHMCS autenticado por X-Golden-Token ou assinatura HMAC SHA-256
+        if ($request->is('api/webhooks/whmcs')) {
+            $segredoWhmcs = trim((string) app(WhmcsPluginService::class)->obterOuGerarSegredo());
+            $tokenRecebido = trim((string) $request->header('X-Golden-Token', ''));
+            $assinaturaRecebida = trim((string) $request->header('X-Golden-Signature', ''));
+            $assinaturaEsperada = 'sha256='.hash_hmac('sha256', (string) $request->getContent(), $segredoWhmcs);
+
+            $autenticadoWhmcs = $segredoWhmcs !== '' && (
+                ($tokenRecebido !== '' && hash_equals($segredoWhmcs, $tokenRecebido))
+                || ($assinaturaRecebida !== '' && hash_equals($assinaturaEsperada, $assinaturaRecebida))
+            );
+
+            if ($autenticadoWhmcs) {
                 return null;
             }
         }

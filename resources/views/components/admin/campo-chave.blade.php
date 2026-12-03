@@ -37,7 +37,8 @@
             :opcional="(bool) ($campo['opcional'] ?? false)"
             :col="''"
             maxlength="{{ $campo['maxlength'] ?? 255 }}"
-            autocomplete="off"
+            :autocomplete="$segredo ? 'new-password' : 'one-time-code'"
+            data-lpignore="true"
         />
     @endif
 

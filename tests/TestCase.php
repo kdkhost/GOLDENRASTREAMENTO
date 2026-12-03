@@ -2,10 +2,19 @@
 
 namespace Tests;
 
+use App\Models\Setting;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
 {
+    protected function setUp(): void
+    {
+        // Garante que nenhuma chave em memória estática do teste anterior vaze para AppServiceProvider::boot().
+        Setting::esquecerMemoria();
+
+        parent::setUp();
+    }
+
     /**
      * Trocar de personagem nos testes é trocar de navegador.
      *

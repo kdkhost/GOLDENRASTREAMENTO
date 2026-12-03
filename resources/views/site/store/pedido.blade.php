@@ -59,7 +59,22 @@
                     @if($pedido->entrega !== 'retira')
                     <tr><th>Endereço</th><td>{{ $pedido->enderecoFormatado() }}</td></tr>
                     @endif
-                    <tr><th>Pagamento</th><td>{{ $pedido->pagamentoLabel() }}@if($pedido->pagamento === 'pix' && $pixChave)<br><small>Chave Pix: <b>{{ $pixChave }}</b></small>@endif</td></tr>
+                    <tr><th>Pagamento</th><td>
+                        {{ $pedido->pagamentoLabel() }}
+                        @if($pedido->possuiCobrancaWhmcs())
+                            <div style="margin-top:6px;font-size:.86rem">
+                                <span>Fatura WHMCS <b>#{{ $pedido->whmcs_invoice_id }}</b> @if($pedido->whmcs_gateway)({{ $pedido->whmcs_gateway }})@endif</span>
+                            </div>
+                        @endif
+                        @if($pedido->whmcs_pix_copia_cola)
+                            <div style="margin-top:6px"><small>PIX Copia e Cola (Gateway):<br><code style="word-break:break-all;user-select:all">{{ $pedido->whmcs_pix_copia_cola }}</code></small></div>
+                        @elseif($pedido->pagamento === 'pix' && $pixChave)
+                            <br><small>Chave Pix: <b>{{ $pixChave }}</b></small>
+                        @endif
+                        @if($pedido->whmcs_linha_digitavel)
+                            <div style="margin-top:6px"><small>Linha digitável do boleto:<br><code style="word-break:break-all;user-select:all">{{ $pedido->whmcs_linha_digitavel }}</code></small></div>
+                        @endif
+                    </td></tr>
                     <tr><th>Comprador</th><td>{{ $pedido->documentoFormatado() }} ({{ $pedido->tipo_pessoa === 'juridica' ? 'pessoa jurídica' : 'pessoa física' }})</td></tr>
                     @if($pedido->notas)
                     <tr><th>Observações</th><td>{{ $pedido->notas }}</td></tr>
@@ -113,6 +128,9 @@
                 </label>
 
                 <div class="order-actions">
+                    @if($pedido->whmcs_checkout_url && $pedido->status === 'pendente')
+                    <a href="{{ $pedido->whmcs_checkout_url }}" target="_blank" rel="noopener" class="btn btn-gold"><i class="fa-solid fa-credit-card"></i> Pagar Fatura #{{ $pedido->whmcs_invoice_id }} (WHMCS)</a>
+                    @endif
                     <a href="{{ $golden['whatsapp_url'] }}?text={{ urlencode('Olá! Sou cliente da loja Golden, pedido ' . $pedido->numero . '.') }}" target="_blank" rel="noopener" class="btn btn-gold"><i class="fa-brands fa-whatsapp"></i> Falar sobre meu pedido</a>
                     <a href="{{ route('site.loja.index') }}" class="btn btn-ghost">Voltar para a loja</a>
                 </div>

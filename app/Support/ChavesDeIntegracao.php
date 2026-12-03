@@ -648,6 +648,20 @@ class ChavesDeIntegracao
                         'placeholder' => '45',
                         'dica' => 'Vencido o prazo, a sessão do outro lado cai sozinha e volta para a tela de entrada do portal. É o fim da conversa de "esqueci a conta do cliente aberta".',
                     ],
+                    self::campoSimNao(
+                        'whmcs_veicula_sincronizar_pedidos',
+                        'whmcs.veiculacao.sincronizar_pedidos',
+                        'WHMCS_VEICULA_SINCRONIZAR_PEDIDOS',
+                        'Gerar fatura automática no WHMCS para compras da Loja e Telegram',
+                        'Quando ligado, todo pedido criado na Loja Virtual ou no checkout do Telegram também cria/vincula o cliente no WHMCS e gera a cobrança (`CreateInvoice`) usando o gateway ativo — dando baixa automática no pedido quando o webhook `InvoicePaid` retornar.'
+                    ),
+                    self::campoSimNao(
+                        'whmcs_veicula_sso',
+                        'whmcs.veiculacao.sso',
+                        'WHMCS_VEICULA_SSO',
+                        'Abrir faturas no WHMCS com login automático (CreateSsoToken)',
+                        'Ao clicar em "Pagar" ou "Abrir" no portal do cliente, gera um token temporário via API (`CreateSsoToken`) para que o cliente caia direto na fatura do WHMCS sem precisar digitar senha novamente.'
+                    ),
                 ],
             ],
 

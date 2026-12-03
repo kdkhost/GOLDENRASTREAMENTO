@@ -28,9 +28,18 @@ class Setting extends Model
 
     public static function all_values(): array
     {
-        return static::$memoria ??= Cache::rememberForever('golden_settings', function () {
-            return static::pluck('value', 'key')->all();
-        });
+        if (static::$memoria !== null) {
+            return static::$memoria;
+        }
+
+        try {
+            return static::$memoria = Cache::rememberForever('golden_settings', function () {
+                return static::pluck('value', 'key')->all();
+            });
+        } catch (\Throwable) {
+            // Ambiente ainda sem tabela `settings` (instalação nova ou teste unitário sem banco migrado).
+            return [];
+        }
     }
 
     /** Descarta a cópia em memória (testes e scripts que escrevem em massa). */

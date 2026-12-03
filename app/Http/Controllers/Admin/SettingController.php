@@ -302,6 +302,28 @@ class SettingController extends Controller
     }
 
     /**
+     * Executa sincronização em lote da base de clientes do WHMCS para o CRM local
+     * (via plugin v2.0.0 `sync_clients=1` ou fallback padrão `GetClients`).
+     */
+    public function sincronizarClientesWhmcs(Request $request, Financeiro $financeiro): RedirectResponse
+    {
+        $dados = $request->validate([
+            'offset' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        $offset = (int) ($dados['offset'] ?? 0);
+        $resultado = $financeiro->sincronizarClientesEmLote(100, $offset);
+
+        if ($resultado['ok']) {
+            Activity::log('whmcs_clientes_sincronizados', $resultado['mensagem']);
+        }
+
+        return back()
+            ->with('sync_whmcs', $resultado)
+            ->with($resultado['ok'] ? 'success' : 'error', $resultado['mensagem']);
+    }
+
+    /**
      * A prova do disparo: uma mensagem de verdade, pelo transporte do painel, para a caixa que o
      * administrador digitar.
      *

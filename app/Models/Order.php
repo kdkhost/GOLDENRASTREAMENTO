@@ -50,7 +50,9 @@ class Order extends Model
     ];
 
     protected $fillable = [
-        'numero', 'customer_id', 'lead_id', 'user_id', 'nome', 'email', 'telefone',
+        'numero', 'customer_id', 'whmcs_order_id', 'whmcs_invoice_id', 'whmcs_gateway',
+        'whmcs_pix_copia_cola', 'whmcs_linha_digitavel', 'whmcs_checkout_url',
+        'lead_id', 'user_id', 'nome', 'email', 'telefone',
         'tipo_pessoa', 'documento', 'entrega', 'endereco', 'bairro', 'complemento',
         'cidade', 'uf', 'cep', 'subtotal_cents', 'mensalidade_total_cents', 'frete_cents', 'desconto_cents',
         'coupon_id', 'cupom_codigo', 'total_cents', 'pagamento', 'status', 'notas', 'consent_given', 'documentos', 'ip_hash',
@@ -59,6 +61,8 @@ class Order extends Model
     ];
 
     protected $casts = [
+        'whmcs_order_id' => 'integer',
+        'whmcs_invoice_id' => 'integer',
         'subtotal_cents' => 'integer',
         'mensalidade_total_cents' => 'integer',
         'frete_cents' => 'integer',
@@ -185,7 +189,6 @@ class Order extends Model
             };
 
             $this->registrarMovimentacaoRastreio($tituloParada, $localParada, $detalheParada, $unidadeParada);
-            Notifica::notificarEntregaTelegramCliente($this, $tituloParada, $detalheParada, $localParada);
             Notifica::notificarEntregaTelegramCliente($this, $tituloParada, $detalheParada, $localParada);
         }
     }
@@ -316,6 +319,11 @@ class Order extends Model
     public function possuiRastreio(): bool
     {
         return filled($this->codigo_rastreio);
+    }
+
+    public function possuiCobrancaWhmcs(): bool
+    {
+        return (int) $this->whmcs_invoice_id > 0;
     }
 
     public function rastreioUrl(): string

@@ -1354,6 +1354,31 @@ return [
             ],
         ],
 
+        'whmcs_veicula_sincronizar_pedidos' => [
+            'onde' => 'Se cada compra concluída na Loja do site ou no Bot do Telegram também abre uma fatura oficial dentro do WHMCS.',
+            'passos' => [
+                ['icone' => 'fa-receipt', 'titulo' => 'Fatura emitida na hora pelo gateway do WHMCS', 'texto' => 'O sistema espelha ou localiza o cliente no WHMCS, mapeia o método escolhido (Pix, boleto ou cartão) ao gateway ativo e chama CreateInvoice automaticamente.'],
+                ['icone' => 'fa-rotate', 'titulo' => 'Baixa automática por webhook', 'texto' => 'Assim que o pagamento é compensado no WHMCS, o plugin Golden envia InvoicePaid e o pedido muda para pago com alerta no Telegram.'],
+                ['icone' => 'fa-shield-halved', 'titulo' => 'Requer permissões na API Role', 'texto' => 'Confirme na Role de API do WHMCS as permissões CreateInvoice, GetPaymentMethods, AddClient e UpdateClient antes de ligar.'],
+            ],
+            'links' => [
+                ['rotulo' => 'API Credentials do seu WHMCS', 'url' => '{whmcs}/admin/configapi.php'],
+                ['rotulo' => 'Plugin WHMCS & Gateway no painel', 'rota' => 'admin.faturas-modelo.index'],
+            ],
+        ],
+
+        'whmcs_veicula_sso' => [
+            'onde' => 'Se os botões de pagamento do Portal do Cliente autenticam o cliente automaticamente no WHMCS antes de abrir a fatura.',
+            'passos' => [
+                ['icone' => 'fa-key', 'titulo' => 'Checkout sem pedir senha duas vezes', 'texto' => 'Ao clicar em Pagar no portal, o painel pede um token descartável via CreateSsoToken e redireciona direto para a tela da fatura logada no WHMCS.'],
+                ['icone' => 'fa-plug-circle-check', 'titulo' => 'Fallback seguro para a URL direta', 'texto' => 'Se a API Role ainda não tiver a permissão CreateSsoToken marcada, o portal volta silenciosamente para o link tradicional da fatura.'],
+            ],
+            'links' => [
+                ['rotulo' => 'Tela de faturas no portal', 'rota' => 'portal.faturas'],
+                ['rotulo' => 'API Credentials do seu WHMCS', 'url' => '{whmcs}/admin/configapi.php'],
+            ],
+        ],
+
         /* ---------------------------------------------------------------- Chaves: Google Ads */
 
         'google-ads' => [

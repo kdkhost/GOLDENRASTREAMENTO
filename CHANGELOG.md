@@ -3,6 +3,29 @@
 Todo o registro de mudanças notáveis deste projeto. O formato segue
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/) e o projeto usa Versionamento Semântico.
 
+## [2.74.0] - 2026-12-03
+
+### Adicionado
+- **Módulo Conexão Total WHMCS 8.8+ (`v2.0.0` em `App\Services\Whmcs\WhmcsPluginService`)**:
+  - Empacotamento `.zip` atualizado para a versão `2.0.0` compatível com WHMCS 8.8.0 (PHP 7.4/8.1+): hooks completos para clientes (`ClientAdd`, `ClientEdit`, `ClientDelete`), pedidos/serviços (`AcceptOrder`, `ServiceEdit`, `AfterModuleCreate`) e faturas (`InvoiceCreation`, `InvoiceCreated`, `InvoicePaymentReminder`, `InvoicePaid`, `InvoiceCancelled`, `InvoiceRefunded`).
+  - Tela administrativa interativa dentro do addon do WHMCS com botão **Testar Webhook (Ping ao Vivo)**, **Sincronizar Clientes em Lote**, listagem automática de IDs em `tblcustomfields`, listagem de gateways ativos e checklist da API Role do WHMCS 8.8+.
+  - Endpoint externo `includes/api/goldengetinvoicepaymentdata.php` (`v2.0.0`) expandido com extração avançada de PIX EMV/JSON, linha digitável, código de barras, nosso número e link de checkout dos gateways brasileiros (Efí/Gerencianet, Asaas, Mercado Pago, PagSeguro, Cora, Inter, Stripe), além de `ping=1` (gateways + `custom_fields`) e `sync_clients=1` (exportação paginada).
+- **Integração Bidirecional no Painel & Checkouts (`App\Services\Whmcs\Cliente`, `WhmcsWebhookController`, `StoreController`, `FluxoLojaTelegram`, `PortalFinanceiroController`)**:
+  - Novo modo `sincronizar_pedidos` (opcional em `Sistema → Configurações → Financeiro`) emitindo faturas no WHMCS automaticamente (`CreateInvoice`) nas compras da Loja Virtual e do Bot do Telegram, exibindo PIX Copia e Cola, Linha Digitável e link de pagamento na página `/loja/pedido/{numero}/{token}` e na confirmação do Telegram.
+  - Baixa e cancelamento automáticos de pedidos vinculados ao receber os webhooks `InvoicePaid`, `InvoiceCancelled` e `InvoiceRefunded`, com disparo de aviso no painel, e-mail transacional e atualização de entrega no Telegram do cliente.
+  - Redirecionamento SSO de 1 clique no Portal do Cliente (`portal.faturas.pagar` via `CreateSsoToken`) controlado pelo novo interruptor `whmcs_veicula_sso` e guia em `config/guia_configuracao.php`.
+  - Sincronização de clientes em lote com 1 clique via `POST /admin/configuracoes/whmcs-sincronizar` e isenção autenticada por token/HMAC para `/api/webhooks/whmcs` no `MilitaryShield`.
+  - Diagnóstico granular de permissões da API Role (identificando HTTP `403` em `GetPaymentMethods` quando `GetClients` já responde) em `/admin/faturas-modelo` e atalho de download/sincronização em `/admin/configuracoes#aba-financeiro`.
+
+### Corrigido
+- **Prevenção de Autofill no Formulário de Chaves (`components/admin/campo-chave.blade.php`)**:
+  - Aplicados `autocomplete="new-password"` / `one-time-code` e `data-lpignore="true"` para impedir que gerenciadores de senhas do navegador preencham campos adjacentes (como `whmcs_campo_usuario`) com o e-mail de login do administrador.
+- **Notificação Duplicada ao Mudar Status do Pedido (`App\Models\Order`)**:
+  - Removida chamada duplicada de `Notifica::notificarEntregaTelegramCliente()` em `Order::registrarStatus()`.
+
+### Testes
+- Adicionada a suíte `tests/Feature/WhmcsConexaoTotalTest.php` validando sintaxe PHP real (`php -l`) dos scripts gerados no `.zip` v2.0.0, webhooks HMAC (com `MilitaryShield` ativo), `CreateInvoice`, baixa automática, `CreateSsoToken`, proteção cross-tenant, sincronização em lote e prevenção de autofill.
+
 ## [2.73.0] - 2026-12-03
 
 ### Alterado

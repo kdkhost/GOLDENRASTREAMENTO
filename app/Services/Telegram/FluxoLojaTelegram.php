@@ -943,6 +943,13 @@ final class FluxoLojaTelegram
         $sessao->encerrarFluxo();
         Activity::log('pedido_telegram', "Pedido {$pedido->numero} recebido via Telegram ({$pedido->nome}).", $pedido);
 
+        try {
+            $this->financeiro->criarCobrancaPedido($pedido, $cliente);
+            $pedido->refresh();
+        } catch (Throwable $e) {
+            report($e);
+        }
+
         Notifica::disparar(
             'pedido_novo',
             'Pedido Telegram '.$pedido->numero.' · '.$pedido->nome,
@@ -973,19 +980,37 @@ final class FluxoLojaTelegram
             .'💰 <b>Total:</b> '.brl((int) $pedido->total_cents)."\n"
             .'💳 <b>Pagamento:</b> '.$this->esc($pedido->pagamentoLabel())."\n";
 
-        if ($pedido->pagamento === 'pix' && $pixChave !== '') {
+        if ((int) $pedido->whmcs_invoice_id > 0) {
+            $msg .= '🧾 <b>Fatura WHMCS:</b> #'.(int) $pedido->whmcs_invoice_id;
+            if (filled($pedido->whmcs_gateway)) {
+                $msg .= ' ('.$this->esc((string) $pedido->whmcs_gateway).')';
+            }
+            $msg .= "\n";
+        }
+
+        if (filled($pedido->whmcs_pix_copia_cola)) {
+            $msg .= "\n💠 <b>PIX Copia e Cola (Gateway WHMCS):</b>\n<code>{$this->esc((string) $pedido->whmcs_pix_copia_cola)}</code>\n";
+        } elseif ($pedido->pagamento === 'pix' && $pixChave !== '') {
             $msg .= "\n🔑 <b>Chave Pix para pagamento:</b>\n<code>{$this->esc($pixChave)}</code>\n";
+        }
+
+        if (filled($pedido->whmcs_linha_digitavel)) {
+            $msg .= "\n🏦 <b>Linha digitável (Boleto):</b>\n<code>{$this->esc((string) $pedido->whmcs_linha_digitavel)}</code>\n";
         }
 
         $msg .= "\nVocê receberá cada atualização da sua entrega diretamente aqui no Telegram!";
 
-        $this->api->enviarMensagem($chatId, $msg, [
-            [
-                ['text' => '📦 Acompanhar Pedido', 'callback_data' => 'entrega:pedido:'.$pedido->numero],
-                ['text' => '🌐 Ver Pedido no Site', 'url' => $pedido->registroUrl()],
-            ],
-            [['text' => '🏠 Menu Principal', 'callback_data' => 'menu:inicio']],
-        ]);
+        $botoes = [];
+        if (filled($pedido->whmcs_checkout_url)) {
+            $botoes[] = [['text' => '💳 Pagar Fatura WHMCS', 'url' => (string) $pedido->whmcs_checkout_url]];
+        }
+        $botoes[] = [
+            ['text' => '📦 Acompanhar Pedido', 'callback_data' => 'entrega:pedido:'.$pedido->numero],
+            ['text' => '🌐 Ver Pedido no Site', 'url' => $pedido->registroUrl()],
+        ];
+        $botoes[] = [['text' => '🏠 Menu Principal', 'callback_data' => 'menu:inicio']];
+
+        $this->api->enviarMensagem($chatId, $msg, $botoes);
     }
 
     /** @param array<string, mixed> $dados */

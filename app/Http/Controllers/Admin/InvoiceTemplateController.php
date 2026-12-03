@@ -29,8 +29,10 @@ class InvoiceTemplateController extends Controller
     public function index(): View
     {
         $modelo = $this->pdfService->configuracaoAtual();
-        $gatewaysWhmcs = $this->whmcs->configurado() ? $this->whmcs->metodosDePagamento() : [];
         $statusWhmcs = $this->whmcs->statusPluginWhmcs();
+        $gatewaysWhmcs = $this->whmcs->configurado()
+            ? ($this->whmcs->metodosDePagamento() ?: ($statusWhmcs['gateways_ativos'] ?? []))
+            : [];
         $segredoWebhook = $this->whmcsPlugin->obterOuGerarSegredo();
 
         $faturaDemo = $this->pdfService->normalizarFatura($this->pdfService->faturaExemplo());

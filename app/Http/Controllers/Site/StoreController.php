@@ -42,6 +42,7 @@ class StoreController extends Controller
         private readonly Rastreio $rastreio,
         private readonly CorreiosService $correios,
         private readonly MelhorEnvioService $melhorEnvio,
+        private readonly Cliente $whmcs,
     ) {}
 
     public function index(Request $request): View
@@ -803,6 +804,14 @@ class StoreController extends Controller
 
         Activity::log('pedido_site', "Pedido {$pedido->numero} recebido pela loja ({$data['nome']}).", $pedido);
         $this->rastreio->registrarNaVisita($this->rastreio->visitaAtual($request), 'pedido', '/loja/pedido', null, $pedido->numero);
+
+        try {
+            $this->whmcs->criarCobrancaPedido($pedido, $pedido->customer);
+            $pedido->refresh();
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         $this->avisar($pedido);
         Carrinho::daSessao()->limpar();
 

@@ -336,8 +336,8 @@
                     </form>
                 </x-admin.card>
 
-                <x-admin.card title="Plugin Golden para WHMCS (.zip Instalável)" icon="fa-download"
-                    descricao="Expõe todos os gateways locais, PIX Copia e Cola, linha digitável e webhooks automáticos do seu WHMCS para a fila anti-spam." class="mb-3">
+                <x-admin.card title="Módulo Conexão Total Golden para WHMCS 8.8+ (.zip)" icon="fa-download"
+                    descricao="Sincroniza clientes, serviços, pedidos, gateways brasileiros (PIX Copia e Cola, Boleto, Cartão), SSO de checkout e webhooks HMAC v2.0.0 em tempo real." class="mb-3">
                     <div class="callout mb-3">
                         <div>
                             <div class="d-flex align-items-center gap-2 mb-1">
@@ -351,11 +351,26 @@
                                 @endif
                             </div>
                             <div class="small text-secondary">{{ $statusWhmcs['mensagem'] }}</div>
+                            @if(!empty($statusWhmcs['aviso_permissao']))
+                                <div class="small text-secondary mt-1">
+                                    <x-admin.status rotulo="Permissão API Role pendente" tom="amber" />
+                                    <span class="ms-1">{{ $statusWhmcs['aviso_permissao'] }}</span>
+                                </div>
+                            @endif
                         </div>
                         <a href="{{ route('admin.faturas-modelo.whmcs-plugin') }}" class="btn btn-golden">
                             <i class="fas fa-file-zipper" aria-hidden="true"></i> Baixar Plugin WHMCS (.zip)
                         </a>
                     </div>
+
+                    @if(!empty($statusWhmcs['permissoes']))
+                        <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
+                            <span class="small fw-semibold text-secondary">Checklist API WHMCS:</span>
+                            @foreach($statusWhmcs['permissoes'] as $acaoApi => $liberada)
+                                <x-admin.status :rotulo="$acaoApi . ($liberada ? ' (OK)' : ' (Pendente)')" :tom="$liberada ? 'green' : 'amber'" />
+                            @endforeach
+                        </div>
+                    @endif
 
                     <div class="row g-2 mb-3">
                         <div class="col-12">

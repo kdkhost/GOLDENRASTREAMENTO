@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Portal;
 use App\Services\Fatura\FaturaPdfService;
 use App\Services\Whmcs\Cliente as Financeiro;
 use App\Services\Whmcs\Veiculacao;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
 
@@ -171,5 +172,35 @@ class PortalFinanceiroController extends PortalBaseController
         }
 
         return response($pdfService->renderizarHtmlCirurgico($dados));
+    }
+
+    /**
+     * Redireciona o cliente autenticado para a fatura no WHMCS utilizando `CreateSsoToken`
+     * quando o login automático SSO está ativo, com fallback para a URL tradicional.
+     */
+    public function pagar(int $fatura): RedirectResponse
+    {
+        abort_unless(Veiculacao::abre('faturas') && Veiculacao::mostraLink(), 404);
+
+        $idCliente = $this->idNoFinanceiro();
+        $financeiro = $this->financeiro();
+
+        if ($idCliente === null || ! $financeiro->configurado()) {
+            abort(404);
+        }
+
+        $dados = $financeiro->detalharFatura($fatura, $idCliente);
+        if (! is_array($dados)) {
+            abort(404);
+        }
+
+        $ssoUrl = $financeiro->linkSsoFatura($idCliente, $fatura);
+        $destino = $ssoUrl ?: ((string) ($dados['checkout_url'] ?? '') ?: (string) ($dados['url'] ?? ''));
+
+        if ($destino === '') {
+            abort(404);
+        }
+
+        return redirect()->away($destino);
     }
 }

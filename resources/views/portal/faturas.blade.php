@@ -87,7 +87,12 @@
                         </a>
                     @endif
                     @if($fatura['url'] !== '')
-                        <a class="btn btn-sm text-nowrap {{ $fatura['saldo_cents'] > 0 ? 'btn-golden' : 'btn-outline-secondary' }}" href="{{ $fatura['url'] }}" target="_blank" rel="noopener noreferrer">
+                        @php
+                            $urlPagamento = (Veiculacao::sso() && ! empty($fatura['id']))
+                                ? route('portal.faturas.pagar', $fatura['id'])
+                                : $fatura['url'];
+                        @endphp
+                        <a class="btn btn-sm text-nowrap {{ $fatura['saldo_cents'] > 0 ? 'btn-golden' : 'btn-outline-secondary' }}" href="{{ $urlPagamento }}" target="_blank" rel="noopener noreferrer">
                             {{ $fatura['saldo_cents'] > 0 ? 'Pagar' : 'Abrir' }}
                         </a>
                     @elseif(empty($fatura['id']))
