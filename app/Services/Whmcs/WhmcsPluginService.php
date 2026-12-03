@@ -8,15 +8,18 @@ use RuntimeException;
 use ZipArchive;
 
 /**
- * Gera o pacote instalável (.zip) do plugin oficial Conexão Total v2.0.0
+ * Gera o pacote instalável (.zip) do módulo oficial Conexão Total v3.0.0
  * da Golden Rastreamento para WHMCS 8.8+ (`modules/addons/golden_rastreamento`
  * + endpoint de API externa `includes/api/goldengetinvoicepaymentdata.php`).
+ *
+ * Sincroniza bidirecionalmente: Clientes, Dados Pessoais, Contatos, Serviços
+ * (veículos/placas/chips/IMEIs), Faturas, Gateways de Pagamento e Webhooks HMAC.
  */
 class WhmcsPluginService
 {
     public const WEBHOOK_SECRET_KEY = 'whmcs_webhook_secret';
 
-    public const PLUGIN_VERSION = '2.0.0';
+    public const PLUGIN_VERSION = '3.0.0';
 
     /**
      * Garante e devolve o token compartilhado usado entre o plugin WHMCS e este painel.
@@ -79,8 +82,8 @@ class WhmcsPluginService
 <?php
 
 /**
- * Addon Oficial: Golden Rastreamento — Conexão Total para WHMCS 8.8+
- * Versão: 2.0.0
+ * Addon Oficial: Golden Rastreamento — Conexão Total v3.0.0 para WHMCS 8.8+
+ * Sincronização total: Clientes, Dados Pessoais, Contatos, Serviços, Faturas, Gateways & Webhooks HMAC.
  * Instalar em: /modules/addons/golden_rastreamento/golden_rastreamento.php
  */
 
@@ -95,8 +98,8 @@ if (! function_exists('golden_rastreamento_config')) {
     {
         return [
             'name' => 'Golden Rastreamento - Conexão Total',
-            'description' => 'Sincronização bidirecional total entre WHMCS 8.8+ e o painel Golden: clientes, serviços, gateways brasileiros (PIX/Boleto/Cartão), sincronização em lote e webhooks HMAC em tempo real.',
-            'version' => '2.0.0',
+            'description' => 'Sincronização total bidirecional com o painel Golden Rastreamento (WHMCS 8.8+): clientes, dados pessoais, contatos, serviços/placas/chips, faturas, gateways de pagamento e webhooks HMAC-SHA256.',
+            'version' => '3.0.0',
             'author' => 'Golden Rastreamento',
             'language' => 'portuguese-br',
             'fields' => [
@@ -105,7 +108,7 @@ if (! function_exists('golden_rastreamento_config')) {
                     'Type' => 'text',
                     'Size' => '80',
                     'Default' => '__WEBHOOK_URL__',
-                    'Description' => 'Endpoint HTTPS que recebe eventos em tempo real no painel Golden.',
+                    'Description' => 'Endpoint HTTPS que recebe eventos e sincronizações em tempo real no painel Golden.',
                 ],
                 'webhook_secret' => [
                     'FriendlyName' => 'Chave Secreta HMAC (Webhook Secret)',
@@ -120,11 +123,34 @@ if (! function_exists('golden_rastreamento_config')) {
                     'Size' => '80',
                     'Default' => '__PAINEL_URL__',
                 ],
-                'enviar_fatura_criada' => [
-                    'FriendlyName' => 'Webhook ao Emitir Fatura',
+                'sincronizar_gateways' => [
+                    'FriendlyName' => 'Sincronizar Gateways de Pagamento',
                     'Type' => 'yesno',
                     'Default' => 'on',
-                    'Description' => 'Envia fatura PDF + PIX/Boleto automaticamente pela fila anti-spam.',
+                    'Description' => 'Mantém os gateways ativos (PIX, Boleto, Cartão) atualizados no painel Golden.',
+                ],
+                'sincronizar_clientes' => [
+                    'FriendlyName' => 'Sincronizar Clientes, Dados Pessoais e Contatos',
+                    'Type' => 'yesno',
+                    'Default' => 'on',
+                    'Description' => 'Envia ClientAdd, ClientEdit, ClientDelete, ContactAdd/Edit/Delete e campos personalizados.',
+                ],
+                'sincronizar_servicos' => [
+                    'FriendlyName' => 'Sincronizar Serviços, Veículos, Placas e Chips',
+                    'Type' => 'yesno',
+                    'Default' => 'on',
+                    'Description' => 'Envia AcceptOrder, ServiceEdit, criação/suspensão/reativação/cancelamento de módulos.',
+                ],
+                'sincronizar_faturas' => [
+                    'FriendlyName' => 'Sincronizar Faturas no Espelho Local do Painel',
+                    'Type' => 'yesno',
+                    'Default' => 'on',
+                    'Description' => 'Mantém faturas, itens, transações, PIX Copia e Cola e linha digitável sincronizados.',
+                ],
+                'enviar_fatura_criada' => [
+                    'FriendlyName' => 'Webhook de E-mail/PDF ao Emitir Fatura',
+                    'Type' => 'yesno',
+                    'Default' => 'on',
                 ],
                 'enviar_lembrete_vencimento' => [
                     'FriendlyName' => 'Webhook de Lembrete de Vencimento',
@@ -132,27 +158,14 @@ if (! function_exists('golden_rastreamento_config')) {
                     'Default' => 'on',
                 ],
                 'enviar_pagamento_confirmado' => [
-                    'FriendlyName' => 'Webhook ao Confirmar Pagamento',
+                    'FriendlyName' => 'Webhook ao Confirmar Pagamento (InvoicePaid)',
                     'Type' => 'yesno',
                     'Default' => 'on',
-                    'Description' => 'Dá baixa automática nos pedidos da Loja/Telegram e notifica o cliente.',
                 ],
                 'enviar_fatura_cancelada' => [
                     'FriendlyName' => 'Webhook de Fatura Cancelada/Reembolsada',
                     'Type' => 'yesno',
                     'Default' => 'on',
-                ],
-                'sincronizar_clientes' => [
-                    'FriendlyName' => 'Sincronizar Cadastro de Clientes em Tempo Real',
-                    'Type' => 'yesno',
-                    'Default' => 'on',
-                    'Description' => 'Envia ClientAdd, ClientEdit e ClientDelete para o CRM Golden.',
-                ],
-                'sincronizar_servicos' => [
-                    'FriendlyName' => 'Sincronizar Pedidos e Serviços em Tempo Real',
-                    'Type' => 'yesno',
-                    'Default' => 'on',
-                    'Description' => 'Envia AcceptOrder, ServiceEdit e AfterModuleCreate para o CRM Golden.',
                 ],
             ],
         ];
@@ -164,7 +177,7 @@ if (! function_exists('golden_rastreamento_activate')) {
     {
         return [
             'status' => 'success',
-            'description' => 'Módulo Conexão Total v2.0.0 ativado. Confira a API Role e teste o webhook na tela do addon.',
+            'description' => 'Módulo Conexão Total v3.0.0 ativado. Abra Complementos → Golden Rastreamento para testar o Webhook e sincronizar tudo.',
         ];
     }
 }
@@ -215,7 +228,7 @@ if (! function_exists('golden_enviar_webhook_assinado')) {
 
         $corpo = array_merge([
             'evento' => $evento,
-            'versao_plugin' => '2.0.0',
+            'versao_plugin' => '3.0.0',
             'disparado_em' => date('c'),
         ], $dados);
 
@@ -242,8 +255,8 @@ if (! function_exists('golden_enviar_webhook_assinado')) {
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => $payload,
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => 8,
-            CURLOPT_CONNECTTIMEOUT => 4,
+            CURLOPT_TIMEOUT => 12,
+            CURLOPT_CONNECTTIMEOUT => 5,
             CURLOPT_HTTPHEADER => [
                 'Content-Type: application/json',
                 'Accept: application/json',
@@ -265,6 +278,93 @@ if (! function_exists('golden_enviar_webhook_assinado')) {
     }
 }
 
+if (! function_exists('golden_classificar_gateway_local')) {
+    function golden_classificar_gateway_local(string $modulo, string $nome): string
+    {
+        $lower = strtolower($modulo . ' ' . $nome);
+        if (strpos($lower, 'pix') !== false) {
+            return 'pix';
+        }
+        if (
+            strpos($lower, 'boleto') !== false
+            || strpos($lower, 'efi') !== false
+            || strpos($lower, 'gerencianet') !== false
+            || strpos($lower, 'asaas') !== false
+            || strpos($lower, 'inter') !== false
+            || strpos($lower, 'cora') !== false
+        ) {
+            return 'boleto_pix';
+        }
+        if (
+            strpos($lower, 'card') !== false
+            || strpos($lower, 'cartao') !== false
+            || strpos($lower, 'stripe') !== false
+            || strpos($lower, 'mercadopago') !== false
+            || strpos($lower, 'pagseguro') !== false
+            || strpos($lower, 'cielo') !== false
+            || strpos($lower, 'rede') !== false
+        ) {
+            return 'cartao';
+        }
+        if (strpos($lower, 'bank') !== false || strpos($lower, 'transfer') !== false) {
+            return 'transferencia';
+        }
+
+        return 'gateway';
+    }
+}
+
+if (! function_exists('golden_extrair_gateways_ativos')) {
+    function golden_extrair_gateways_ativos(): array
+    {
+        try {
+            $rows = Capsule::table('tblpaymentgateways')
+                ->select('gateway', 'setting', 'value', 'order')
+                ->get();
+
+            $mapa = [];
+            foreach ($rows as $row) {
+                $slug = trim((string) ($row->gateway ?? ''));
+                $setting = trim((string) ($row->setting ?? ''));
+                if ($slug === '' || $setting === '') {
+                    continue;
+                }
+                if (! isset($mapa[$slug])) {
+                    $mapa[$slug] = [
+                        'modulo' => $slug,
+                        'nome' => $slug,
+                        'visivel' => true,
+                        'ordem' => (int) ($row->order ?? 0),
+                        'configuracoes_publicas' => [],
+                    ];
+                }
+                if ($setting === 'name') {
+                    $mapa[$slug]['nome'] = trim((string) $row->value) ?: $slug;
+                } elseif ($setting === 'visible') {
+                    $val = strtolower(trim((string) $row->value));
+                    $mapa[$slug]['visivel'] = ($val === 'on' || $val === '1' || $val === 'true');
+                } elseif ($setting === 'type' || $setting === 'convertto') {
+                    $mapa[$slug]['configuracoes_publicas'][$setting] = (string) $row->value;
+                }
+            }
+
+            $lista = [];
+            foreach ($mapa as $item) {
+                $item['tipo'] = golden_classificar_gateway_local($item['modulo'], $item['nome']);
+                $lista[] = $item;
+            }
+
+            usort($lista, static function (array $a, array $b): int {
+                return ($a['ordem'] ?? 0) <=> ($b['ordem'] ?? 0);
+            });
+
+            return $lista;
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+}
+
 if (! function_exists('golden_carregar_campos_cliente')) {
     function golden_carregar_campos_cliente(int $clientId): array
     {
@@ -273,7 +373,10 @@ if (! function_exists('golden_carregar_campos_cliente')) {
             'nascimento' => '',
             'plataforma' => '',
             'usuario_plataforma' => '',
+            'placas' => '',
+            'segmento' => '',
             'brutos' => [],
+            'rotulos' => [],
         ];
 
         try {
@@ -286,8 +389,12 @@ if (! function_exists('golden_carregar_campos_cliente')) {
             foreach ($rows as $row) {
                 $id = (int) $row->id;
                 $valor = trim((string) ($row->value ?? ''));
-                $nome = strtolower(trim((string) ($row->fieldname ?? '')));
+                $rotuloOriginal = trim((string) ($row->fieldname ?? ''));
+                $nome = strtolower($rotuloOriginal);
                 $resultado['brutos'][$id] = $valor;
+                if ($rotuloOriginal !== '') {
+                    $resultado['rotulos'][$rotuloOriginal] = $valor;
+                }
 
                 if ($valor === '') {
                     continue;
@@ -301,10 +408,14 @@ if (! function_exists('golden_carregar_campos_cliente')) {
                     $resultado['plataforma'] = $valor;
                 } elseif ($resultado['usuario_plataforma'] === '' && (strpos($nome, 'usuario') !== false || strpos($nome, 'usuário') !== false || strpos($nome, 'login') !== false)) {
                     $resultado['usuario_plataforma'] = $valor;
+                } elseif ($resultado['placas'] === '' && strpos($nome, 'placa') !== false) {
+                    $resultado['placas'] = $valor;
+                } elseif ($resultado['segmento'] === '' && (strpos($nome, 'segmento') !== false || strpos($nome, 'ramo') !== false)) {
+                    $resultado['segmento'] = $valor;
                 }
             }
         } catch (\Throwable $e) {
-            // Mantém resposta segura mesmo se tabela custom estiver indisponível
+            // Preserva execução segura
         }
 
         return $resultado;
@@ -329,6 +440,43 @@ if (! function_exists('golden_montar_payload_cliente')) {
             trim((string) ($cliente->address2 ?? '')),
         ])));
 
+        $grupoNome = '';
+        if ((int) ($cliente->groupid ?? 0) > 0) {
+            try {
+                $grupoNome = (string) Capsule::table('tblclientgroups')
+                    ->where('id', (int) $cliente->groupid)
+                    ->value('groupname');
+            } catch (\Throwable $e) {
+                $grupoNome = '';
+            }
+        }
+
+        $contatos = [];
+        try {
+            $rowsContatos = Capsule::table('tblcontacts')
+                ->where('userid', $clientId)
+                ->orderBy('id')
+                ->limit(25)
+                ->get(['id', 'firstname', 'lastname', 'companyname', 'email', 'phonenumber', 'tax_id', 'address1', 'city', 'state', 'postcode']);
+
+            foreach ($rowsContatos as $c) {
+                $contatos[] = [
+                    'id' => (int) $c->id,
+                    'nome' => trim(((string) $c->firstname) . ' ' . ((string) $c->lastname)),
+                    'empresa' => trim((string) ($c->companyname ?? '')),
+                    'email' => strtolower(trim((string) ($c->email ?? ''))),
+                    'telefone' => trim((string) ($c->phonenumber ?? '')),
+                    'documento' => trim((string) ($c->tax_id ?? '')),
+                    'endereco' => trim((string) ($c->address1 ?? '')),
+                    'cidade' => trim((string) ($c->city ?? '')),
+                    'uf' => strtoupper(trim((string) ($c->state ?? ''))),
+                    'cep' => trim((string) ($c->postcode ?? '')),
+                ];
+            }
+        } catch (\Throwable $e) {
+            $contatos = [];
+        }
+
         return [
             'id' => (int) $cliente->id,
             'whmcs_id' => (int) $cliente->id,
@@ -342,10 +490,73 @@ if (! function_exists('golden_montar_payload_cliente')) {
             'cidade' => trim((string) ($cliente->city ?? '')),
             'uf' => strtoupper(trim((string) ($cliente->state ?? ''))),
             'cep' => trim((string) ($cliente->postcode ?? '')),
+            'pais' => strtoupper(trim((string) ($cliente->country ?? 'BR'))),
             'status' => (string) ($cliente->status ?? 'Active'),
+            'grupo' => $grupoNome,
+            'observacoes' => trim((string) ($cliente->notes ?? '')),
             'plataforma' => $campos['plataforma'],
             'usuario_plataforma' => $campos['usuario_plataforma'],
+            'placas' => $campos['placas'],
+            'segmento' => $campos['segmento'],
             'customfields' => $campos['brutos'],
+            'campos_rotulos' => $campos['rotulos'],
+            'contatos' => $contatos,
+        ];
+    }
+}
+
+if (! function_exists('golden_montar_payload_servico')) {
+    function golden_montar_payload_servico(int $serviceId): array
+    {
+        $servico = Capsule::table('tblhosting')->where('id', $serviceId)->first();
+        if (! $servico) {
+            return [];
+        }
+
+        $produto = Capsule::table('tblproducts as p')
+            ->leftJoin('tblproductgroups as g', 'g.id', '=', 'p.gid')
+            ->where('p.id', (int) $servico->packageid)
+            ->first(['p.id', 'p.name as produto_nome', 'g.name as grupo_nome']);
+
+        $campos = [];
+        try {
+            $rows = Capsule::table('tblcustomfieldsvalues as v')
+                ->join('tblcustomfields as cf', 'cf.id', '=', 'v.fieldid')
+                ->where('cf.type', 'product')
+                ->where('v.relid', $serviceId)
+                ->get(['cf.fieldname', 'cf.fieldtype', 'v.value']);
+
+            foreach ($rows as $row) {
+                $nome = trim((string) ($row->fieldname ?? ''));
+                $tipo = strtolower(trim((string) ($row->fieldtype ?? '')));
+                $nomeLower = strtolower($nome);
+                if ($nome === '' || $tipo === 'password' || strpos($nomeLower, 'senha') !== false || strpos($nomeLower, 'password') !== false) {
+                    continue;
+                }
+                $campos[$nome] = trim((string) ($row->value ?? ''));
+            }
+        } catch (\Throwable $e) {
+            $campos = [];
+        }
+
+        return [
+            'whmcs_service_id' => (int) $servico->id,
+            'whmcs_client_id' => (int) $servico->userid,
+            'whmcs_order_id' => (int) ($servico->orderid ?? 0) ?: null,
+            'produto_id' => (int) ($servico->packageid ?? 0) ?: null,
+            'produto_nome' => (string) ($produto->produto_nome ?? ('Plano #' . (int) $servico->packageid)),
+            'grupo_nome' => (string) ($produto->grupo_nome ?? ''),
+            'dominio_placa' => trim((string) ($servico->domain ?? '')),
+            'ip_dedicado' => trim((string) ($servico->dedicatedip ?? '')),
+            'ciclo' => trim((string) ($servico->billingcycle ?? '')),
+            'status' => trim((string) ($servico->domainstatus ?? 'Active')),
+            'valor_recorrente' => (string) ($servico->amount ?? '0.00'),
+            'valor_adesao' => (string) ($servico->firstpaymentamount ?? '0.00'),
+            'proximo_vencimento_em' => (string) ($servico->nextduedate ?? ''),
+            'data_registro_em' => (string) ($servico->regdate ?? ''),
+            'gateway_modulo' => trim((string) ($servico->paymentmethod ?? '')),
+            'campos_personalizados' => $campos,
+            'notas' => trim((string) ($servico->notes ?? '')),
         ];
     }
 }
@@ -406,7 +617,6 @@ if (! function_exists('golden_extrair_dados_gateway_fatura')) {
 
         $extrairCamposDeTexto($notes);
 
-        // Inspeciona últimos logs de gateways brasileiros (Asaas, Efí/Gerencianet, Mercado Pago, PagSeguro, Cora, Inter, Stripe)
         try {
             $logs = Capsule::table('tblgatewaylog')
                 ->where(function ($query) use ($invoiceId): void {
@@ -422,39 +632,77 @@ if (! function_exists('golden_extrair_dados_gateway_fatura')) {
                 $extrairCamposDeTexto($blob);
             }
         } catch (\Throwable $e) {
-            // Log opcional — preserva execução do WHMCS
+            // Log opcional
         }
 
-        $lower = strtolower($modulo . ' ' . $displayName);
-        $gatewayType = 'gateway';
-        if (strpos($lower, 'pix') !== false) {
-            $gatewayType = 'pix';
-        } elseif (
-            strpos($lower, 'boleto') !== false
-            || strpos($lower, 'efi') !== false
-            || strpos($lower, 'gerencianet') !== false
-            || strpos($lower, 'asaas') !== false
-            || strpos($lower, 'inter') !== false
-            || strpos($lower, 'cora') !== false
-        ) {
-            $gatewayType = 'boleto_pix';
-        } elseif (
-            strpos($lower, 'card') !== false
-            || strpos($lower, 'cartao') !== false
-            || strpos($lower, 'stripe') !== false
-            || strpos($lower, 'mercadopago') !== false
-            || strpos($lower, 'pagseguro') !== false
-            || strpos($lower, 'cielo') !== false
-        ) {
-            $gatewayType = 'cartao';
+        $itens = [];
+        try {
+            $rowsItens = Capsule::table('tblinvoiceitems')
+                ->where('invoiceid', $invoiceId)
+                ->orderBy('id')
+                ->get(['id', 'type', 'relid', 'description', 'amount', 'taxed']);
+
+            foreach ($rowsItens as $it) {
+                $itens[] = [
+                    'id' => (int) $it->id,
+                    'tipo' => (string) ($it->type ?? ''),
+                    'relid' => (int) ($it->relid ?? 0),
+                    'descricao' => trim((string) ($it->description ?? '')),
+                    'valor' => (string) ($it->amount ?? '0.00'),
+                    'tributavel' => (int) ($it->taxed ?? 0) === 1,
+                ];
+            }
+        } catch (\Throwable $e) {
+            $itens = [];
         }
+
+        $transacoes = [];
+        $saldoCalculado = null;
+        try {
+            $rowsTx = Capsule::table('tblaccounts')
+                ->where('invoiceid', $invoiceId)
+                ->orderByDesc('id')
+                ->get(['id', 'transid', 'date', 'gateway', 'description', 'amountin', 'amountout', 'fees']);
+
+            $totalPago = 0.0;
+            foreach ($rowsTx as $tx) {
+                $in = (float) ($tx->amountin ?? 0);
+                $out = (float) ($tx->amountout ?? 0);
+                $totalPago += ($in - $out);
+                $transacoes[] = [
+                    'id' => (int) $tx->id,
+                    'transid' => (string) ($tx->transid ?? ''),
+                    'data' => (string) ($tx->date ?? ''),
+                    'gateway' => (string) ($tx->gateway ?? ''),
+                    'descricao' => (string) ($tx->description ?? ''),
+                    'entrada' => (string) ($tx->amountin ?? '0.00'),
+                    'saida' => (string) ($tx->amountout ?? '0.00'),
+                ];
+            }
+            if ((string) ($invoice->status ?? '') === 'Paid') {
+                $saldoCalculado = '0.00';
+            } else {
+                $saldoCalculado = number_format(max(0.0, ((float) $invoice->total) - $totalPago), 2, '.', '');
+            }
+        } catch (\Throwable $e) {
+            $transacoes = [];
+        }
+
+        $gatewayType = golden_classificar_gateway_local($modulo, $displayName);
 
         return [
             'invoice_id' => $invoiceId,
+            'whmcs_invoice_id' => $invoiceId,
             'invoicenum' => (string) ($invoice->invoicenum ?: $invoiceId),
             'userid' => (int) $invoice->userid,
+            'whmcs_client_id' => (int) $invoice->userid,
             'status' => (string) $invoice->status,
-            'total' => (string) $invoice->total,
+            'subtotal' => (string) ($invoice->subtotal ?? $invoice->total ?? '0.00'),
+            'tax' => (string) ($invoice->tax ?? '0.00'),
+            'tax2' => (string) ($invoice->tax2 ?? '0.00'),
+            'credit' => (string) ($invoice->credit ?? '0.00'),
+            'total' => (string) ($invoice->total ?? '0.00'),
+            'balance' => $saldoCalculado ?? (string) ($invoice->total ?? '0.00'),
             'date' => (string) $invoice->date,
             'duedate' => (string) $invoice->duedate,
             'datepaid' => (string) ($invoice->datepaid ?? ''),
@@ -466,6 +714,9 @@ if (! function_exists('golden_extrair_dados_gateway_fatura')) {
             'codigo_barras' => $barras,
             'nosso_numero' => $nossoNumero,
             'checkout_url' => $checkoutUrl,
+            'notes' => $notes,
+            'itens' => $itens,
+            'transacoes' => $transacoes,
         ];
     }
 }
@@ -478,88 +729,176 @@ if (! function_exists('golden_rastreamento_output')) {
         $moduleLink = htmlspecialchars((string) ($vars['modulelink'] ?? ''), ENT_QUOTES, 'UTF-8');
 
         $acao = (string) ($_POST['golden_acao'] ?? '');
+        $offset = max(0, (int) ($_POST['offset'] ?? 0));
+        $limit = 100;
         $feedback = '';
+
+        $gatewaysLista = golden_extrair_gateways_ativos();
+        $totalClientes = (int) Capsule::table('tblclients')->count();
+        $totalServicos = (int) Capsule::table('tblhosting')->count();
+        $totalFaturas = (int) Capsule::table('tblinvoices')->count();
 
         if ($acao === 'ping') {
             $res = golden_enviar_webhook_assinado('WebhookPing', [
                 'whmcs_php' => PHP_VERSION,
                 'origem' => 'whmcs_addon_admin',
+                'gateways' => $gatewaysLista,
+                'totais' => [
+                    'clientes' => $totalClientes,
+                    'servicos' => $totalServicos,
+                    'faturas' => $totalFaturas,
+                ],
             ]);
             if ($res['ok']) {
-                $feedback = '<div class="successbox"><strong>Webhook conectado!</strong> Painel Golden respondeu HTTP ' . (int) $res['http_code'] . ': <code>' . htmlspecialchars($res['resposta'], ENT_QUOTES, 'UTF-8') . '</code></div>';
+                $feedback = '<div class="successbox"><strong>Webhook &amp; Gateways sincronizados!</strong> Painel respondeu HTTP ' . (int) $res['http_code'] . ': <code>' . htmlspecialchars($res['resposta'], ENT_QUOTES, 'UTF-8') . '</code></div>';
             } else {
                 $feedback = '<div class="errorbox"><strong>Falha ao pingar painel Golden (HTTP ' . (int) $res['http_code'] . '):</strong> ' . htmlspecialchars($res['resposta'], ENT_QUOTES, 'UTF-8') . '</div>';
             }
-        } elseif ($acao === 'sync_lote') {
-            $offset = max(0, (int) ($_POST['offset'] ?? 0));
-            $limit = 100;
-            $total = (int) Capsule::table('tblclients')->count();
+        } elseif ($acao === 'sync_gateways') {
+            $res = golden_enviar_webhook_assinado('GatewaySync', ['gateways' => $gatewaysLista]);
+            $feedback = $res['ok']
+                ? '<div class="successbox"><strong>Gateways sincronizados:</strong> ' . count($gatewaysLista) . ' gateway(s) enviado(s) ao painel Golden.</div>'
+                : '<div class="errorbox"><strong>Erro ao sincronizar gateways:</strong> ' . htmlspecialchars($res['resposta'], ENT_QUOTES, 'UTF-8') . '</div>';
+        } elseif ($acao === 'sync_lote' || $acao === 'sync_clientes') {
             $ids = Capsule::table('tblclients')->orderBy('id')->offset($offset)->limit($limit)->pluck('id');
-            $clientesLote = [];
-
+            $lote = [];
             foreach ($ids as $cid) {
                 $p = golden_montar_payload_cliente((int) $cid);
                 if ($p !== []) {
-                    $clientesLote[] = $p;
+                    $lote[] = $p;
                 }
             }
-
             $res = golden_enviar_webhook_assinado('CustomerBulkSync', [
-                'total_whmcs' => $total,
+                'total_whmcs' => $totalClientes,
                 'offset' => $offset,
-                'clientes' => $clientesLote,
+                'clientes' => $lote,
             ]);
-
-            $proximo = $offset + count($clientesLote);
-            $botaoProximo = $proximo < $total
-                ? ' <form method="post" action="' . $moduleLink . '" style="display:inline;margin-left:10px;"><input type="hidden" name="golden_acao" value="sync_lote"><input type="hidden" name="offset" value="' . $proximo . '"><button type="submit" class="btn btn-primary btn-xs">Enviar Próximo Lote (' . $proximo . '/' . $total . ')</button></form>'
-                : ' <strong>Todos os ' . $total . ' clientes processados!</strong>';
-
-            if ($res['ok']) {
-                $feedback = '<div class="successbox"><strong>Lote sincronizado:</strong> ' . count($clientesLote) . ' cliente(s) enviados (HTTP ' . (int) $res['http_code'] . ').' . $botaoProximo . '</div>';
-            } else {
-                $feedback = '<div class="errorbox"><strong>Erro no envio do lote (HTTP ' . (int) $res['http_code'] . '):</strong> ' . htmlspecialchars($res['resposta'], ENT_QUOTES, 'UTF-8') . '</div>';
+            $prox = $offset + count($lote);
+            $btnProx = $prox < $totalClientes
+                ? ' <form method="post" action="' . $moduleLink . '" style="display:inline;margin-left:10px;"><input type="hidden" name="golden_acao" value="sync_clientes"><input type="hidden" name="offset" value="' . $prox . '"><button type="submit" class="btn btn-primary btn-xs">Próximo Lote Clientes (' . $prox . '/' . $totalClientes . ')</button></form>'
+                : ' <strong>Todos os clientes sincronizados!</strong>';
+            $feedback = $res['ok']
+                ? '<div class="successbox"><strong>Clientes sincronizados:</strong> ' . count($lote) . ' ficha(s).' . $btnProx . '</div>'
+                : '<div class="errorbox"><strong>Erro no lote de clientes:</strong> ' . htmlspecialchars($res['resposta'], ENT_QUOTES, 'UTF-8') . '</div>';
+        } elseif ($acao === 'sync_servicos') {
+            $ids = Capsule::table('tblhosting')->orderBy('id')->offset($offset)->limit($limit)->pluck('id');
+            $lote = [];
+            foreach ($ids as $sid) {
+                $s = golden_montar_payload_servico((int) $sid);
+                if ($s !== []) {
+                    $lote[] = $s;
+                }
             }
+            $res = golden_enviar_webhook_assinado('ServiceBulkSync', [
+                'total_whmcs' => $totalServicos,
+                'offset' => $offset,
+                'servicos' => $lote,
+            ]);
+            $prox = $offset + count($lote);
+            $btnProx = $prox < $totalServicos
+                ? ' <form method="post" action="' . $moduleLink . '" style="display:inline;margin-left:10px;"><input type="hidden" name="golden_acao" value="sync_servicos"><input type="hidden" name="offset" value="' . $prox . '"><button type="submit" class="btn btn-primary btn-xs">Próximo Lote Serviços (' . $prox . '/' . $totalServicos . ')</button></form>'
+                : ' <strong>Todos os serviços sincronizados!</strong>';
+            $feedback = $res['ok']
+                ? '<div class="successbox"><strong>Serviços sincronizados:</strong> ' . count($lote) . ' serviço(s).' . $btnProx . '</div>'
+                : '<div class="errorbox"><strong>Erro no lote de serviços:</strong> ' . htmlspecialchars($res['resposta'], ENT_QUOTES, 'UTF-8') . '</div>';
+        } elseif ($acao === 'sync_faturas') {
+            $ids = Capsule::table('tblinvoices')->orderByDesc('id')->offset($offset)->limit($limit)->pluck('id');
+            $lote = [];
+            foreach ($ids as $iid) {
+                $f = golden_extrair_dados_gateway_fatura((int) $iid);
+                if ($f !== []) {
+                    $lote[] = $f;
+                }
+            }
+            $res = golden_enviar_webhook_assinado('InvoiceBulkSync', [
+                'total_whmcs' => $totalFaturas,
+                'offset' => $offset,
+                'faturas' => $lote,
+            ]);
+            $prox = $offset + count($lote);
+            $btnProx = $prox < $totalFaturas
+                ? ' <form method="post" action="' . $moduleLink . '" style="display:inline;margin-left:10px;"><input type="hidden" name="golden_acao" value="sync_faturas"><input type="hidden" name="offset" value="' . $prox . '"><button type="submit" class="btn btn-primary btn-xs">Próximo Lote Faturas (' . $prox . '/' . $totalFaturas . ')</button></form>'
+                : ' <strong>Todas as faturas sincronizadas!</strong>';
+            $feedback = $res['ok']
+                ? '<div class="successbox"><strong>Faturas sincronizadas:</strong> ' . count($lote) . ' fatura(s).' . $btnProx . '</div>'
+                : '<div class="errorbox"><strong>Erro no lote de faturas:</strong> ' . htmlspecialchars($res['resposta'], ENT_QUOTES, 'UTF-8') . '</div>';
+        } elseif ($acao === 'sync_tudo') {
+            $resGw = golden_enviar_webhook_assinado('GatewaySync', ['gateways' => $gatewaysLista]);
+
+            $cIds = Capsule::table('tblclients')->orderBy('id')->limit(50)->pluck('id');
+            $cLote = [];
+            foreach ($cIds as $cid) {
+                $p = golden_montar_payload_cliente((int) $cid);
+                if ($p !== []) {
+                    $cLote[] = $p;
+                }
+            }
+            $resCli = golden_enviar_webhook_assinado('CustomerBulkSync', ['total_whmcs' => $totalClientes, 'offset' => 0, 'clientes' => $cLote]);
+
+            $sIds = Capsule::table('tblhosting')->orderBy('id')->limit(50)->pluck('id');
+            $sLote = [];
+            foreach ($sIds as $sid) {
+                $p = golden_montar_payload_servico((int) $sid);
+                if ($p !== []) {
+                    $sLote[] = $p;
+                }
+            }
+            $resSrv = golden_enviar_webhook_assinado('ServiceBulkSync', ['total_whmcs' => $totalServicos, 'offset' => 0, 'servicos' => $sLote]);
+
+            $fIds = Capsule::table('tblinvoices')->orderByDesc('id')->limit(50)->pluck('id');
+            $fLote = [];
+            foreach ($fIds as $iid) {
+                $p = golden_extrair_dados_gateway_fatura((int) $iid);
+                if ($p !== []) {
+                    $fLote[] = $p;
+                }
+            }
+            $resFat = golden_enviar_webhook_assinado('InvoiceBulkSync', ['total_whmcs' => $totalFaturas, 'offset' => 0, 'faturas' => $fLote]);
+
+            $tudoOk = $resGw['ok'] && $resCli['ok'] && $resSrv['ok'] && $resFat['ok'];
+            $feedback = '<div class="' . ($tudoOk ? 'successbox' : 'errorbox') . '"><strong>Sincronização Inicial Completa:</strong> '
+                . count($gatewaysLista) . ' gateways, '
+                . count($cLote) . ' clientes, '
+                . count($sLote) . ' serviços, '
+                . count($fLote) . ' faturas recentes enviados. Use os botões por lote ou o comando <code>whmcs:sincronizar-tudo</code> no painel Golden para concluir bases grandes.</div>';
         }
 
-        $gateways = Capsule::table('tblpaymentgateways')
-            ->select('gateway', 'value')
-            ->where('setting', 'name')
-            ->get();
-
         $campos = Capsule::table('tblcustomfields')
-            ->where('type', 'client')
+            ->orderBy('type')
             ->orderBy('id')
-            ->get(['id', 'fieldname', 'fieldtype']);
-
-        $totalClientes = (int) Capsule::table('tblclients')->count();
+            ->get(['id', 'type', 'fieldname', 'fieldtype']);
 
         echo '<div style="padding:16px;background:#fff;border:1px solid #d9dee4;border-radius:6px;">';
-        echo '<h2 style="margin-top:0;">Golden Rastreamento — Conexão Total v2.0.0 (WHMCS 8.8+)</h2>';
+        echo '<h2 style="margin-top:0;">Golden Rastreamento — Conexão Total v3.0.0 (WHMCS 8.8+)</h2>';
         echo $feedback;
-        echo '<p><strong>Webhook URL:</strong> <code>' . $webhookUrl . '</code> &nbsp;|&nbsp; <strong>Painel:</strong> <code>' . $painelUrl . '</code> &nbsp;|&nbsp; <strong>Total de Clientes:</strong> ' . $totalClientes . '</p>';
-        echo '<div style="margin:14px 0;display:flex;gap:10px;flex-wrap:wrap;">';
-        echo '<form method="post" action="' . $moduleLink . '" style="display:inline;"><input type="hidden" name="golden_acao" value="ping"><button type="submit" class="btn btn-default"><i class="fas fa-bolt"></i> Testar Webhook (Ping ao Vivo)</button></form>';
-        echo '<form method="post" action="' . $moduleLink . '" style="display:inline;"><input type="hidden" name="golden_acao" value="sync_lote"><input type="hidden" name="offset" value="0"><button type="submit" class="btn btn-primary"><i class="fas fa-sync"></i> Sincronizar Clientes em Lote com o Painel Golden</button></form>';
+        echo '<p><strong>Webhook URL:</strong> <code>' . $webhookUrl . '</code> &nbsp;|&nbsp; <strong>Painel:</strong> <code>' . $painelUrl . '</code></p>';
+        echo '<p><strong>Totais no WHMCS:</strong> ' . $totalClientes . ' clientes &nbsp;·&nbsp; ' . $totalServicos . ' serviços &nbsp;·&nbsp; ' . $totalFaturas . ' faturas &nbsp;·&nbsp; ' . count($gatewaysLista) . ' gateways</p>';
+
+        echo '<div style="margin:14px 0;display:flex;gap:8px;flex-wrap:wrap;">';
+        echo '<form method="post" action="' . $moduleLink . '" style="display:inline;"><input type="hidden" name="golden_acao" value="ping"><button type="submit" class="btn btn-default"><i class="fas fa-bolt"></i> Testar Webhook (Ping + Gateways)</button></form>';
+        echo '<form method="post" action="' . $moduleLink . '" style="display:inline;"><input type="hidden" name="golden_acao" value="sync_tudo"><button type="submit" class="btn btn-success"><i class="fas fa-rotate"></i> Sincronizar Tudo Agora</button></form>';
+        echo '<form method="post" action="' . $moduleLink . '" style="display:inline;"><input type="hidden" name="golden_acao" value="sync_gateways"><button type="submit" class="btn btn-default"><i class="fas fa-credit-card"></i> Gateways (' . count($gatewaysLista) . ')</button></form>';
+        echo '<form method="post" action="' . $moduleLink . '" style="display:inline;"><input type="hidden" name="golden_acao" value="sync_clientes"><input type="hidden" name="offset" value="0"><button type="submit" class="btn btn-primary"><i class="fas fa-users"></i> Clientes (Lotes de 100)</button></form>';
+        echo '<form method="post" action="' . $moduleLink . '" style="display:inline;"><input type="hidden" name="golden_acao" value="sync_servicos"><input type="hidden" name="offset" value="0"><button type="submit" class="btn btn-primary"><i class="fas fa-satellite-dish"></i> Serviços (Lotes de 100)</button></form>';
+        echo '<form method="post" action="' . $moduleLink . '" style="display:inline;"><input type="hidden" name="golden_acao" value="sync_faturas"><input type="hidden" name="offset" value="0"><button type="submit" class="btn btn-primary"><i class="fas fa-file-invoice-dollar"></i> Faturas (Lotes de 100)</button></form>';
         echo '</div>';
 
-        echo '<h4>Gateways de Pagamento Ativos (' . count($gateways) . ')</h4>';
-        echo '<table class="datatable" width="100%"><thead><tr><th>Módulo</th><th>Nome de Exibição</th></tr></thead><tbody>';
-        foreach ($gateways as $gw) {
-            echo '<tr><td><code>' . htmlspecialchars((string) $gw->gateway, ENT_QUOTES, 'UTF-8') . '</code></td><td>' . htmlspecialchars((string) $gw->value, ENT_QUOTES, 'UTF-8') . '</td></tr>';
+        echo '<h4>Gateways de Pagamento no WHMCS (' . count($gatewaysLista) . ')</h4>';
+        echo '<table class="datatable" width="100%"><thead><tr><th>Módulo</th><th>Nome</th><th>Tipo</th><th>Visível</th></tr></thead><tbody>';
+        foreach ($gatewaysLista as $gw) {
+            echo '<tr><td><code>' . htmlspecialchars($gw['modulo'], ENT_QUOTES, 'UTF-8') . '</code></td><td>' . htmlspecialchars($gw['nome'], ENT_QUOTES, 'UTF-8') . '</td><td>' . htmlspecialchars($gw['tipo'], ENT_QUOTES, 'UTF-8') . '</td><td>' . ($gw['visivel'] ? 'Sim' : 'Não') . '</td></tr>';
         }
         echo '</tbody></table>';
 
-        echo '<h4 style="margin-top:18px;">IDs dos Campos Personalizados de Cliente Detectados (<code>tblcustomfields</code>)</h4>';
-        echo '<table class="datatable" width="100%"><thead><tr><th>ID</th><th>Nome do Campo no WHMCS</th><th>Tipo</th></tr></thead><tbody>';
+        echo '<h4 style="margin-top:18px;">Campos Personalizados Detectados (<code>tblcustomfields</code>)</h4>';
+        echo '<table class="datatable" width="100%"><thead><tr><th>ID</th><th>Escopo</th><th>Nome do Campo</th><th>Tipo</th></tr></thead><tbody>';
         foreach ($campos as $cp) {
-            echo '<tr><td><strong>' . (int) $cp->id . '</strong></td><td>' . htmlspecialchars((string) $cp->fieldname, ENT_QUOTES, 'UTF-8') . '</td><td><code>' . htmlspecialchars((string) $cp->fieldtype, ENT_QUOTES, 'UTF-8') . '</code></td></tr>';
+            echo '<tr><td><strong>' . (int) $cp->id . '</strong></td><td><code>' . htmlspecialchars((string) $cp->type, ENT_QUOTES, 'UTF-8') . '</code></td><td>' . htmlspecialchars((string) $cp->fieldname, ENT_QUOTES, 'UTF-8') . '</td><td><code>' . htmlspecialchars((string) $cp->fieldtype, ENT_QUOTES, 'UTF-8') . '</code></td></tr>';
         }
         echo '</tbody></table>';
 
         echo '<h4 style="margin-top:18px;">Permissões Recomendadas na API Role do WHMCS 8.8+</h4>';
-        echo '<p class="text-muted">Vá em <em>Configurações → Equipe → Gerenciar Credenciais de API → API Roles</em> e habilite:</p>';
-        echo '<p><code>GetClients</code>, <code>GetClientsDetails</code>, <code>AddClient</code>, <code>UpdateClient</code>, <code>GetClientsProducts</code>, <code>GetInvoices</code>, <code>GetInvoice</code>, <code>CreateInvoice</code>, <code>GetPaymentMethods</code>, <code>CreateSsoToken</code>, <code>goldengetinvoicepaymentdata</code></p>';
+        echo '<p><code>GetClients</code>, <code>GetClientsDetails</code>, <code>AddClient</code>, <code>UpdateClient</code>, <code>GetClientsProducts</code>, <code>GetInvoices</code>, <code>GetInvoice</code>, <code>CreateInvoice</code>, <code>GetPaymentMethods</code>, <code>CreateSsoToken</code>, <code>SendEmail</code>, <code>goldengetinvoicepaymentdata</code></p>';
         echo '</div>';
     }
 }
@@ -578,7 +917,8 @@ PHP;
 <?php
 
 /**
- * Hooks Oficiais: Golden Rastreamento — Conexão Total v2.0.0 para WHMCS 8.8+
+ * Hooks Oficiais: Golden Rastreamento — Conexão Total v3.0.0 para WHMCS 8.8+
+ * Clientes, Dados Pessoais, Contatos, Serviços, Faturas, Gateways e Cron Diário.
  * Instalar em: /modules/addons/golden_rastreamento/hooks.php
  */
 
@@ -599,6 +939,10 @@ if (! function_exists('golden_rastreamento_disparar_webhook')) {
             return;
         }
 
+        if ($evento === 'InvoiceCreation') {
+            $evento = 'InvoiceCreated';
+        }
+
         $chave = $evento . ':' . $invoiceId;
         if (isset($enviados[$chave])) {
             return;
@@ -610,19 +954,19 @@ if (! function_exists('golden_rastreamento_disparar_webhook')) {
             return;
         }
 
-        $flagEvento = true;
-        if ($evento === 'InvoiceCreated' || $evento === 'InvoiceCreation') {
-            $flagEvento = ($cfg['enviar_fatura_criada'] ?? '') === 'on';
-            $evento = 'InvoiceCreated';
+        $sincronizarFatura = ($cfg['sincronizar_faturas'] ?? 'on') === 'on';
+        $dispararEmail = false;
+        if ($evento === 'InvoiceCreated') {
+            $dispararEmail = ($cfg['enviar_fatura_criada'] ?? '') === 'on';
         } elseif ($evento === 'InvoicePaymentReminder') {
-            $flagEvento = ($cfg['enviar_lembrete_vencimento'] ?? '') === 'on';
+            $dispararEmail = ($cfg['enviar_lembrete_vencimento'] ?? '') === 'on';
         } elseif ($evento === 'InvoicePaid') {
-            $flagEvento = ($cfg['enviar_pagamento_confirmado'] ?? '') === 'on';
+            $dispararEmail = ($cfg['enviar_pagamento_confirmado'] ?? '') === 'on';
         } elseif ($evento === 'InvoiceCancelled' || $evento === 'InvoiceRefunded') {
-            $flagEvento = ($cfg['enviar_fatura_cancelada'] ?? 'on') === 'on';
+            $dispararEmail = ($cfg['enviar_fatura_cancelada'] ?? 'on') === 'on';
         }
 
-        if (! $flagEvento) {
+        if (! $sincronizarFatura && ! $dispararEmail) {
             return;
         }
 
@@ -635,12 +979,38 @@ if (! function_exists('golden_rastreamento_disparar_webhook')) {
 
         golden_enviar_webhook_assinado($evento, [
             'invoiceid' => $invoiceId,
+            'apenas_espelho' => ! $dispararEmail,
             'fatura' => $dadosFatura,
             'cliente' => $cliente !== [] ? $cliente : null,
         ]);
     }
 }
 
+if (! function_exists('golden_disparar_servico_webhook')) {
+    function golden_disparar_servico_webhook(string $evento, int $serviceId, int $clientId = 0, int $orderId = 0): void
+    {
+        $cfg = golden_rastreamento_config_addon();
+        if (($cfg['sincronizar_servicos'] ?? 'on') !== 'on') {
+            return;
+        }
+
+        $servico = $serviceId > 0 ? golden_montar_payload_servico($serviceId) : [];
+        if ($clientId <= 0 && isset($servico['whmcs_client_id'])) {
+            $clientId = (int) $servico['whmcs_client_id'];
+        }
+        $cliente = $clientId > 0 ? golden_montar_payload_cliente($clientId) : [];
+
+        golden_enviar_webhook_assinado($evento, [
+            'serviceid' => $serviceId,
+            'orderid' => $orderId,
+            'whmcs_id' => $clientId,
+            'servico' => $servico !== [] ? $servico : null,
+            'cliente' => $cliente !== [] ? $cliente : null,
+        ]);
+    }
+}
+
+// --- Hooks de Faturas & Pagamentos ---
 add_hook('InvoiceCreation', 1, function (array $vars): void {
     golden_rastreamento_disparar_webhook('InvoiceCreated', (int) ($vars['invoiceid'] ?? 0));
 });
@@ -649,12 +1019,28 @@ add_hook('InvoiceCreated', 1, function (array $vars): void {
     golden_rastreamento_disparar_webhook('InvoiceCreated', (int) ($vars['invoiceid'] ?? 0));
 });
 
+add_hook('InvoiceModified', 1, function (array $vars): void {
+    golden_rastreamento_disparar_webhook('InvoiceModified', (int) ($vars['invoiceid'] ?? 0));
+});
+
+add_hook('UpdateInvoiceTotal', 1, function (array $vars): void {
+    golden_rastreamento_disparar_webhook('UpdateInvoiceTotal', (int) ($vars['invoiceid'] ?? 0));
+});
+
 add_hook('InvoicePaymentReminder', 1, function (array $vars): void {
     golden_rastreamento_disparar_webhook('InvoicePaymentReminder', (int) ($vars['invoiceid'] ?? 0));
 });
 
+add_hook('AddInvoicePayment', 1, function (array $vars): void {
+    golden_rastreamento_disparar_webhook('AddInvoicePayment', (int) ($vars['invoiceid'] ?? 0));
+});
+
 add_hook('InvoicePaid', 1, function (array $vars): void {
     golden_rastreamento_disparar_webhook('InvoicePaid', (int) ($vars['invoiceid'] ?? 0));
+});
+
+add_hook('InvoiceUnpaid', 1, function (array $vars): void {
+    golden_rastreamento_disparar_webhook('InvoiceUnpaid', (int) ($vars['invoiceid'] ?? 0));
 });
 
 add_hook('InvoiceCancelled', 1, function (array $vars): void {
@@ -665,117 +1051,178 @@ add_hook('InvoiceRefunded', 1, function (array $vars): void {
     golden_rastreamento_disparar_webhook('InvoiceRefunded', (int) ($vars['invoiceid'] ?? 0));
 });
 
+// --- Hooks de Clientes, Dados Pessoais & Contatos ---
 add_hook('ClientAdd', 1, function (array $vars): void {
     $cfg = golden_rastreamento_config_addon();
-    if (($cfg['sincronizar_clientes'] ?? '') !== 'on') {
+    if (($cfg['sincronizar_clientes'] ?? 'on') !== 'on') {
         return;
     }
 
     $userid = (int) ($vars['userid'] ?? $vars['client_id'] ?? 0);
-    if ($userid <= 0) {
-        return;
-    }
-
-    $cliente = golden_montar_payload_cliente($userid);
-    if ($cliente !== []) {
-        golden_enviar_webhook_assinado('ClientAdd', [
-            'whmcs_id' => $userid,
-            'cliente' => $cliente,
-        ]);
+    if ($userid > 0) {
+        $cliente = golden_montar_payload_cliente($userid);
+        if ($cliente !== []) {
+            golden_enviar_webhook_assinado('ClientAdd', ['whmcs_id' => $userid, 'cliente' => $cliente]);
+        }
     }
 });
 
 add_hook('ClientEdit', 1, function (array $vars): void {
     $cfg = golden_rastreamento_config_addon();
-    if (($cfg['sincronizar_clientes'] ?? '') !== 'on') {
+    if (($cfg['sincronizar_clientes'] ?? 'on') !== 'on') {
         return;
     }
 
     $userid = (int) ($vars['userid'] ?? 0);
-    if ($userid <= 0) {
-        return;
-    }
-
-    $cliente = golden_montar_payload_cliente($userid);
-    if ($cliente !== []) {
-        golden_enviar_webhook_assinado('ClientEdit', [
-            'whmcs_id' => $userid,
-            'cliente' => $cliente,
-        ]);
+    if ($userid > 0) {
+        $cliente = golden_montar_payload_cliente($userid);
+        if ($cliente !== []) {
+            golden_enviar_webhook_assinado('ClientEdit', ['whmcs_id' => $userid, 'cliente' => $cliente]);
+        }
     }
 });
 
 add_hook('ClientDelete', 1, function (array $vars): void {
     $cfg = golden_rastreamento_config_addon();
-    if (($cfg['sincronizar_clientes'] ?? '') !== 'on') {
+    if (($cfg['sincronizar_clientes'] ?? 'on') !== 'on') {
         return;
     }
 
     $userid = (int) ($vars['userid'] ?? 0);
     if ($userid > 0) {
-        golden_enviar_webhook_assinado('ClientDelete', [
-            'whmcs_id' => $userid,
-        ]);
+        golden_enviar_webhook_assinado('ClientDelete', ['whmcs_id' => $userid]);
     }
 });
 
-add_hook('AcceptOrder', 1, function (array $vars): void {
+add_hook('ContactAdd', 1, function (array $vars): void {
     $cfg = golden_rastreamento_config_addon();
-    if (($cfg['sincronizar_servicos'] ?? '') !== 'on') {
+    if (($cfg['sincronizar_clientes'] ?? 'on') !== 'on') {
         return;
     }
 
-    $orderId = (int) ($vars['orderid'] ?? 0);
-    $userid = 0;
+    $userid = (int) ($vars['userid'] ?? 0);
+    if ($userid > 0) {
+        $cliente = golden_montar_payload_cliente($userid);
+        if ($cliente !== []) {
+            golden_enviar_webhook_assinado('ContactAdd', ['whmcs_id' => $userid, 'cliente' => $cliente]);
+        }
+    }
+});
 
-    if ($orderId > 0) {
-        $userid = (int) Capsule::table('tblorders')->where('id', $orderId)->value('userid');
+add_hook('ContactEdit', 1, function (array $vars): void {
+    $cfg = golden_rastreamento_config_addon();
+    if (($cfg['sincronizar_clientes'] ?? 'on') !== 'on') {
+        return;
     }
 
-    $cliente = $userid > 0 ? golden_montar_payload_cliente($userid) : [];
-    golden_enviar_webhook_assinado('AcceptOrder', [
-        'orderid' => $orderId,
-        'whmcs_id' => $userid,
-        'cliente' => $cliente !== [] ? $cliente : null,
-    ]);
+    $userid = (int) ($vars['userid'] ?? 0);
+    if ($userid > 0) {
+        $cliente = golden_montar_payload_cliente($userid);
+        if ($cliente !== []) {
+            golden_enviar_webhook_assinado('ContactEdit', ['whmcs_id' => $userid, 'cliente' => $cliente]);
+        }
+    }
+});
+
+add_hook('ContactDelete', 1, function (array $vars): void {
+    $cfg = golden_rastreamento_config_addon();
+    if (($cfg['sincronizar_clientes'] ?? 'on') !== 'on') {
+        return;
+    }
+
+    $userid = (int) ($vars['userid'] ?? 0);
+    if ($userid > 0) {
+        $cliente = golden_montar_payload_cliente($userid);
+        if ($cliente !== []) {
+            golden_enviar_webhook_assinado('ContactDelete', ['whmcs_id' => $userid, 'cliente' => $cliente]);
+        }
+    }
+});
+
+// --- Hooks de Pedidos & Serviços / Veículos / Chips ---
+add_hook('AcceptOrder', 1, function (array $vars): void {
+    $orderId = (int) ($vars['orderid'] ?? 0);
+    if ($orderId <= 0) {
+        return;
+    }
+
+    $userid = (int) Capsule::table('tblorders')->where('id', $orderId)->value('userid');
+    $servicosIds = Capsule::table('tblhosting')->where('orderid', $orderId)->pluck('id');
+    if (is_object($servicosIds) && method_exists($servicosIds, 'all')) {
+        $servicosIds = $servicosIds->all();
+    }
+
+    if (empty($servicosIds)) {
+        golden_disparar_servico_webhook('AcceptOrder', 0, $userid, $orderId);
+
+        return;
+    }
+
+    foreach ($servicosIds as $sid) {
+        golden_disparar_servico_webhook('AcceptOrder', (int) $sid, $userid, $orderId);
+    }
 });
 
 add_hook('ServiceEdit', 1, function (array $vars): void {
+    golden_disparar_servico_webhook(
+        'ServiceEdit',
+        (int) ($vars['serviceid'] ?? 0),
+        (int) ($vars['userid'] ?? 0)
+    );
+});
+
+add_hook('ServiceDelete', 1, function (array $vars): void {
     $cfg = golden_rastreamento_config_addon();
-    if (($cfg['sincronizar_servicos'] ?? '') !== 'on') {
+    if (($cfg['sincronizar_servicos'] ?? 'on') !== 'on') {
         return;
     }
 
     $serviceId = (int) ($vars['serviceid'] ?? 0);
     $userid = (int) ($vars['userid'] ?? 0);
-    if ($userid <= 0 && $serviceId > 0) {
-        $userid = (int) Capsule::table('tblhosting')->where('id', $serviceId)->value('userid');
-    }
-
-    if ($userid > 0) {
-        golden_enviar_webhook_assinado('ServiceEdit', [
-            'serviceid' => $serviceId,
-            'whmcs_id' => $userid,
-            'cliente' => golden_montar_payload_cliente($userid),
-        ]);
+    if ($serviceId > 0) {
+        golden_enviar_webhook_assinado('ServiceDelete', ['serviceid' => $serviceId, 'whmcs_id' => $userid]);
     }
 });
 
 add_hook('AfterModuleCreate', 1, function (array $vars): void {
-    $cfg = golden_rastreamento_config_addon();
-    if (($cfg['sincronizar_servicos'] ?? '') !== 'on') {
-        return;
-    }
-
     $params = isset($vars['params']) && is_array($vars['params']) ? $vars['params'] : [];
-    $serviceId = (int) ($params['serviceid'] ?? 0);
-    $userid = (int) ($params['userid'] ?? 0);
+    golden_disparar_servico_webhook('AfterModuleCreate', (int) ($params['serviceid'] ?? 0), (int) ($params['userid'] ?? 0));
+});
 
-    if ($userid > 0) {
-        golden_enviar_webhook_assinado('AfterModuleCreate', [
-            'serviceid' => $serviceId,
-            'whmcs_id' => $userid,
-            'cliente' => golden_montar_payload_cliente($userid),
+add_hook('AfterModuleSuspend', 1, function (array $vars): void {
+    $params = isset($vars['params']) && is_array($vars['params']) ? $vars['params'] : [];
+    golden_disparar_servico_webhook('AfterModuleSuspend', (int) ($params['serviceid'] ?? 0), (int) ($params['userid'] ?? 0));
+});
+
+add_hook('AfterModuleUnsuspend', 1, function (array $vars): void {
+    $params = isset($vars['params']) && is_array($vars['params']) ? $vars['params'] : [];
+    golden_disparar_servico_webhook('AfterModuleUnsuspend', (int) ($params['serviceid'] ?? 0), (int) ($params['userid'] ?? 0));
+});
+
+add_hook('AfterModuleTerminate', 1, function (array $vars): void {
+    $params = isset($vars['params']) && is_array($vars['params']) ? $vars['params'] : [];
+    golden_disparar_servico_webhook('AfterModuleTerminate', (int) ($params['serviceid'] ?? 0), (int) ($params['userid'] ?? 0));
+});
+
+add_hook('AfterModuleChangePackage', 1, function (array $vars): void {
+    $params = isset($vars['params']) && is_array($vars['params']) ? $vars['params'] : [];
+    golden_disparar_servico_webhook('AfterModuleChangePackage', (int) ($params['serviceid'] ?? 0), (int) ($params['userid'] ?? 0));
+});
+
+add_hook('CancellationRequest', 1, function (array $vars): void {
+    golden_disparar_servico_webhook(
+        'CancellationRequest',
+        (int) ($vars['relid'] ?? 0),
+        (int) ($vars['userid'] ?? 0)
+    );
+});
+
+// --- Cron Diário de Sincronização de Gateways ---
+add_hook('DailyCronJob', 1, function (): void {
+    $cfg = golden_rastreamento_config_addon();
+    if (($cfg['sincronizar_gateways'] ?? 'on') === 'on') {
+        golden_enviar_webhook_assinado('GatewaySync', [
+            'gateways' => golden_extrair_gateways_ativos(),
         ]);
     }
 });
@@ -788,7 +1235,7 @@ PHP;
 <?php
 
 /**
- * Custom External API Endpoint: goldengetinvoicepaymentdata (v2.0.0)
+ * Custom External API Endpoint: goldengetinvoicepaymentdata (v3.0.0)
  * Instalar em: /includes/api/goldengetinvoicepaymentdata.php no seu WHMCS 8.8+.
  */
 
@@ -804,23 +1251,26 @@ if (file_exists($addonPath)) {
 }
 
 if (! empty($_POST['ping']) || ! empty($_REQUEST['ping'])) {
-    $gateways = Capsule::table('tblpaymentgateways')
-        ->select('gateway', 'setting', 'value')
-        ->whereIn('setting', ['name', 'visible'])
-        ->get();
+    $gatewaysLista = function_exists('golden_extrair_gateways_ativos')
+        ? golden_extrair_gateways_ativos()
+        : [];
 
     $agrupados = [];
-    foreach ($gateways as $row) {
-        $agrupados[$row->gateway][$row->setting] = $row->value;
+    foreach ($gatewaysLista as $gw) {
+        $agrupados[$gw['modulo']] = [
+            'name' => $gw['nome'],
+            'visible' => $gw['visivel'] ? 'on' : 'off',
+        ];
     }
 
     $campos = Capsule::table('tblcustomfields')
-        ->where('type', 'client')
+        ->orderBy('type')
         ->orderBy('id')
-        ->get(['id', 'fieldname', 'fieldtype'])
+        ->get(['id', 'type', 'fieldname', 'fieldtype'])
         ->map(static function ($row): array {
             return [
                 'id' => (int) $row->id,
+                'type' => (string) $row->type,
                 'fieldname' => (string) $row->fieldname,
                 'fieldtype' => (string) $row->fieldtype,
             ];
@@ -830,12 +1280,34 @@ if (! empty($_POST['ping']) || ! empty($_REQUEST['ping'])) {
     $apiresults = [
         'result' => 'success',
         'plugin' => 'golden_rastreamento',
-        'version' => '2.0.0',
+        'version' => '3.0.0',
         'pong' => true,
         'whmcs_php' => PHP_VERSION,
-        'gateways_count' => count($agrupados),
+        'gateways_count' => count($gatewaysLista),
         'gateways' => $agrupados,
+        'gateways_lista' => $gatewaysLista,
         'custom_fields' => $campos,
+        'totals' => [
+            'clients' => (int) Capsule::table('tblclients')->count(),
+            'services' => (int) Capsule::table('tblhosting')->count(),
+            'invoices' => (int) Capsule::table('tblinvoices')->count(),
+        ],
+    ];
+
+    return;
+}
+
+if (! empty($_POST['sync_gateways']) || ! empty($_REQUEST['sync_gateways'])) {
+    $gatewaysLista = function_exists('golden_extrair_gateways_ativos')
+        ? golden_extrair_gateways_ativos()
+        : [];
+
+    $apiresults = [
+        'result' => 'success',
+        'plugin' => 'golden_rastreamento',
+        'version' => '3.0.0',
+        'gateways_count' => count($gatewaysLista),
+        'gateways' => $gatewaysLista,
     ];
 
     return;
@@ -864,11 +1336,77 @@ if (! empty($_POST['sync_clients']) || ! empty($_REQUEST['sync_clients'])) {
     $apiresults = [
         'result' => 'success',
         'plugin' => 'golden_rastreamento',
-        'version' => '2.0.0',
+        'version' => '3.0.0',
         'total' => $total,
         'offset' => $offset,
         'limit' => $limit,
         'clients' => $clients,
+    ];
+
+    return;
+}
+
+if (! empty($_POST['sync_services']) || ! empty($_REQUEST['sync_services'])) {
+    $limit = min(200, max(1, (int) ($_POST['limit'] ?? $_REQUEST['limit'] ?? 50)));
+    $offset = max(0, (int) ($_POST['offset'] ?? $_REQUEST['offset'] ?? 0));
+    $total = (int) Capsule::table('tblhosting')->count();
+    $ids = Capsule::table('tblhosting')
+        ->orderBy('id')
+        ->offset($offset)
+        ->limit($limit)
+        ->pluck('id');
+
+    $services = [];
+    foreach ($ids as $sid) {
+        if (function_exists('golden_montar_payload_servico')) {
+            $payload = golden_montar_payload_servico((int) $sid);
+            if ($payload !== []) {
+                $services[] = $payload;
+            }
+        }
+    }
+
+    $apiresults = [
+        'result' => 'success',
+        'plugin' => 'golden_rastreamento',
+        'version' => '3.0.0',
+        'total' => $total,
+        'offset' => $offset,
+        'limit' => $limit,
+        'services' => $services,
+    ];
+
+    return;
+}
+
+if (! empty($_POST['sync_invoices']) || ! empty($_REQUEST['sync_invoices'])) {
+    $limit = min(200, max(1, (int) ($_POST['limit'] ?? $_REQUEST['limit'] ?? 50)));
+    $offset = max(0, (int) ($_POST['offset'] ?? $_REQUEST['offset'] ?? 0));
+    $total = (int) Capsule::table('tblinvoices')->count();
+    $ids = Capsule::table('tblinvoices')
+        ->orderByDesc('id')
+        ->offset($offset)
+        ->limit($limit)
+        ->pluck('id');
+
+    $invoices = [];
+    foreach ($ids as $iid) {
+        if (function_exists('golden_extrair_dados_gateway_fatura')) {
+            $payload = golden_extrair_dados_gateway_fatura((int) $iid);
+            if ($payload !== []) {
+                $invoices[] = $payload;
+            }
+        }
+    }
+
+    $apiresults = [
+        'result' => 'success',
+        'plugin' => 'golden_rastreamento',
+        'version' => '3.0.0',
+        'total' => $total,
+        'offset' => $offset,
+        'limit' => $limit,
+        'invoices' => $invoices,
     ];
 
     return;
@@ -905,7 +1443,7 @@ if ($checkoutUrl === '' && $systemUrl !== '') {
 $apiresults = [
     'result' => 'success',
     'plugin' => 'golden_rastreamento',
-    'version' => '2.0.0',
+    'version' => '3.0.0',
     'invoiceid' => $invoiceId,
     'gateway_module' => (string) ($invoice->paymentmethod ?? ''),
     'gateway_display_name' => (string) ($dadosGateway['gateway_display_name'] ?? $invoice->paymentmethod ?? ''),
@@ -915,6 +1453,7 @@ $apiresults = [
     'codigo_barras' => (string) ($dadosGateway['codigo_barras'] ?? ''),
     'nosso_numero' => (string) ($dadosGateway['nosso_numero'] ?? ''),
     'checkout_url' => $checkoutUrl,
+    'fatura' => $dadosGateway,
     'cliente' => $cliente,
 ];
 PHP;
@@ -924,71 +1463,53 @@ PHP;
     {
         return <<<TXT
 ===========================================================================
-GOLDEN RASTREAMENTO — MÓDULO CONEXÃO TOTAL PARA WHMCS 8.8.0 (v2.0.0)
+GOLDEN RASTREAMENTO — MÓDULO CONEXÃO TOTAL PARA WHMCS 8.8.0 (v3.0.0)
 ===========================================================================
 
-Este pacote conecta bidirecionalmente seu WHMCS 8.8+ ao painel
+Este pacote conecta integral e bidirecionalmente seu WHMCS 8.8+ ao painel
 Golden Rastreamento ({$painelUrl}):
 
-1. CLIENTES & SERVIÇOS EM TEMPO REAL:
-   - Sincroniza automaticamente novos cadastros, edições, exclusões,
-     aprovações de pedidos e atualizações de serviços (ClientAdd, ClientEdit,
-     ClientDelete, AcceptOrder, ServiceEdit, AfterModuleCreate).
-   - Permite sincronização em lote da base inteira (9.700+ clientes) direto
-     pela tela do Addon no WHMCS ou pelo Painel Golden.
+1. CLIENTES, DADOS PESSOAIS & CONTATOS:
+   - Sincroniza ClientAdd, ClientEdit, ClientDelete, ContactAdd, ContactEdit
+     e ContactDelete em tempo real + importação paginada em lote.
+   - Espelha CPF/CNPJ, nascimento, plataforma, usuário, placas, endereço,
+     grupo, observações e todos os campos personalizados configurados.
 
-2. PAGAMENTOS & GATEWAYS (PIX, BOLETO E CARTÃO):
-   - Extrai PIX Copia e Cola, Linha Digitável, Código de Barras, Nosso Número
-     e links de checkout dos logs dos gateways brasileiros (Efí/Gerencianet,
-     Asaas, Mercado Pago, PagSeguro, Banco Inter, Cora, Stripe).
-   - Emite faturas via CreateInvoice e autentica via CreateSsoToken (1 clique).
-   - Envia webhooks HMAC-SHA256 de emissão, lembrete, pagamento e cancelamento
-     dando baixa automática nos pedidos e notificando por E-mail + Telegram.
+2. SERVIÇOS, VEÍCULOS, PLACAS & CHIPS (tblhosting):
+   - Sincroniza AcceptOrder, ServiceEdit, ServiceDelete, AfterModuleCreate,
+     AfterModuleSuspend, AfterModuleUnsuspend, AfterModuleTerminate,
+     AfterModuleChangePackage e CancellationRequest.
+   - Guarda veículos, placas, chips, IMEIs, valores, ciclos e vencimentos.
+
+3. FATURAS, GATEWAYS & PAGAMENTOS:
+   - Extrai PIX Copia e Cola, Linha Digitável, Código de Barras, Nosso Número,
+     itens, transações e link de checkout dos gateways brasileiros.
+   - Sincroniza automaticamente a lista de gateways ativos (PIX/Boleto/Cartão)
+     via Ping, Botão ou DailyCronJob mesmo sem GetPaymentMethods na API Role.
+   - Recebe baixa automática de compras da Loja/Telegram em InvoicePaid.
 
 ---------------------------------------------------------------------------
-INSTALAÇÃO MANUAL NO WHMCS 8.8.0 (PASSO A PASSO):
+INSTALAÇÃO MANUAL NO WHMCS 8.8.0:
 ---------------------------------------------------------------------------
-PASSO 1 — Enviar os arquivos mantendo as pastas:
-   Extraia este ZIP e faça upload para a raiz do seu WHMCS
-   (geralmente /public_html ou /home/<usuario>/public_html):
+1. Extraia o ZIP mantendo as pastas na raiz da instalação do WHMCS:
    - modules/addons/golden_rastreamento/golden_rastreamento.php
    - modules/addons/golden_rastreamento/hooks.php
    - includes/api/goldengetinvoicepaymentdata.php
 
-PASSO 2 — Ativar o Addon no Admin do WHMCS:
-   Acesse: Configurações (Setup) -> Módulos Addon (Addon Modules)
-   Localize: "Golden Rastreamento - Conexão Total"
-   Clique em Ativar (Activate) -> depois em Configurar (Configure).
+2. No Admin do WHMCS: Configurações -> Módulos Addon -> ative e configure
+   "Golden Rastreamento - Conexão Total" (Webhook URL e Secret já vêm
+   preenchidos; dê permissão a "Full Administrator").
 
-PASSO 3 — Conferir os dados pré-preenchidos no Addon:
-   - URL do Webhook Golden : {$webhookUrl}
-   - Chave Secreta HMAC    : {$segredo}
-   - URL do Painel Golden  : {$painelUrl}
-   Marque os interruptores desejados e dê acesso a "Full Administrator".
+3. Em Configurações -> Equipe -> Gerenciar Credenciais de API -> API Roles:
+   habilite: GetClients, GetClientsDetails, AddClient, UpdateClient,
+   GetClientsProducts, GetInvoices, GetInvoice, CreateInvoice,
+   GetPaymentMethods, CreateSsoToken, SendEmail e goldengetinvoicepaymentdata.
 
-PASSO 4 — Liberar Permissões da API Role no WHMCS 8.8.0:
-   Acesse: Configurações -> Equipe -> Gerenciar Credenciais de API -> API Roles
-   Edite a API Role usada pelo painel Golden e marque estas ações:
-   [x] GetClients
-   [x] GetClientsDetails
-   [x] AddClient
-   [x] UpdateClient
-   [x] GetClientsProducts
-   [x] GetInvoices
-   [x] GetInvoice
-   [x] CreateInvoice
-   [x] GetPaymentMethods
-   [x] CreateSsoToken
-   [x] SendEmail
-   [x] goldengetinvoicepaymentdata  (Custom API Action — na aba Other/Custom)
-
-PASSO 5 — Validar e Sincronizar:
-   No Admin do WHMCS -> Complementos -> Golden Rastreamento:
-   - Clique em "Testar Webhook (Ping ao Vivo)" (deve retornar HTTP 200/202).
-   - Se desejar trazer clientes antigos para o painel Golden, clique em
-     "Sincronizar Clientes em Lote com o Painel Golden".
-   - Volte em Sistema -> Personalização de Faturas -> WHMCS & Gateway no painel
-     Golden para confirmar o selo verde "Plugin Ativo v2.0.0"!
+4. No Admin do WHMCS -> Complementos -> Golden Rastreamento:
+   - Clique em "Testar Webhook (Ping + Gateways)"
+   - Clique em "Sincronizar Tudo Agora" ou use os lotes individuais!
+   URL Webhook : {$webhookUrl}
+   Secret HMAC : {$segredo}
 TXT;
     }
 }

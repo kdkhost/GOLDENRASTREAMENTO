@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Activity;
 use App\Models\Customer;
 use App\Models\Order;
+use App\Models\WhmcsServico;
 use App\Services\Mail\FilaDeEmailService;
 use App\Services\Whmcs\Cliente as WhmcsCliente;
 use App\Services\Whmcs\WhmcsPluginService;
@@ -15,9 +16,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Recebe webhooks autenticados do módulo Conexão Total Golden no WHMCS 8.8+,
- * sincronizando clientes, serviços, baixa de pedidos da loja/Telegram e a
- * fila anti-spam de faturas PDF + PIX/Boleto.
+ * Recebe webhooks assinados do módulo Conexão Total Golden no WHMCS 8.8+ (v3.0.0),
+ * sincronizando em tempo real e em lote: gateways de pagamento, clientes, dados pessoais,
+ * contatos, serviços (veículos/placas/chips), faturas, pedidos da loja e fila de e-mails.
  */
 class WhmcsWebhookController extends Controller
 {
@@ -43,20 +44,69 @@ class WhmcsWebhookController extends Controller
         $evento = trim((string) $request->input('evento', 'InvoiceCreated'));
 
         if ($evento === 'WebhookPing') {
+            $gatewaysRecebidos = is_array($request->input('gateways')) ? $request->input('gateways') : [];
+            $qtdGateways = $gatewaysRecebidos !== [] ? $whmcs->conciliarGatewaysLocais($gatewaysRecebidos) : 0;
+
             return response()->json([
                 'ok' => true,
                 'pong' => true,
                 'evento' => 'WebhookPing',
                 'painel_versao' => config('golden.versao'),
+                'gateways_sincronizados' => $qtdGateways,
             ], 200);
         }
 
-        if (in_array($evento, ['ClientAdd', 'ClientEdit', 'ClientDelete', 'CustomerBulkSync'], true)) {
+        if ($evento === 'GatewaySync') {
+            $gatewaysRecebidos = is_array($request->input('gateways')) ? $request->input('gateways') : [];
+            $qtd = $whmcs->conciliarGatewaysLocais($gatewaysRecebidos);
+
+            if ($qtd > 0) {
+                Activity::log('whmcs_gateways_sincronizados', "Webhook WHMCS sincronizou {$qtd} gateway(s) de pagamento.");
+            }
+
+            return response()->json([
+                'ok' => true,
+                'evento' => $evento,
+                'processados' => $qtd,
+            ], 200);
+        }
+
+        if (in_array($evento, [
+            'ClientAdd', 'ClientEdit', 'ClientDelete',
+            'ContactAdd', 'ContactEdit', 'ContactDelete',
+            'CustomerBulkSync',
+        ], true)) {
             return $this->processarEventoCliente($request, $whmcs, $evento);
         }
 
-        if (in_array($evento, ['AcceptOrder', 'ServiceEdit', 'AfterModuleCreate'], true)) {
+        if (in_array($evento, [
+            'AcceptOrder', 'ServiceEdit', 'ServiceDelete',
+            'AfterModuleCreate', 'AfterModuleSuspend', 'AfterModuleUnsuspend',
+            'AfterModuleTerminate', 'AfterModuleChangePackage',
+            'CancellationRequest', 'ServiceBulkSync',
+        ], true)) {
             return $this->processarEventoServico($request, $whmcs, $evento);
+        }
+
+        if ($evento === 'InvoiceBulkSync') {
+            $faturas = is_array($request->input('faturas')) ? $request->input('faturas') : [];
+            $processadas = 0;
+
+            foreach ($faturas as $faturaItem) {
+                if (is_array($faturaItem) && $whmcs->conciliarFaturaLocal($faturaItem) !== null) {
+                    $processadas++;
+                }
+            }
+
+            if ($processadas > 0) {
+                Activity::log('whmcs_faturas_sincronizadas', "Webhook WHMCS sincronizou {$processadas} fatura(s) em lote.");
+            }
+
+            return response()->json([
+                'ok' => true,
+                'evento' => $evento,
+                'processados' => $processadas,
+            ], 200);
         }
 
         return $this->processarEventoFatura($request, $whmcs, $fila, $evento);
@@ -112,7 +162,8 @@ class WhmcsWebhookController extends Controller
             $dadosCliente['whmcs_id'] = $whmcsId;
         }
 
-        $cliente = $whmcs->sincronizarFichaLocalPorDados($dadosCliente, $evento === 'ClientEdit');
+        $sobrescrever = in_array($evento, ['ClientEdit', 'ContactAdd', 'ContactEdit', 'ContactDelete'], true);
+        $cliente = $whmcs->sincronizarFichaLocalPorDados($dadosCliente, $sobrescrever);
 
         if ($cliente === null) {
             return response()->json(['erro' => 'Dados insuficientes para sincronizar cliente do WHMCS.'], 422);
@@ -130,6 +181,43 @@ class WhmcsWebhookController extends Controller
 
     private function processarEventoServico(Request $request, WhmcsCliente $whmcs, string $evento): JsonResponse
     {
+        if ($evento === 'ServiceBulkSync') {
+            $lista = is_array($request->input('servicos')) ? $request->input('servicos') : [];
+            $processados = 0;
+
+            foreach ($lista as $item) {
+                if (is_array($item) && $whmcs->conciliarServicoLocal($item) !== null) {
+                    $processados++;
+                }
+            }
+
+            if ($processados > 0) {
+                Activity::log('whmcs_servicos_sincronizados', "Webhook WHMCS sincronizou {$processados} serviço(s) em lote.");
+            }
+
+            return response()->json([
+                'ok' => true,
+                'evento' => $evento,
+                'processados' => $processados,
+            ], 200);
+        }
+
+        $serviceId = (int) $request->input('serviceid', $request->input('servico.whmcs_service_id', 0));
+        if ($evento === 'ServiceDelete') {
+            if ($serviceId > 0) {
+                WhmcsServico::where('whmcs_service_id', $serviceId)->update([
+                    'status' => 'Terminated',
+                    'sincronizado_em' => now(),
+                ]);
+            }
+
+            return response()->json([
+                'ok' => true,
+                'evento' => $evento,
+                'serviceid' => $serviceId,
+            ], 200);
+        }
+
         $dadosCliente = is_array($request->input('cliente')) ? $request->input('cliente') : [];
         $whmcsId = (int) $request->input('whmcs_id', $dadosCliente['whmcs_id'] ?? $dadosCliente['id'] ?? 0);
         if ($whmcsId > 0 && empty($dadosCliente['whmcs_id'])) {
@@ -137,10 +225,20 @@ class WhmcsWebhookController extends Controller
         }
 
         $cliente = $dadosCliente !== [] ? $whmcs->sincronizarFichaLocalPorDados($dadosCliente, false) : null;
-        $orderId = (int) $request->input('orderid', 0);
-        $serviceId = (int) $request->input('serviceid', 0);
 
-        $referencia = $orderId > 0 ? "Pedido WHMCS #{$orderId}" : ($serviceId > 0 ? "Serviço WHMCS #{$serviceId}" : 'Conta WHMCS');
+        $dadosServico = is_array($request->input('servico')) ? $request->input('servico') : [];
+        if ($serviceId > 0 && empty($dadosServico['whmcs_service_id'])) {
+            $dadosServico['whmcs_service_id'] = $serviceId;
+        }
+        if ($whmcsId > 0 && empty($dadosServico['whmcs_client_id'])) {
+            $dadosServico['whmcs_client_id'] = $whmcsId;
+        }
+
+        $servicoEspelho = $dadosServico !== [] ? $whmcs->conciliarServicoLocal($dadosServico) : null;
+
+        $orderId = (int) $request->input('orderid', 0);
+        $referencia = $servicoEspelho?->produto_nome
+            ?? ($orderId > 0 ? "Pedido WHMCS #{$orderId}" : ($serviceId > 0 ? "Serviço WHMCS #{$serviceId}" : 'Conta WHMCS'));
         $nomeCliente = $cliente?->nome ?: ($dadosCliente['nome'] ?? "Cliente #{$whmcsId}");
 
         Notifica::disparar(
@@ -161,6 +259,7 @@ class WhmcsWebhookController extends Controller
             'ok' => true,
             'evento' => $evento,
             'customer_id' => $cliente?->id,
+            'whmcs_servico_id' => $servicoEspelho?->id,
         ], 200);
     }
 
@@ -183,7 +282,6 @@ class WhmcsWebhookController extends Controller
             $whmcs->sincronizarFichaLocalPorDados($clienteEntrada, false);
         }
 
-        // Enriquece via API conectada do WHMCS quando o payload não trouxer todos os itens/cliente
         $detalhes = $whmcs->detalharFatura($invoiceId);
         if (is_array($detalhes)) {
             $dadosFatura = array_merge($detalhes, array_filter($faturaEntrada, fn (mixed $v): bool => $v !== null && $v !== ''));
@@ -193,8 +291,11 @@ class WhmcsWebhookController extends Controller
         } else {
             $totalDecimal = (string) ($faturaEntrada['total'] ?? '0');
             $totalCents = (int) round(((float) str_replace(',', '.', $totalDecimal)) * 100);
+            $saldoDecimal = (string) ($faturaEntrada['balance'] ?? $totalDecimal);
+            $saldoCents = (int) round(((float) str_replace(',', '.', $saldoDecimal)) * 100);
             $dadosFatura = [
                 'id' => $invoiceId,
+                'whmcs_client_id' => (int) ($faturaEntrada['whmcs_client_id'] ?? $faturaEntrada['userid'] ?? $clienteEntrada['whmcs_id'] ?? $clienteEntrada['id'] ?? 0),
                 'numero' => (string) ($faturaEntrada['invoicenum'] ?? $invoiceId),
                 'status' => (string) ($faturaEntrada['status'] ?? 'Unpaid'),
                 'emitida' => (string) ($faturaEntrada['date'] ?? now()->format('Y-m-d')),
@@ -202,7 +303,7 @@ class WhmcsWebhookController extends Controller
                 'paga_em' => (string) ($faturaEntrada['datepaid'] ?? ''),
                 'subtotal_cents' => $totalCents,
                 'total_cents' => $totalCents,
-                'saldo_cents' => $totalCents,
+                'saldo_cents' => ($faturaEntrada['status'] ?? '') === 'Paid' ? 0 : $saldoCents,
                 'metodo' => (string) ($faturaEntrada['gateway_module'] ?? ''),
                 'metodo_rotulo' => (string) ($faturaEntrada['gateway_display_name'] ?? 'Gateway WHMCS'),
                 'gateway_tipo' => (string) ($faturaEntrada['gateway_type'] ?? 'gateway'),
@@ -213,19 +314,26 @@ class WhmcsWebhookController extends Controller
                 'checkout_url' => ((string) ($faturaEntrada['checkout_url'] ?? '') ?: route('portal.faturas')),
                 'url' => ((string) ($faturaEntrada['checkout_url'] ?? '') ?: route('portal.faturas')),
                 'cliente' => $clienteEntrada,
-                'itens' => [],
+                'itens' => is_array($faturaEntrada['itens'] ?? null) ? $faturaEntrada['itens'] : [],
+                'transacoes' => is_array($faturaEntrada['transacoes'] ?? null) ? $faturaEntrada['transacoes'] : [],
+                'observacoes' => (string) ($faturaEntrada['notes'] ?? ''),
             ];
         }
+
+        // Espelha sempre a fatura no banco local para manter CRM e histórico atualizados
+        $faturaLocal = $whmcs->conciliarFaturaLocal($dadosFatura);
 
         $numeroFatura = (string) ($dadosFatura['numero'] ?? $invoiceId);
         $valorFormatado = 'R$ '.number_format(((int) ($dadosFatura['total_cents'] ?? 0)) / 100, 2, ',', '.');
         $pedidosAtualizados = $this->conciliarPedidosLocaisPorFatura($invoiceId, $numeroFatura, $evento, $dadosFatura);
 
-        if (in_array($evento, ['InvoiceCancelled', 'InvoiceRefunded'], true)) {
+        $eventosSemEmail = ['InvoiceModified', 'UpdateInvoiceTotal', 'InvoiceUnpaid', 'InvoiceCancelled', 'InvoiceRefunded', 'AddInvoicePayment'];
+        if ($request->boolean('apenas_espelho') || in_array($evento, $eventosSemEmail, true)) {
             return response()->json([
                 'ok' => true,
                 'evento' => $evento,
                 'invoiceid' => $invoiceId,
+                'espelhado' => $faturaLocal !== null,
                 'pedidos_atualizados' => $pedidosAtualizados,
             ], 200);
         }
@@ -297,6 +405,7 @@ class WhmcsWebhookController extends Controller
             'fila_id' => $itemFila->id,
             'template' => $chaveTemplate,
             'agendado_para' => $itemFila->agendado_para?->toIso8601String(),
+            'espelhado' => $faturaLocal !== null,
             'pedidos_atualizados' => $pedidosAtualizados,
         ], 202);
     }

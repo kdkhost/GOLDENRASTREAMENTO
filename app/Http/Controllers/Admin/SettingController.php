@@ -28,6 +28,7 @@ class SettingController extends Controller
                 'configurado' => $financeiro->configurado(),
                 'faltando' => $financeiro->faltando(),
                 'endpoint' => $financeiro->endpointParaExibir(),
+                'espelho' => $financeiro->contagemEspelhoLocal(),
             ],
             // O mesmo resumo que a aba Financeiro faz do WHMCS, agora do outro lado da casa: sem
             // ele, a tela de chaves mostraria campos e nunca o que aqueles campos vão causar.
@@ -302,17 +303,28 @@ class SettingController extends Controller
     }
 
     /**
-     * Executa sincronização em lote da base de clientes do WHMCS para o CRM local
-     * (via plugin v2.0.0 `sync_clients=1` ou fallback padrão `GetClients`).
+     * Executa sincronização em lote do WHMCS para a base local (gateways, clientes, serviços,
+     * faturas ou sincronização total v3.0.0).
      */
     public function sincronizarClientesWhmcs(Request $request, Financeiro $financeiro): RedirectResponse
     {
         $dados = $request->validate([
             'offset' => ['nullable', 'integer', 'min:0'],
+            'escopo' => ['nullable', 'in:tudo,gateways,clientes,servicos,faturas'],
         ]);
 
         $offset = (int) ($dados['offset'] ?? 0);
-        $resultado = $financeiro->sincronizarClientesEmLote(100, $offset);
+        $escopo = (string) ($dados['escopo'] ?? 'clientes');
+
+        $resultado = match ($escopo) {
+            'tudo' => $financeiro->sincronizarTudoEmLote(100, 10),
+            'gateways' => $financeiro->sincronizarGateways(),
+            'servicos' => $financeiro->sincronizarServicosEmLote(100, $offset),
+            'faturas' => $financeiro->sincronizarFaturasEmLote(100, $offset),
+            default => $financeiro->sincronizarClientesEmLote(100, $offset),
+        };
+
+        $resultado['escopo'] = $escopo;
 
         if ($resultado['ok']) {
             Activity::log('whmcs_clientes_sincronizados', $resultado['mensagem']);

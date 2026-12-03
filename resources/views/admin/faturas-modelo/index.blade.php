@@ -336,8 +336,8 @@
                     </form>
                 </x-admin.card>
 
-                <x-admin.card title="Módulo Conexão Total Golden para WHMCS 8.8+ (.zip)" icon="fa-download"
-                    descricao="Sincroniza clientes, serviços, pedidos, gateways brasileiros (PIX Copia e Cola, Boleto, Cartão), SSO de checkout e webhooks HMAC v2.0.0 em tempo real." class="mb-3">
+                <x-admin.card title="Módulo Conexão Total Golden para WHMCS 8.8+ (.zip v3.0.0)" icon="fa-download"
+                    descricao="Sincroniza clientes, dados pessoais, contatos, serviços/placas/chips, faturas, gateways brasileiros (PIX, Boleto, Cartão), SSO de checkout e webhooks HMAC v3.0.0." class="mb-3">
                     <div class="callout mb-3">
                         <div>
                             <div class="d-flex align-items-center gap-2 mb-1">

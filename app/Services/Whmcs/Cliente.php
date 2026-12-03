@@ -5,6 +5,9 @@ namespace App\Services\Whmcs;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Setting;
+use App\Models\WhmcsFatura;
+use App\Models\WhmcsGateway;
+use App\Models\WhmcsServico;
 use App\Support\ChavesDeIntegracao;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
@@ -133,10 +136,14 @@ class Cliente
         $lastname = (string) ($partes[1] ?? ($partes[0] ?? 'Golden'));
 
         $telefoneLimpo = preg_replace('/\D/', '', (string) $cliente->telefone);
-        $documentoLimpo = preg_replace('/\D/', '', (string) $cliente->documento);
-        $campoDocId = $this->campoPersonalizado('documento');
+        $customFieldsEncoded = $this->montarCamposPersonalizadosParaWhmcs([
+            'documento' => preg_replace('/\D/', '', (string) $cliente->documento),
+            'nascimento' => $cliente->nascimento?->format('d/m/Y') ?? '',
+            'plataforma' => (string) $cliente->plataforma,
+            'usuario' => (string) $cliente->usuario_plataforma,
+        ]);
 
-        // Se o cliente já existe no WHMCS, atualiza seus dados
+        // Se o cliente já existe no WHMCS, atualiza seus dados pessoais e campos personalizados
         if ($whmcsId) {
             $dados = [
                 'nome' => $nome,
@@ -146,16 +153,15 @@ class Cliente
                 'cep' => (string) $cliente->cep,
                 'telefone' => (string) $cliente->telefone,
                 'tipo' => (string) $cliente->tipo,
+                'observacoes' => (string) $cliente->observacoes,
+                'status' => $cliente->status === 'inativo' ? 'Inactive' : 'Active',
+                'documento' => (string) $cliente->documento,
+                'nascimento' => $cliente->nascimento?->format('d/m/Y') ?? '',
+                'plataforma' => (string) $cliente->plataforma,
+                'usuario_plataforma' => (string) $cliente->usuario_plataforma,
             ];
 
             $this->atualizarDados($whmcsId, $dados);
-
-            if ($campoDocId > 0 && $documentoLimpo !== '') {
-                $this->chamar('UpdateClient', [
-                    'clientid' => $whmcsId,
-                    'customfields' => base64_encode(serialize([$campoDocId => $documentoLimpo])),
-                ]);
-            }
 
             return $whmcsId;
         }
@@ -171,7 +177,7 @@ class Cliente
             'state' => (string) ($cliente->uf ?: 'MG'),
             'postcode' => preg_replace('/\D/', '', (string) ($cliente->cep ?: '35700000')),
             'country' => 'BR',
-            'status' => 'Active',
+            'status' => $cliente->status === 'inativo' ? 'Inactive' : 'Active',
             'currency' => 1,
             'noemail' => true,
         ];
@@ -180,15 +186,22 @@ class Cliente
             $payload['companyname'] = $nome;
         }
 
-        if ($campoDocId > 0 && $documentoLimpo !== '') {
-            $payload['customfields'] = base64_encode(serialize([$campoDocId => $documentoLimpo]));
+        if (filled($cliente->observacoes)) {
+            $payload['notes'] = (string) $cliente->observacoes;
+        }
+
+        if ($customFieldsEncoded !== null) {
+            $payload['customfields'] = $customFieldsEncoded;
         }
 
         $res = $this->chamar('AddClient', $payload);
 
         if ($res && ! empty($res['clientid'])) {
             $novoId = (int) $res['clientid'];
-            $cliente->updateQuietly(['whmcs_id' => $novoId]);
+            $cliente->updateQuietly([
+                'whmcs_id' => $novoId,
+                'ultima_sincronizacao_whmcs_em' => now(),
+            ]);
             Log::info('Cliente espelhado com sucesso no WHMCS.', ['cliente_id' => $cliente->id, 'whmcs_id' => $novoId]);
 
             return $novoId;
@@ -1495,10 +1508,49 @@ class Cliente
             $campos['companyname'] = $nome;
         }
 
+        if (! empty($dados['observacoes'])) {
+            $campos['notes'] = trim((string) $dados['observacoes']);
+        }
+
+        if (! empty($dados['status']) && in_array($dados['status'], ['Active', 'Inactive', 'Closed'], true)) {
+            $campos['status'] = $dados['status'];
+        }
+
         // Campo em branco no portal não pode apagar o dado do financeiro: só vai o que existe.
         $campos = array_filter($campos, fn ($valor): bool => $valor !== '' && $valor !== null);
 
+        $customFieldsEncoded = $this->montarCamposPersonalizadosParaWhmcs([
+            'documento' => preg_replace('/\D/', '', (string) ($dados['documento'] ?? '')),
+            'nascimento' => (string) ($dados['nascimento'] ?? ''),
+            'plataforma' => (string) ($dados['plataforma'] ?? ''),
+            'usuario' => (string) ($dados['usuario_plataforma'] ?? ''),
+        ]);
+
+        if ($customFieldsEncoded !== null) {
+            $campos['customfields'] = $customFieldsEncoded;
+        }
+
         return $this->chamar('UpdateClient', $campos) !== null;
+    }
+
+    /**
+     * Serializa os campos personalizados configurados no formato esperado por `AddClient`/`UpdateClient`.
+     *
+     * @param  array<string, string>  $valores
+     */
+    private function montarCamposPersonalizadosParaWhmcs(array $valores): ?string
+    {
+        $mapa = [];
+
+        foreach ($valores as $chave => $valor) {
+            $campoId = $this->campoPersonalizado($chave);
+            $limpo = trim($valor);
+            if ($campoId > 0 && $limpo !== '') {
+                $mapa[$campoId] = $limpo;
+            }
+        }
+
+        return $mapa !== [] ? base64_encode(serialize($mapa)) : null;
     }
 
     /** A mesma senha do portal no financeiro, para o cliente não decorar duas. */
@@ -1664,30 +1716,49 @@ class Cliente
     }
 
     /**
-     * Lista os gateways de pagamento ativos cadastrados no WHMCS conectado.
+     * Lista os gateways de pagamento ativos cadastrados no WHMCS conectado,
+     * utilizando o espelho local (`whmcs_gateways`) quando a API falhar ou retornar 403.
      *
      * @return array<int, array{modulo: string, nome: string, tipo: string}>
      */
     public function metodosDePagamento(): array
     {
         $resposta = $this->chamar('GetPaymentMethods', []);
-        if (! is_array($resposta)) {
-            return [];
+        if (is_array($resposta)) {
+            $lista = collect($this->lista($resposta['paymentmethods']['paymentmethod'] ?? []))
+                ->filter(fn (mixed $item): bool => is_array($item) && trim((string) ($item['module'] ?? '')) !== '')
+                ->values()
+                ->map(function (array $item, int $indice): array {
+                    $modulo = trim((string) ($item['module'] ?? ''));
+                    $nome = trim((string) ($item['displayname'] ?? '')) ?: $modulo;
+
+                    return [
+                        'modulo' => $modulo,
+                        'nome' => $nome,
+                        'tipo' => $this->classificarTipoGateway($modulo, $nome),
+                        'visivel' => true,
+                        'ordem' => $indice,
+                    ];
+                })
+                ->all();
+
+            if ($lista !== []) {
+                $this->conciliarGatewaysLocais($lista);
+
+                return array_map(
+                    fn (array $gw): array => ['modulo' => $gw['modulo'], 'nome' => $gw['nome'], 'tipo' => $gw['tipo']],
+                    $lista
+                );
+            }
         }
 
-        return collect($this->lista($resposta['paymentmethods']['paymentmethod'] ?? []))
-            ->filter(fn (mixed $item): bool => is_array($item) && trim((string) ($item['module'] ?? '')) !== '')
-            ->map(function (array $item): array {
-                $modulo = trim((string) ($item['module'] ?? ''));
-                $nome = trim((string) ($item['displayname'] ?? '')) ?: $modulo;
-
-                return [
-                    'modulo' => $modulo,
-                    'nome' => $nome,
-                    'tipo' => $this->classificarTipoGateway($modulo, $nome),
-                ];
-            })
-            ->values()
+        return WhmcsGateway::visiveis()
+            ->get(['modulo', 'nome', 'tipo'])
+            ->map(fn (WhmcsGateway $gw): array => [
+                'modulo' => $gw->modulo,
+                'nome' => $gw->nome,
+                'tipo' => $gw->tipo,
+            ])
             ->all();
     }
 
@@ -2099,6 +2170,10 @@ class Cliente
         $nascimento = $this->dataDeNascimento($dados['nascimento'] ?? null);
         $plataforma = trim((string) ($dados['plataforma'] ?? ''));
         $usuarioPlataforma = trim((string) ($dados['usuario_plataforma'] ?? ''));
+        $placas = trim((string) ($dados['placas'] ?? ''));
+        $segmento = trim((string) ($dados['segmento'] ?? ''));
+        $observacoes = trim((string) ($dados['observacoes'] ?? $dados['notes'] ?? ''));
+        $contatos = is_array($dados['contatos'] ?? null) ? $dados['contatos'] : null;
 
         $cliente = null;
         if ($whmcsId > 0) {
@@ -2151,6 +2226,11 @@ class Cliente
                 'cep' => $cep !== '' ? $cep : null,
                 'plataforma' => $plataforma !== '' ? $plataforma : null,
                 'usuario_plataforma' => $usuarioPlataforma !== '' ? $usuarioPlataforma : null,
+                'placas' => $placas !== '' ? mb_substr($placas, 0, 190) : null,
+                'segmento' => $segmento !== '' ? mb_substr($segmento, 0, 40) : null,
+                'observacoes' => $observacoes !== '' ? mb_substr($observacoes, 0, 5000) : null,
+                'contatos_json' => $contatos !== null && $contatos !== [] ? $contatos : null,
+                'ultima_sincronizacao_whmcs_em' => now(),
                 'status' => $statusLocal ?? 'ativo',
             ]);
         }
@@ -2160,6 +2240,20 @@ class Cliente
         }
 
         $cliente->absorverDoFinanceiro($fichaDados, false);
+
+        if ($placas !== '' && blank($cliente->placas)) {
+            $cliente->placas = mb_substr($placas, 0, 190);
+        }
+        if ($segmento !== '' && blank($cliente->segmento)) {
+            $cliente->segmento = mb_substr($segmento, 0, 40);
+        }
+        if ($observacoes !== '' && blank($cliente->observacoes)) {
+            $cliente->observacoes = mb_substr($observacoes, 0, 5000);
+        }
+        if ($contatos !== null) {
+            $cliente->contatos_json = $contatos !== [] ? $contatos : null;
+        }
+        $cliente->ultima_sincronizacao_whmcs_em = now();
 
         if ($sobrescreverCampos) {
             $atualizaveis = [
@@ -2172,6 +2266,9 @@ class Cliente
                 'cep' => $cep,
                 'plataforma' => $plataforma,
                 'usuario_plataforma' => $usuarioPlataforma,
+                'placas' => mb_substr($placas, 0, 190),
+                'segmento' => mb_substr($segmento, 0, 40),
+                'observacoes' => mb_substr($observacoes, 0, 5000),
             ];
 
             foreach ($atualizaveis as $coluna => $valorNovo) {
@@ -2201,6 +2298,483 @@ class Cliente
         }
 
         return $cliente;
+    }
+
+    /**
+     * Persiste/atualiza os gateways recebidos do WHMCS na tabela local `whmcs_gateways`.
+     *
+     * @param  array<int, array<string, mixed>>  $gatewaysBrutos
+     */
+    public function conciliarGatewaysLocais(array $gatewaysBrutos): int
+    {
+        $salvos = 0;
+
+        foreach ($gatewaysBrutos as $indice => $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            $modulo = trim((string) ($item['modulo'] ?? $item['module'] ?? ''));
+            if ($modulo === '') {
+                continue;
+            }
+
+            $nome = trim((string) ($item['nome'] ?? $item['displayname'] ?? '')) ?: $modulo;
+            $tipo = trim((string) ($item['tipo'] ?? '')) ?: $this->classificarTipoGateway($modulo, $nome);
+            $visivel = array_key_exists('visivel', $item) ? (bool) $item['visivel'] : true;
+            $ordem = (int) ($item['ordem'] ?? $indice);
+            $cfgPublica = is_array($item['configuracoes_publicas'] ?? null) ? $item['configuracoes_publicas'] : null;
+
+            WhmcsGateway::updateOrCreate(
+                ['modulo' => mb_substr($modulo, 0, 80)],
+                [
+                    'nome' => mb_substr($nome, 0, 160),
+                    'tipo' => mb_substr($tipo, 0, 32),
+                    'visivel' => $visivel,
+                    'ordem' => max(0, $ordem),
+                    'configuracoes_publicas' => $cfgPublica,
+                    'sincronizado_em' => now(),
+                ]
+            );
+
+            $salvos++;
+        }
+
+        return $salvos;
+    }
+
+    /**
+     * Espelha ou atualiza um serviço/veículo/chip do WHMCS na tabela local `whmcs_servicos`.
+     *
+     * @param  array<string, mixed>  $dados
+     */
+    public function conciliarServicoLocal(array $dados): ?WhmcsServico
+    {
+        $serviceId = (int) ($dados['whmcs_service_id'] ?? $dados['serviceid'] ?? $dados['id'] ?? 0);
+        if ($serviceId <= 0) {
+            return null;
+        }
+
+        $whmcsClientId = (int) ($dados['whmcs_client_id'] ?? $dados['clientid'] ?? $dados['userid'] ?? 0);
+        $cliente = $whmcsClientId > 0 ? Customer::where('whmcs_id', $whmcsClientId)->first() : null;
+
+        $dominioPlaca = trim((string) ($dados['dominio_placa'] ?? $dados['domain'] ?? ''));
+        $customFields = is_array($dados['campos_personalizados'] ?? null) ? $dados['campos_personalizados'] : null;
+
+        if ($customFields === null && isset($dados['customfields'])) {
+            $extraidos = [];
+            foreach ($this->lista($dados['customfields']['customfield'] ?? $dados['customfields']) as $cf) {
+                if (is_array($cf) && filled($cf['name'] ?? null)) {
+                    $extraidos[trim((string) $cf['name'])] = trim((string) ($cf['value'] ?? ''));
+                }
+            }
+            $customFields = $extraidos !== [] ? $extraidos : null;
+        }
+
+        $valorRecorrente = isset($dados['valor_recorrente'])
+            ? $this->centavos($dados['valor_recorrente'])
+            : $this->centavos($dados['recurringamount'] ?? 0);
+        $valorAdesao = isset($dados['valor_adesao'])
+            ? $this->centavos($dados['valor_adesao'])
+            : $this->centavos($dados['firstpaymentamount'] ?? 0);
+
+        $servico = WhmcsServico::updateOrCreate(
+            ['whmcs_service_id' => $serviceId],
+            [
+                'whmcs_client_id' => $whmcsClientId,
+                'whmcs_order_id' => ((int) ($dados['whmcs_order_id'] ?? $dados['orderid'] ?? 0)) ?: null,
+                'customer_id' => $cliente?->id,
+                'produto_id' => ((int) ($dados['produto_id'] ?? $dados['pid'] ?? 0)) ?: null,
+                'produto_nome' => mb_substr(trim((string) ($dados['produto_nome'] ?? $dados['name'] ?? 'Serviço de rastreamento')) ?: 'Serviço de rastreamento', 0, 190),
+                'grupo_nome' => mb_substr(trim((string) ($dados['grupo_nome'] ?? $dados['groupname'] ?? '')), 0, 120) ?: null,
+                'dominio_placa' => $dominioPlaca !== '' ? mb_substr($dominioPlaca, 0, 190) : null,
+                'ip_dedicado' => trim((string) ($dados['ip_dedicado'] ?? $dados['dedicatedip'] ?? '')) ?: null,
+                'ciclo' => trim((string) ($dados['ciclo'] ?? $dados['billingcycle'] ?? '')) ?: null,
+                'status' => trim((string) ($dados['status'] ?? 'Active')) ?: 'Active',
+                'valor_recorrente_cents' => $valorRecorrente,
+                'valor_adesao_cents' => $valorAdesao,
+                'proximo_vencimento_em' => $this->data($dados['proximo_vencimento_em'] ?? $dados['nextduedate'] ?? null)?->toDateString(),
+                'data_registro_em' => $this->data($dados['data_registro_em'] ?? $dados['regdate'] ?? null)?->toDateString(),
+                'gateway_modulo' => trim((string) ($dados['gateway_modulo'] ?? $dados['paymentmethod'] ?? '')) ?: null,
+                'campos_personalizados' => $customFields,
+                'notas' => trim((string) ($dados['notas'] ?? $dados['notes'] ?? '')) ?: null,
+                'sincronizado_em' => now(),
+            ]
+        );
+
+        // Sincroniza placas detectadas automaticamente no cliente vinculado se estiverem ausentes
+        if ($cliente !== null) {
+            $candidataPlaca = $dominioPlaca;
+            if ($candidataPlaca === '' && is_array($customFields)) {
+                foreach ($customFields as $chave => $val) {
+                    if (str_contains(mb_strtolower((string) $chave), 'placa') && trim((string) $val) !== '') {
+                        $candidataPlaca = trim((string) $val);
+                        break;
+                    }
+                }
+            }
+
+            if ($candidataPlaca !== '' && preg_match('/^[A-Za-z]{3}[- ]?[0-9][A-Za-z0-9][0-9]{2}$/', $candidataPlaca) === 1) {
+                $placaLimpa = strtoupper(str_replace(' ', '', $candidataPlaca));
+                $atuais = array_filter(array_map('trim', explode(',', (string) $cliente->placas)));
+                if (! in_array($placaLimpa, $atuais, true)) {
+                    $atuais[] = $placaLimpa;
+                    $cliente->forceFill(['placas' => mb_substr(implode(', ', $atuais), 0, 190)])->saveQuietly();
+                }
+            }
+        }
+
+        return $servico;
+    }
+
+    /**
+     * Espelha ou atualiza uma fatura do WHMCS na tabela local `whmcs_faturas`.
+     *
+     * @param  array<string, mixed>  $dados
+     */
+    public function conciliarFaturaLocal(array $dados): ?WhmcsFatura
+    {
+        $invoiceId = (int) ($dados['whmcs_invoice_id'] ?? $dados['invoice_id'] ?? $dados['invoiceid'] ?? $dados['id'] ?? 0);
+        if ($invoiceId <= 0) {
+            return null;
+        }
+
+        $whmcsClientId = (int) ($dados['whmcs_client_id'] ?? $dados['userid'] ?? $dados['clientid'] ?? 0);
+        $cliente = $whmcsClientId > 0 ? Customer::where('whmcs_id', $whmcsClientId)->first() : null;
+
+        $totalCents = array_key_exists('total_cents', $dados)
+            ? (int) $dados['total_cents']
+            : $this->centavos($dados['total'] ?? 0);
+        $subtotalCents = array_key_exists('subtotal_cents', $dados)
+            ? (int) $dados['subtotal_cents']
+            : $this->centavos($dados['subtotal'] ?? ($totalCents / 100));
+        $impostoCents = array_key_exists('imposto_cents', $dados)
+            ? (int) $dados['imposto_cents']
+            : ($this->centavos($dados['tax'] ?? 0) + $this->centavos($dados['tax2'] ?? 0));
+        $creditoCents = array_key_exists('credito_cents', $dados)
+            ? (int) $dados['credito_cents']
+            : $this->centavos($dados['credit'] ?? 0);
+        $saldoCents = array_key_exists('saldo_cents', $dados)
+            ? (int) $dados['saldo_cents']
+            : $this->centavos($dados['balance'] ?? (($dados['status'] ?? '') === 'Paid' ? 0 : ($totalCents / 100)));
+
+        $gatewayModulo = trim((string) ($dados['metodo'] ?? $dados['gateway_module'] ?? $dados['paymentmethod'] ?? ''));
+        $gatewayNome = trim((string) ($dados['metodo_rotulo'] ?? $dados['gateway_display_name'] ?? ''));
+        if ($gatewayNome === '' && $gatewayModulo !== '') {
+            $gw = WhmcsGateway::where('modulo', $gatewayModulo)->first();
+            $gatewayNome = $gw?->nome ?? $gatewayModulo;
+        }
+        $gatewayTipo = trim((string) ($dados['gateway_tipo'] ?? $dados['gateway_type'] ?? ''))
+            ?: $this->classificarTipoGateway($gatewayModulo, $gatewayNome);
+
+        $emitidaEm = $dados['emitida'] ?? $dados['date'] ?? null;
+        $vencimentoEm = $dados['vencimento'] ?? $dados['duedate'] ?? null;
+        $pagaEm = $dados['paga_em'] ?? $dados['datepaid'] ?? null;
+
+        $emitidaData = $emitidaEm instanceof Carbon ? $emitidaEm->toDateString() : $this->data($emitidaEm)?->toDateString();
+        $vencimentoData = $vencimentoEm instanceof Carbon ? $vencimentoEm->toDateString() : $this->data($vencimentoEm)?->toDateString();
+        $pagaData = $pagaEm instanceof Carbon ? $pagaEm : $this->data($pagaEm);
+
+        return WhmcsFatura::updateOrCreate(
+            ['whmcs_invoice_id' => $invoiceId],
+            [
+                'whmcs_client_id' => $whmcsClientId,
+                'customer_id' => $cliente?->id,
+                'numero' => mb_substr(trim((string) ($dados['numero'] ?? $dados['invoicenum'] ?? '')) ?: (string) $invoiceId, 0, 64),
+                'status' => trim((string) ($dados['status'] ?? 'Unpaid')) ?: 'Unpaid',
+                'emitida_em' => $emitidaData,
+                'vencimento_em' => $vencimentoData,
+                'paga_em' => $pagaData,
+                'subtotal_cents' => $subtotalCents,
+                'imposto_cents' => $impostoCents,
+                'credito_cents' => $creditoCents,
+                'total_cents' => $totalCents,
+                'saldo_cents' => $saldoCents,
+                'gateway_modulo' => $gatewayModulo !== '' ? mb_substr($gatewayModulo, 0, 80) : null,
+                'gateway_nome' => $gatewayNome !== '' ? mb_substr($gatewayNome, 0, 160) : null,
+                'gateway_tipo' => $gatewayTipo !== '' ? mb_substr($gatewayTipo, 0, 32) : null,
+                'pix_copia_cola' => trim((string) ($dados['pix_copia_cola'] ?? '')) ?: null,
+                'linha_digitavel' => mb_substr(trim((string) ($dados['linha_digitavel'] ?? '')), 0, 120) ?: null,
+                'codigo_barras' => mb_substr(trim((string) ($dados['codigo_barras'] ?? '')), 0, 120) ?: null,
+                'nosso_numero' => mb_substr(trim((string) ($dados['nosso_numero'] ?? '')), 0, 80) ?: null,
+                'checkout_url' => mb_substr(trim((string) ($dados['checkout_url'] ?? $dados['url'] ?? '')), 0, 255) ?: null,
+                'itens' => is_array($dados['itens'] ?? null) ? $dados['itens'] : null,
+                'transacoes' => is_array($dados['transacoes'] ?? null) ? $dados['transacoes'] : null,
+                'notas' => trim((string) ($dados['observacoes'] ?? $dados['notes'] ?? '')) ?: null,
+                'sincronizado_em' => now(),
+            ]
+        );
+    }
+
+    /**
+     * Sincroniza os gateways de pagamento ativos via `GetPaymentMethods` ou `goldengetinvoicepaymentdata`.
+     *
+     * @return array{ok: bool, processados: int, origem: string, mensagem: string}
+     */
+    public function sincronizarGateways(): array
+    {
+        if (! $this->configurado()) {
+            return ['ok' => false, 'processados' => 0, 'origem' => 'indisponivel', 'mensagem' => 'Credenciais do WHMCS não configuradas.'];
+        }
+
+        $sondaPadrao = $this->chamarCrua('GetPaymentMethods', []);
+        if ($sondaPadrao['estado'] === 'ok' && is_array($sondaPadrao['resposta'])) {
+            $lista = collect($this->lista($sondaPadrao['resposta']['paymentmethods']['paymentmethod'] ?? []))
+                ->filter(fn (mixed $item): bool => is_array($item) && trim((string) ($item['module'] ?? '')) !== '')
+                ->values()
+                ->map(function (array $item, int $indice): array {
+                    $modulo = trim((string) ($item['module'] ?? ''));
+                    $nome = trim((string) ($item['displayname'] ?? '')) ?: $modulo;
+
+                    return [
+                        'modulo' => $modulo,
+                        'nome' => $nome,
+                        'tipo' => $this->classificarTipoGateway($modulo, $nome),
+                        'visivel' => true,
+                        'ordem' => $indice,
+                    ];
+                })
+                ->all();
+
+            $qtd = $this->conciliarGatewaysLocais($lista);
+
+            return [
+                'ok' => true,
+                'processados' => $qtd,
+                'origem' => 'api_padrao',
+                'mensagem' => "{$qtd} gateway(s) sincronizado(s) via GetPaymentMethods.",
+            ];
+        }
+
+        $sondaPlugin = $this->chamarCrua('goldengetinvoicepaymentdata', ['sync_gateways' => 1]);
+        if ($sondaPlugin['estado'] === 'ok' && is_array($sondaPlugin['resposta'])) {
+            $brutos = $this->lista($sondaPlugin['resposta']['gateways'] ?? []);
+            $qtd = $this->conciliarGatewaysLocais($brutos);
+
+            return [
+                'ok' => true,
+                'processados' => $qtd,
+                'origem' => 'plugin',
+                'mensagem' => "{$qtd} gateway(s) sincronizado(s) via módulo Golden no WHMCS.",
+            ];
+        }
+
+        return [
+            'ok' => false,
+            'processados' => 0,
+            'origem' => 'indisponivel',
+            'mensagem' => 'Não foi possível ler os gateways do WHMCS ('.$sondaPadrao['detalhe'].').',
+        ];
+    }
+
+    /**
+     * Sincroniza os serviços contratados (`tblhosting`) do WHMCS em lote.
+     *
+     * @return array{ok: bool, total_whmcs: int, processados: int, proximo_offset: int|null, origem: string, mensagem: string}
+     */
+    public function sincronizarServicosEmLote(int $limite = 100, int $offset = 0): array
+    {
+        if (! $this->configurado()) {
+            return ['ok' => false, 'total_whmcs' => 0, 'processados' => 0, 'proximo_offset' => null, 'origem' => 'indisponivel', 'mensagem' => 'Credenciais do WHMCS não configuradas.'];
+        }
+
+        $limiteSeguro = min(200, max(1, $limite));
+        $offsetSeguro = max(0, $offset);
+        $origem = 'plugin';
+
+        $sondaPlugin = $this->chamarCrua('goldengetinvoicepaymentdata', [
+            'sync_services' => 1,
+            'limit' => $limiteSeguro,
+            'offset' => $offsetSeguro,
+        ]);
+
+        if ($sondaPlugin['estado'] === 'ok' && is_array($sondaPlugin['resposta'])) {
+            $total = (int) ($sondaPlugin['resposta']['total'] ?? 0);
+            $lista = $this->lista($sondaPlugin['resposta']['services'] ?? []);
+        } else {
+            $origem = 'api_padrao';
+            $sondaPadrao = $this->chamarCrua('GetClientsProducts', [
+                'limitstart' => $offsetSeguro,
+                'limitnum' => $limiteSeguro,
+            ]);
+
+            if ($sondaPadrao['estado'] !== 'ok' || ! is_array($sondaPadrao['resposta'])) {
+                return [
+                    'ok' => false,
+                    'total_whmcs' => 0,
+                    'processados' => 0,
+                    'proximo_offset' => null,
+                    'origem' => $origem,
+                    'mensagem' => 'Falha ao consultar serviços no WHMCS: '.($sondaPadrao['detalhe'] ?: 'sem resposta'),
+                ];
+            }
+
+            $total = (int) ($sondaPadrao['resposta']['totalresults'] ?? 0);
+            $lista = $this->lista($sondaPadrao['resposta']['products']['product'] ?? []);
+        }
+
+        $processados = 0;
+        foreach ($lista as $item) {
+            if (is_array($item) && $this->conciliarServicoLocal($item) !== null) {
+                $processados++;
+            }
+        }
+
+        $proximo = ($offsetSeguro + count($lista)) < $total ? $offsetSeguro + count($lista) : null;
+
+        return [
+            'ok' => true,
+            'total_whmcs' => $total,
+            'processados' => $processados,
+            'proximo_offset' => $proximo,
+            'origem' => $origem,
+            'mensagem' => "Lote de serviços sincronizado via {$origem}: {$processados} serviço(s) espelhado(s).",
+        ];
+    }
+
+    /**
+     * Sincroniza faturas emitidas (`tblinvoices`) do WHMCS em lote.
+     *
+     * @return array{ok: bool, total_whmcs: int, processados: int, proximo_offset: int|null, origem: string, mensagem: string}
+     */
+    public function sincronizarFaturasEmLote(int $limite = 100, int $offset = 0): array
+    {
+        if (! $this->configurado()) {
+            return ['ok' => false, 'total_whmcs' => 0, 'processados' => 0, 'proximo_offset' => null, 'origem' => 'indisponivel', 'mensagem' => 'Credenciais do WHMCS não configuradas.'];
+        }
+
+        $limiteSeguro = min(200, max(1, $limite));
+        $offsetSeguro = max(0, $offset);
+        $origem = 'plugin';
+
+        $sondaPlugin = $this->chamarCrua('goldengetinvoicepaymentdata', [
+            'sync_invoices' => 1,
+            'limit' => $limiteSeguro,
+            'offset' => $offsetSeguro,
+        ]);
+
+        if ($sondaPlugin['estado'] === 'ok' && is_array($sondaPlugin['resposta'])) {
+            $total = (int) ($sondaPlugin['resposta']['total'] ?? 0);
+            $lista = $this->lista($sondaPlugin['resposta']['invoices'] ?? []);
+        } else {
+            $origem = 'api_padrao';
+            $sondaPadrao = $this->chamarCrua('GetInvoices', [
+                'limitstart' => $offsetSeguro,
+                'limitnum' => $limiteSeguro,
+                'orderby' => 'id',
+                'order' => 'desc',
+            ]);
+
+            if ($sondaPadrao['estado'] !== 'ok' || ! is_array($sondaPadrao['resposta'])) {
+                return [
+                    'ok' => false,
+                    'total_whmcs' => 0,
+                    'processados' => 0,
+                    'proximo_offset' => null,
+                    'origem' => $origem,
+                    'mensagem' => 'Falha ao consultar faturas no WHMCS: '.($sondaPadrao['detalhe'] ?: 'sem resposta'),
+                ];
+            }
+
+            $total = (int) ($sondaPadrao['resposta']['totalresults'] ?? 0);
+            $lista = $this->lista($sondaPadrao['resposta']['invoices']['invoice'] ?? []);
+        }
+
+        $processados = 0;
+        foreach ($lista as $item) {
+            if (is_array($item) && $this->conciliarFaturaLocal($item) !== null) {
+                $processados++;
+            }
+        }
+
+        $proximo = ($offsetSeguro + count($lista)) < $total ? $offsetSeguro + count($lista) : null;
+
+        return [
+            'ok' => true,
+            'total_whmcs' => $total,
+            'processados' => $processados,
+            'proximo_offset' => $proximo,
+            'origem' => $origem,
+            'mensagem' => "Lote de faturas sincronizado via {$origem}: {$processados} fatura(s) espelhada(s).",
+        ];
+    }
+
+    /**
+     * Orquestra sincronização completa de Gateways, Clientes, Serviços e Faturas.
+     *
+     * @return array{ok: bool, gateways: int, clientes: int, servicos: int, faturas: int, mensagem: string}
+     */
+    public function sincronizarTudoEmLote(int $limitePorPagina = 100, int $maxPaginas = 20): array
+    {
+        if (! $this->configurado()) {
+            return [
+                'ok' => false,
+                'gateways' => 0,
+                'clientes' => 0,
+                'servicos' => 0,
+                'faturas' => 0,
+                'mensagem' => 'Credenciais do WHMCS não configuradas.',
+            ];
+        }
+
+        $gw = $this->sincronizarGateways();
+
+        $totalClientes = 0;
+        $offset = 0;
+        for ($p = 0; $p < $maxPaginas; $p++) {
+            $r = $this->sincronizarClientesEmLote($limitePorPagina, $offset);
+            $totalClientes += $r['processados'];
+            if (! $r['ok'] || $r['proximo_offset'] === null) {
+                break;
+            }
+            $offset = (int) $r['proximo_offset'];
+        }
+
+        $totalServicos = 0;
+        $offset = 0;
+        for ($p = 0; $p < $maxPaginas; $p++) {
+            $r = $this->sincronizarServicosEmLote($limitePorPagina, $offset);
+            $totalServicos += $r['processados'];
+            if (! $r['ok'] || $r['proximo_offset'] === null) {
+                break;
+            }
+            $offset = (int) $r['proximo_offset'];
+        }
+
+        $totalFaturas = 0;
+        $offset = 0;
+        for ($p = 0; $p < $maxPaginas; $p++) {
+            $r = $this->sincronizarFaturasEmLote($limitePorPagina, $offset);
+            $totalFaturas += $r['processados'];
+            if (! $r['ok'] || $r['proximo_offset'] === null) {
+                break;
+            }
+            $offset = (int) $r['proximo_offset'];
+        }
+
+        return [
+            'ok' => true,
+            'gateways' => $gw['processados'],
+            'clientes' => $totalClientes,
+            'servicos' => $totalServicos,
+            'faturas' => $totalFaturas,
+            'mensagem' => "Sincronização total concluída: {$gw['processados']} gateway(s), {$totalClientes} cliente(s), {$totalServicos} serviço(s) e {$totalFaturas} fatura(s).",
+        ];
+    }
+
+    /**
+     * Retorna as contagens já sincronizadas localmente no espelho WHMCS.
+     *
+     * @return array{gateways: int, clientes: int, servicos: int, faturas: int}
+     */
+    public function contagemEspelhoLocal(): array
+    {
+        return [
+            'gateways' => WhmcsGateway::count(),
+            'clientes' => Customer::whereNotNull('whmcs_id')->count(),
+            'servicos' => WhmcsServico::count(),
+            'faturas' => WhmcsFatura::count(),
+        ];
     }
 
     /**
@@ -2330,7 +2904,14 @@ class Cliente
         $pluginAtivo = $ping['estado'] === 'ok' && is_array($ping['resposta']);
 
         if ($pluginAtivo) {
+            $gatewaysLista = $this->lista($ping['resposta']['gateways_lista'] ?? []);
+            if ($gatewaysLista !== []) {
+                $this->conciliarGatewaysLocais($gatewaysLista);
+            }
             $gatewaysPlugin = $this->normalizarGatewaysPlugin($ping['resposta']['gateways'] ?? []);
+            if ($gatewaysPlugin !== []) {
+                $this->conciliarGatewaysLocais($gatewaysPlugin);
+            }
             if ($gateways === [] && $gatewaysPlugin !== []) {
                 $gateways = $gatewaysPlugin;
             }
@@ -2339,7 +2920,7 @@ class Cliente
                 : [];
             $avisoPermissao = $permGetPaymentMethods
                 ? null
-                : 'Atenção: a API Role no WHMCS ainda responde HTTP 403 para GetPaymentMethods (os gateways foram lidos pelo plugin Golden). Libere GetPaymentMethods, CreateInvoice e CreateSsoToken na API Role do WHMCS.';
+                : 'Atenção: a API Role no WHMCS ainda responde HTTP 403 para GetPaymentMethods (os gateways foram lidos pelo módulo Golden). Libere GetPaymentMethods, CreateInvoice e CreateSsoToken na API Role do WHMCS.';
 
             return [
                 'configurado' => true,
@@ -2355,7 +2936,7 @@ class Cliente
                     'goldengetinvoicepaymentdata' => true,
                 ],
                 'aviso_permissao' => $avisoPermissao,
-                'mensagem' => 'API WHMCS conectada e plugin Golden ativo no servidor financeiro.',
+                'mensagem' => 'API WHMCS conectada e módulo Golden ativo no servidor financeiro.',
             ];
         }
 
@@ -2368,7 +2949,7 @@ class Cliente
         $avisoPermissao = null;
         if ($permGetClients && ! $permGetPaymentMethods) {
             $statusHttp = $sondaGateways['status'] ?? 403;
-            $avisoPermissao = "GetClients respondeu OK, porém GetPaymentMethods e goldengetinvoicepaymentdata retornaram HTTP {$statusHttp}. Envie o ZIP v2.0.0 para o WHMCS e marque as permissões na API Role.";
+            $avisoPermissao = "GetClients respondeu OK, porém GetPaymentMethods e goldengetinvoicepaymentdata retornaram HTTP {$statusHttp}. Envie o ZIP v3.0.0 para o WHMCS e marque as permissões na API Role.";
         }
 
         return [
@@ -2386,7 +2967,7 @@ class Cliente
             ],
             'aviso_permissao' => $avisoPermissao,
             'mensagem' => $conectado
-                ? 'WHMCS conectado pela API padrão. Instale o plugin Golden v2.0.0 no WHMCS para capturar PIX Copia e Cola, linha digitável e webhooks em tempo real.'
+                ? 'WHMCS conectado pela API padrão. Instale o módulo Golden v3.0.0 no WHMCS para sincronizar clientes, dados pessoais, serviços, faturas, gateways e webhooks em tempo real.'
                 : ($sondaGateways['detalhe'] !== '' ? $sondaGateways['detalhe'] : 'Não foi possível comunicar com o WHMCS.'),
         ];
     }
@@ -2684,7 +3265,11 @@ class Cliente
         }
 
         foreach (['d/m/Y', 'd-m-Y', 'dmY', 'Y-m-d'] as $formato) {
-            $data = Carbon::createFromFormat('!'.$formato, $texto);
+            try {
+                $data = Carbon::createFromFormat('!'.$formato, $texto);
+            } catch (Throwable) {
+                continue;
+            }
 
             if ($data !== false && $data->format($formato) === $texto) {
                 return $data->year >= 1900 && ! $data->greaterThan(now()) ? $data : null;
@@ -2733,7 +3318,11 @@ class Cliente
             return null;
         }
 
-        $data = Carbon::createFromFormat('!d/m/Y H:i', $achado[1].' '.($achado[2] ?? '00:00'));
+        try {
+            $data = Carbon::createFromFormat('!d/m/Y H:i', $achado[1].' '.($achado[2] ?? '00:00'));
+        } catch (Throwable) {
+            return null;
+        }
 
         return $data !== false && ! $data->greaterThan(now()) ? $data : null;
     }

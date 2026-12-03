@@ -12,3 +12,8 @@ Schedule::command('golden:rastreamentos:atualizar')
     ->everyThirtyMinutes()
     ->withoutOverlapping()
     ->description('Atualiza o rastreamento em tempo real dos pedidos despachados e notifica o administrador.');
+
+Schedule::command('whmcs:sincronizar-tudo --paginas=5')
+    ->hourly()
+    ->withoutOverlapping()
+    ->description('Mantém clientes, serviços, faturas e gateways sincronizados com o WHMCS 8.8+.');

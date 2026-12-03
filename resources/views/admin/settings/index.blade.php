@@ -574,8 +574,17 @@
                 </div>
 
                 <div class="col-12">
-                    <x-admin.card title="Módulo Conexão Total WHMCS 8.8+ &amp; Sincronização em Lote" icon="fa-arrows-rotate"
-                        descricao="Baixe o addon instalável v2.0.0 para instalar manualmente no seu servidor WHMCS ou importe clientes do financeiro agora mesmo.">
+                    <x-admin.card title="Módulo Conexão Total WHMCS 8.8+ (v3.0.0) &amp; Sincronização Completa" icon="fa-arrows-rotate"
+                        descricao="Baixe o módulo instalável v3.0.0 para o WHMCS ou sincronize gateways, clientes, dados pessoais, serviços e faturas agora mesmo.">
+                        @php $espelhoWhmcs = $financeiro['espelho'] ?? ['gateways' => 0, 'clientes' => 0, 'servicos' => 0, 'faturas' => 0]; @endphp
+                        <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
+                            <span class="small fw-semibold text-secondary">Espelho local no painel:</span>
+                            <span class="badge-status tone-teal">{{ (int) $espelhoWhmcs['gateways'] }} gateways</span>
+                            <span class="badge-status tone-teal">{{ (int) $espelhoWhmcs['clientes'] }} clientes vinculados</span>
+                            <span class="badge-status tone-teal">{{ (int) $espelhoWhmcs['servicos'] }} serviços</span>
+                            <span class="badge-status tone-teal">{{ (int) $espelhoWhmcs['faturas'] }} faturas</span>
+                        </div>
+
                         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                             <div class="d-flex flex-wrap gap-2">
                                 <a href="{{ route('admin.faturas-modelo.whmcs-plugin') }}" class="btn btn-outline-secondary">
@@ -586,24 +595,63 @@
                                 </a>
                             </div>
 
-                            <form method="POST" action="{{ route('admin.settings.whmcs.sincronizar') }}" class="d-inline" data-atualiza=".app-content">
-                                @csrf
-                                <input type="hidden" name="offset" value="{{ is_array($syncWhmcs) && ($syncWhmcs['proximo_offset'] ?? null) !== null ? (int) $syncWhmcs['proximo_offset'] : 0 }}">
-                                <button type="submit" class="btn btn-golden" @if(!$financeiro['configurado']) disabled @endif>
-                                    <i class="fas fa-users-gear me-1"></i>
-                                    {{ is_array($syncWhmcs) && ($syncWhmcs['proximo_offset'] ?? null) !== null ? 'Sincronizar Próximo Lote (100 clientes)' : 'Sincronizar Base de Clientes WHMCS' }}
-                                </button>
-                            </form>
+                            <div class="d-flex flex-wrap gap-2">
+                                <form method="POST" action="{{ route('admin.settings.whmcs.sincronizar') }}" class="d-inline" data-atualiza=".app-content">
+                                    @csrf
+                                    <input type="hidden" name="escopo" value="tudo">
+                                    <button type="submit" class="btn btn-golden" @if(!$financeiro['configurado']) disabled @endif>
+                                        <i class="fas fa-arrows-rotate me-1"></i> Sincronizar Tudo Agora
+                                    </button>
+                                </form>
+
+                                <form method="POST" action="{{ route('admin.settings.whmcs.sincronizar') }}" class="d-inline" data-atualiza=".app-content">
+                                    @csrf
+                                    <input type="hidden" name="escopo" value="gateways">
+                                    <button type="submit" class="btn btn-outline-secondary" @if(!$financeiro['configurado']) disabled @endif>
+                                        <i class="fas fa-credit-card me-1"></i> Gateways
+                                    </button>
+                                </form>
+
+                                <form method="POST" action="{{ route('admin.settings.whmcs.sincronizar') }}" class="d-inline" data-atualiza=".app-content">
+                                    @csrf
+                                    <input type="hidden" name="escopo" value="clientes">
+                                    <input type="hidden" name="offset" value="{{ is_array($syncWhmcs) && ($syncWhmcs['escopo'] ?? '') === 'clientes' && ($syncWhmcs['proximo_offset'] ?? null) !== null ? (int) $syncWhmcs['proximo_offset'] : 0 }}">
+                                    <button type="submit" class="btn btn-outline-secondary" @if(!$financeiro['configurado']) disabled @endif>
+                                        <i class="fas fa-users-gear me-1"></i>
+                                        {{ is_array($syncWhmcs) && ($syncWhmcs['escopo'] ?? '') === 'clientes' && ($syncWhmcs['proximo_offset'] ?? null) !== null ? 'Próximo Lote Clientes' : 'Clientes' }}
+                                    </button>
+                                </form>
+
+                                <form method="POST" action="{{ route('admin.settings.whmcs.sincronizar') }}" class="d-inline" data-atualiza=".app-content">
+                                    @csrf
+                                    <input type="hidden" name="escopo" value="servicos">
+                                    <input type="hidden" name="offset" value="{{ is_array($syncWhmcs) && ($syncWhmcs['escopo'] ?? '') === 'servicos' && ($syncWhmcs['proximo_offset'] ?? null) !== null ? (int) $syncWhmcs['proximo_offset'] : 0 }}">
+                                    <button type="submit" class="btn btn-outline-secondary" @if(!$financeiro['configurado']) disabled @endif>
+                                        <i class="fas fa-satellite-dish me-1"></i>
+                                        {{ is_array($syncWhmcs) && ($syncWhmcs['escopo'] ?? '') === 'servicos' && ($syncWhmcs['proximo_offset'] ?? null) !== null ? 'Próximo Lote Serviços' : 'Serviços' }}
+                                    </button>
+                                </form>
+
+                                <form method="POST" action="{{ route('admin.settings.whmcs.sincronizar') }}" class="d-inline" data-atualiza=".app-content">
+                                    @csrf
+                                    <input type="hidden" name="escopo" value="faturas">
+                                    <input type="hidden" name="offset" value="{{ is_array($syncWhmcs) && ($syncWhmcs['escopo'] ?? '') === 'faturas' && ($syncWhmcs['proximo_offset'] ?? null) !== null ? (int) $syncWhmcs['proximo_offset'] : 0 }}">
+                                    <button type="submit" class="btn btn-outline-secondary" @if(!$financeiro['configurado']) disabled @endif>
+                                        <i class="fas fa-file-invoice-dollar me-1"></i>
+                                        {{ is_array($syncWhmcs) && ($syncWhmcs['escopo'] ?? '') === 'faturas' && ($syncWhmcs['proximo_offset'] ?? null) !== null ? 'Próximo Lote Faturas' : 'Faturas' }}
+                                    </button>
+                                </form>
+                            </div>
                         </div>
 
                         @if(is_array($syncWhmcs))
                             <div class="d-flex align-items-center gap-2 flex-wrap">
-                                <x-admin.status :rotulo="$syncWhmcs['ok'] ? 'Lote concluído' : 'Falha na sincronização'" :tom="$syncWhmcs['ok'] ? 'green' : 'red'" />
+                                <x-admin.status :rotulo="$syncWhmcs['ok'] ? 'Sincronização concluída' : 'Falha na sincronização'" :tom="$syncWhmcs['ok'] ? 'green' : 'red'" />
                                 <span class="small text-secondary">{{ $syncWhmcs['mensagem'] }}</span>
                             </div>
                         @else
                             <p class="small text-secondary mb-0">
-                                Traz clientes e campos personalizados (CPF/CNPJ, nascimento, plataforma e usuário) em lotes de 100 por clique, sem sobrescrever edições manuais do CRM.
+                                Mantém clientes, dados pessoais, contatos, veículos/serviços, faturas e gateways alinhados automaticamente em tempo real via webhooks e também por lotes/agendamento horário.
                             </p>
                         @endif
                     </x-admin.card>

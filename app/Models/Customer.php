@@ -25,7 +25,7 @@ class Customer extends Model implements AuthenticatableContract
         'nome', 'documento', 'nascimento', 'placas', 'tipo', 'telefone', 'email', 'email_portal', 'password',
         'telegram_chat_id', 'telegram_username', 'telegram_vinculado_em',
         'endereco', 'cidade', 'uf', 'cep',
-        'segmento', 'frota_tamanho', 'plataforma', 'usuario_plataforma', 'status', 'owner_id', 'lead_id', 'valor_anual_cents', 'observacoes',
+        'segmento', 'frota_tamanho', 'plataforma', 'usuario_plataforma', 'contatos_json', 'ultima_sincronizacao_whmcs_em', 'status', 'owner_id', 'lead_id', 'valor_anual_cents', 'observacoes',
     ];
 
     /** A senha nunca sai do banco para uma view, um export ou um dump de depuração. */
@@ -39,6 +39,8 @@ class Customer extends Model implements AuthenticatableContract
         'password' => 'hashed',
         'ultimo_acesso_em' => 'datetime',
         'telegram_vinculado_em' => 'datetime',
+        'contatos_json' => 'array',
+        'ultima_sincronizacao_whmcs_em' => 'datetime',
     ];
 
     /** Rótulo de um status, com o próprio valor por baixo quando o status não é conhecido. */
@@ -75,6 +77,16 @@ class Customer extends Model implements AuthenticatableContract
     public function contracts(): HasMany
     {
         return $this->hasMany(Contract::class)->latest('celebrado_em');
+    }
+
+    public function whmcsServicos(): HasMany
+    {
+        return $this->hasMany(WhmcsServico::class)->orderByDesc('whmcs_service_id');
+    }
+
+    public function whmcsFaturas(): HasMany
+    {
+        return $this->hasMany(WhmcsFatura::class)->orderByDesc('whmcs_invoice_id');
     }
 
     /** Esta ficha já tem conta no portal? É o que a tela de clientes mostra como selo. */

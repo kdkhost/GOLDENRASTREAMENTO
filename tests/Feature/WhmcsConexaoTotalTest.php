@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Mail\FaturaTemplateMail;
 use App\Models\Customer;
 use App\Models\EmailFila;
 use App\Models\Order;
@@ -10,6 +9,9 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Models\User;
+use App\Models\WhmcsFatura;
+use App\Models\WhmcsGateway;
+use App\Models\WhmcsServico;
 use App\Services\Whmcs\Cliente as WhmcsCliente;
 use App\Services\Whmcs\WhmcsPluginService;
 use App\Support\ChavesDeIntegracao;
@@ -94,14 +96,31 @@ class WhmcsConexaoTotalTest extends TestCase
         $zip->close();
         @unlink($tmpZip);
 
-        $this->assertStringContainsString("'version' => '2.0.0'", $addon);
+        $this->assertStringContainsString("'version' => '3.0.0'", $addon);
         $this->assertStringContainsString('golden_montar_payload_cliente', $addon);
+        $this->assertStringContainsString('golden_montar_payload_servico', $addon);
+        $this->assertStringContainsString('golden_extrair_gateways_ativos', $addon);
         $this->assertStringContainsString('CustomerBulkSync', $addon);
+        $this->assertStringContainsString('ServiceBulkSync', $addon);
+        $this->assertStringContainsString('InvoiceBulkSync', $addon);
+        $this->assertStringContainsString('GatewaySync', $addon);
         $this->assertStringContainsString('WHMCS 8.8', $leiame);
         $this->assertStringContainsString('CreateSsoToken', $leiame);
         $this->assertStringContainsString('sync_clients', $api);
+        $this->assertStringContainsString('sync_services', $api);
+        $this->assertStringContainsString('sync_invoices', $api);
+        $this->assertStringContainsString('sync_gateways', $api);
 
-        foreach (['ClientAdd', 'ClientEdit', 'ClientDelete', 'AcceptOrder', 'ServiceEdit', 'AfterModuleCreate', 'InvoiceCreation', 'InvoiceCreated', 'InvoicePaid', 'InvoiceCancelled', 'InvoiceRefunded'] as $hookEsperado) {
+        foreach ([
+            'ClientAdd', 'ClientEdit', 'ClientDelete',
+            'ContactAdd', 'ContactEdit', 'ContactDelete',
+            'AcceptOrder', 'ServiceEdit', 'ServiceDelete',
+            'AfterModuleCreate', 'AfterModuleSuspend', 'AfterModuleUnsuspend',
+            'AfterModuleTerminate', 'AfterModuleChangePackage', 'CancellationRequest',
+            'InvoiceCreation', 'InvoiceCreated', 'InvoiceModified', 'UpdateInvoiceTotal',
+            'AddInvoicePayment', 'InvoicePaid', 'InvoiceUnpaid', 'InvoiceCancelled', 'InvoiceRefunded',
+            'DailyCronJob',
+        ] as $hookEsperado) {
             $this->assertStringContainsString($hookEsperado, $hooks, "Hook {$hookEsperado} ausente no hooks.php.");
         }
 
@@ -137,7 +156,7 @@ class WhmcsConexaoTotalTest extends TestCase
         $enviarAssinado(['evento' => 'WebhookPing'])
             ->assertOk()
             ->assertJsonPath('pong', true)
-            ->assertJsonPath('painel_versao', '2.74.0');
+            ->assertJsonPath('painel_versao', '2.75.0');
 
         // 2. ClientAdd cria ficha completa localmente
         $enviarAssinado([
@@ -457,5 +476,218 @@ class WhmcsConexaoTotalTest extends TestCase
             ->assertSee('autocomplete="new-password"', false)
             ->assertSee('autocomplete="one-time-code"', false)
             ->assertSee('data-lpignore="true"', false);
+    }
+
+    public function test_sincronizacao_total_espelha_gateways_clientes_dados_pessoais_servicos_faturas_e_exibe_na_ficha(): void
+    {
+        $segredo = app(WhmcsPluginService::class)->obterOuGerarSegredo();
+
+        $postar = function (array $payload) use ($segredo) {
+            $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            $sig = 'sha256='.hash_hmac('sha256', (string) $json, $segredo);
+
+            return $this->call('POST', '/api/webhooks/whmcs', [], [], [], [
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_X_GOLDEN_SIGNATURE' => $sig,
+            ], (string) $json);
+        };
+
+        // 1. Gateways de Pagamento (inclui fallback mesmo quando GetPaymentMethods der 403)
+        $postar([
+            'evento' => 'GatewaySync',
+            'gateways' => [
+                ['modulo' => 'efipix', 'nome' => 'PIX Efí Oficial', 'visivel' => true, 'ordem' => 1],
+                ['modulo' => 'asaasboleto', 'nome' => 'Boleto Asaas', 'visivel' => true, 'ordem' => 2],
+            ],
+        ])->assertOk()->assertJsonPath('processados', 2);
+
+        $this->assertDatabaseHas('whmcs_gateways', ['modulo' => 'efipix', 'tipo' => 'pix']);
+        $this->assertDatabaseHas('whmcs_gateways', ['modulo' => 'asaasboleto', 'tipo' => 'boleto_pix']);
+
+        // 2. Dados Pessoais Completos + Contatos Secundários
+        $postar([
+            'evento' => 'ContactAdd',
+            'whmcs_id' => 880,
+            'cliente' => [
+                'whmcs_id' => 880,
+                'nome' => 'Roberto Frota Total',
+                'email' => 'roberto.frota@exemplo.com.br',
+                'telefone' => '35998881122',
+                'documento' => '99887766554',
+                'nascimento' => '15/05/1982',
+                'observacoes' => 'Cliente VIP com 3 caminhões.',
+                'plataforma' => 'Servidor Pro',
+                'usuario_plataforma' => 'roberto.vip',
+                'contatos' => [
+                    ['id' => 11, 'nome' => 'Fernanda Financeiro', 'email' => 'fin@exemplo.com.br', 'telefone' => '35999110022'],
+                ],
+            ],
+        ])->assertOk();
+
+        $cliente = Customer::where('whmcs_id', 880)->firstOrFail();
+        $this->assertSame('1982-05-15', $cliente->nascimento?->format('Y-m-d'));
+        $this->assertSame('Cliente VIP com 3 caminhões.', $cliente->observacoes);
+        $this->assertCount(1, $cliente->contatos_json);
+
+        // 3. Serviço + Placa + Campos Personalizados (AfterModuleCreate + ServiceBulkSync)
+        $postar([
+            'evento' => 'AfterModuleCreate',
+            'serviceid' => 9101,
+            'whmcs_id' => 880,
+            'servico' => [
+                'whmcs_service_id' => 9101,
+                'whmcs_client_id' => 880,
+                'produto_nome' => 'Rastreamento Frota 4G',
+                'grupo_nome' => 'Rastreamento Veicular',
+                'dominio_placa' => 'ABC1D23',
+                'valor_recorrente' => '69.90',
+                'ciclo' => 'Monthly',
+                'status' => 'Active',
+                'proximo_vencimento_em' => '2026-12-20',
+                'campos_personalizados' => ['IMEI' => '867530900011223', 'Chip' => 'Vivo M2M'],
+            ],
+        ])->assertOk();
+
+        $this->assertDatabaseHas('whmcs_servicos', [
+            'whmcs_service_id' => 9101,
+            'customer_id' => $cliente->id,
+            'produto_nome' => 'Rastreamento Frota 4G',
+            'dominio_placa' => 'ABC1D23',
+            'valor_recorrente_cents' => 6990,
+        ]);
+        $this->assertStringContainsString('ABC1D23', (string) $cliente->fresh()->placas);
+
+        // 4. Fatura espelhada silenciosamente por InvoiceModified / InvoiceBulkSync (sem disparar spam de e-mail)
+        $postar([
+            'evento' => 'InvoiceBulkSync',
+            'faturas' => [[
+                'whmcs_invoice_id' => 9201,
+                'whmcs_client_id' => 880,
+                'invoicenum' => 'FAT-9201',
+                'status' => 'Unpaid',
+                'total' => '69.90',
+                'duedate' => '2026-12-20',
+                'gateway_module' => 'efipix',
+                'gateway_display_name' => 'PIX Efí Oficial',
+                'pix_copia_cola' => '000201010212...',
+            ]],
+        ])->assertOk()->assertJsonPath('processados', 1);
+
+        $this->assertDatabaseHas('whmcs_faturas', [
+            'whmcs_invoice_id' => 9201,
+            'customer_id' => $cliente->id,
+            'numero' => 'FAT-9201',
+            'total_cents' => 6990,
+        ]);
+
+        // 5. Ficha do cliente exibe espelho local completo
+        $this->actingAs($this->admin)
+            ->get(route('admin.clientes.show', $cliente))
+            ->assertOk()
+            ->assertSee('Espelho Sincronizado do WHMCS (Base Local)')
+            ->assertSee('Fernanda Financeiro')
+            ->assertSee('Rastreamento Frota 4G')
+            ->assertSee('ABC1D23')
+            ->assertSee('#FAT-9201');
+    }
+
+    public function test_painel_e_artisan_sincronizam_tudo_e_espelhar_cliente_envia_campos_pessoais_completos(): void
+    {
+        $this->ligarCredenciaisWhmcs();
+
+        $this->fingirWhmcs([
+            'GetPaymentMethods' => Http::response(['result' => 'error', 'message' => 'Missing permission'], 403),
+            'goldengetinvoicepaymentdata' => function (RequisicaoHttp $req) {
+                if (! empty($req['sync_gateways'])) {
+                    return Http::response([
+                        'result' => 'success',
+                        'gateways' => [
+                            ['modulo' => 'asaas', 'nome' => 'Asaas PIX/Boleto', 'visivel' => true, 'ordem' => 0],
+                        ],
+                    ]);
+                }
+                if (! empty($req['sync_clients'])) {
+                    return Http::response([
+                        'result' => 'success',
+                        'total' => 1,
+                        'clients' => [[
+                            'whmcs_id' => 550,
+                            'nome' => 'Marcos Sync Total',
+                            'email' => 'marcos.total@exemplo.com.br',
+                            'nascimento' => '1990-02-10',
+                            'observacoes' => 'Sincronia completa ativa.',
+                        ]],
+                    ]);
+                }
+                if (! empty($req['sync_services'])) {
+                    return Http::response([
+                        'result' => 'success',
+                        'total' => 1,
+                        'services' => [[
+                            'whmcs_service_id' => 5501,
+                            'whmcs_client_id' => 550,
+                            'produto_nome' => 'Moto Rastreador',
+                            'dominio_placa' => 'XYZ9K88',
+                            'valor_recorrente' => '49.90',
+                            'status' => 'Active',
+                        ]],
+                    ]);
+                }
+                if (! empty($req['sync_invoices'])) {
+                    return Http::response([
+                        'result' => 'success',
+                        'total' => 1,
+                        'invoices' => [[
+                            'whmcs_invoice_id' => 5502,
+                            'whmcs_client_id' => 550,
+                            'invoicenum' => 'FAT-5502',
+                            'status' => 'Paid',
+                            'total' => '49.90',
+                        ]],
+                    ]);
+                }
+
+                return Http::response(['result' => 'success']);
+            },
+            'UpdateClient' => Http::response(['result' => 'success']),
+        ]);
+
+        // Sincronizar Tudo pelo painel + fallback de gateways sem 403
+        $this->actingAs($this->admin)
+            ->post(route('admin.settings.whmcs.sincronizar'), ['escopo' => 'tudo'])
+            ->assertRedirect()
+            ->assertSessionHas('sync_whmcs.ok', true);
+
+        $this->assertSame(1, WhmcsGateway::count());
+        $this->assertSame(1, WhmcsServico::where('whmcs_service_id', 5501)->count());
+        $this->assertSame(1, WhmcsFatura::where('whmcs_invoice_id', 5502)->count());
+        $this->assertSame('Asaas PIX/Boleto', app(WhmcsCliente::class)->metodosDePagamento()[0]['nome']);
+
+        // Comando Artisan completo funciona com exit code 0
+        $this->artisan('whmcs:sincronizar-tudo')->assertExitCode(0);
+
+        // Espelhar cliente existente envia customfields (documento, nascimento, plataforma, usuario) + notes
+        $cliente = Customer::where('whmcs_id', 550)->firstOrFail();
+        $cliente->forceFill([
+            'documento' => '12345678901',
+            'plataforma' => 'Traccar Cloud',
+            'usuario_plataforma' => 'marcos.cloud',
+        ])->save();
+
+        app(WhmcsCliente::class)->espelharCliente($cliente);
+
+        Http::assertSent(function (RequisicaoHttp $req): bool {
+            if (($req['action'] ?? '') !== 'UpdateClient' || empty($req['customfields'])) {
+                return false;
+            }
+            $campos = @unserialize(base64_decode((string) $req['customfields']));
+
+            return is_array($campos)
+                && ($req['notes'] ?? '') === 'Sincronia completa ativa.'
+                && ($campos[2] ?? '') === '12345678901'
+                && ($campos[10] ?? '') === '10/02/1990'
+                && ($campos[17] ?? '') === 'Traccar Cloud'
+                && ($campos[18] ?? '') === 'marcos.cloud';
+        });
     }
 }

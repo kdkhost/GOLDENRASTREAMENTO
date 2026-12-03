@@ -3,6 +3,23 @@
 Todo o registro de mudanças notáveis deste projeto. O formato segue
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/) e o projeto usa Versionamento Semântico.
 
+## [2.75.0] - 2026-12-03
+
+### Adicionado
+- **Módulo Conexão Total WHMCS 8.8+ `v3.0.0` (Sincronização Integral: Clientes, Dados Pessoais, Contatos, Serviços, Faturas e Gateways)**:
+  - Novas tabelas e modelos de espelho local (`whmcs_gateways` / `WhmcsGateway`, `whmcs_servicos` / `WhmcsServico`, `whmcs_faturas` / `WhmcsFatura`) além de `contatos_json` e `ultima_sincronizacao_whmcs_em` em `customers`.
+  - Pacote `.zip` atualizado para **`v3.0.0`**: captura automática de gateways (`tblpaymentgateways`), clientes + campos personalizados + contatos secundários (`tblcontacts`), serviços/veículos/placas/chips/IMEIs (`tblhosting` + `tblcustomfieldsvalues`), faturas com itens, transações, PIX Copia e Cola e linha digitável, além de painel no admin do WHMCS com botão **Sincronizar Tudo Agora** e lotes paginados para cada entidade.
+  - Hooks WHMCS expandidos em `hooks.php`: `ContactAdd`, `ContactEdit`, `ContactDelete`, `AfterModuleSuspend`, `AfterModuleUnsuspend`, `AfterModuleTerminate`, `AfterModuleChangePackage`, `ServiceDelete`, `CancellationRequest`, `InvoiceModified`, `UpdateInvoiceTotal`, `AddInvoicePayment`, `InvoiceUnpaid` e `DailyCronJob`.
+  - Endpoint `goldengetinvoicepaymentdata.php` `v3.0.0` suportando `sync_gateways=1`, `sync_clients=1`, `sync_services=1`, `sync_invoices=1` e `ping=1` com totais completos.
+  - Novo comando Artisan `whmcs:sincronizar-tudo` agendado de hora em hora em `routes/console.php` e botões individuais/totais na aba `Financeiro` (`/admin/configuracoes`), além de fallback automático de `WhmcsGateway` quando `GetPaymentMethods` retornar HTTP `403`.
+  - Exibição dos contatos secundários, serviços/veículos e faturas sincronizadas diretamente na ficha do cliente (`/admin/clientes/{id}`).
+- **Espelhamento Bidirecional Completo de Dados Pessoais (`App\Services\Whmcs\Cliente`)**:
+  - `espelharCliente()` e `atualizarDados()` agora serializam e enviam todos os campos personalizados mapeados (`documento`, `nascimento`, `plataforma`, `usuario`), observações (`notes`) e status ao WHMCS.
+  - `conciliarServicoLocal()` também vincula placas detectadas ao campo `placas` da ficha do cliente automaticamente.
+
+### Testes
+- Expandida a suíte `tests/Feature/WhmcsConexaoTotalTest.php` cobrindo validação sintática PHP (`php -l`) da versão `v3.0.0`, webhooks de `GatewaySync`, `ContactAdd`, `AfterModuleCreate`, `InvoiceBulkSync`, renderização do espelho na ficha do cliente, fallback local sem `GetPaymentMethods`, comando `whmcs:sincronizar-tudo` e serialização de campos pessoais em `espelharCliente()`.
+
 ## [2.74.0] - 2026-12-03
 
 ### Adicionado

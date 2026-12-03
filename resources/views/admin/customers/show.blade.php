@@ -246,4 +246,57 @@
 </div>
 
 @include('admin.customers.partials.financeiro')
+
+@if($whmcsServicos->isNotEmpty() || $whmcsFaturas->isNotEmpty() || !empty($cliente->contatos_json))
+    <x-admin.card class="mt-3" title="Espelho Sincronizado do WHMCS (Base Local)" icon="fa-arrows-rotate"
+        :descricao="'Sincronizado em '.($cliente->ultima_sincronizacao_whmcs_em?->format('d/m/Y H:i') ?? 'atualização contínua').' — permanece acessível mesmo se a API externa oscilar.'">
+        @if(!empty($cliente->contatos_json))
+            <div class="mb-3">
+                <h6 class="small fw-bold text-uppercase text-secondary mb-2">Contatos secundários no WHMCS ({{ count($cliente->contatos_json) }})</h6>
+                <div class="d-flex flex-wrap gap-2">
+                    @foreach($cliente->contatos_json as $contatoSec)
+                        <span class="badge-status tone-teal">
+                            {{ $contatoSec['nome'] ?? 'Contato' }}
+                            @if(!empty($contatoSec['email'])) · {{ $contatoSec['email'] }} @endif
+                            @if(!empty($contatoSec['telefone'])) · {{ $contatoSec['telefone'] }} @endif
+                        </span>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
+        @if($whmcsServicos->isNotEmpty())
+            <h6 class="small fw-bold text-uppercase text-secondary mb-2">Serviços &amp; Veículos Sincronizados ({{ $whmcsServicos->count() }})</h6>
+            <x-admin.table class="mb-3" :headers="['Serviço / Plano', 'Placa / Domínio', 'center:Situação', 'end:Valor', 'center:Próx. Vencimento']">
+                @foreach($whmcsServicos as $srv)
+                    <tr>
+                        <td class="small fw-semibold">
+                            {{ $srv->produto_nome }}
+                            @if($srv->grupo_nome)<div class="form-hint">{{ $srv->grupo_nome }}</div>@endif
+                        </td>
+                        <td class="small"><code>{{ $srv->dominio_placa ?: '—' }}</code></td>
+                        <td class="text-center"><x-admin.status :rotulo="\App\Services\Whmcs\Cliente::rotuloDoServico($srv->status)" :tom="\App\Services\Whmcs\Cliente::tomDoServico($srv->status)" /></td>
+                        <td class="text-end small">{{ brl($srv->valor_recorrente_cents) }}</td>
+                        <td class="text-center small">{{ $srv->proximo_vencimento_em?->format('d/m/Y') ?: '—' }}</td>
+                    </tr>
+                @endforeach
+            </x-admin.table>
+        @endif
+
+        @if($whmcsFaturas->isNotEmpty())
+            <h6 class="small fw-bold text-uppercase text-secondary mb-2">Faturas Sincronizadas ({{ $whmcsFaturas->count() }})</h6>
+            <x-admin.table :headers="['Fatura', 'Gateway', 'center:Situação', 'end:Total', 'center:Vencimento']">
+                @foreach($whmcsFaturas as $fat)
+                    <tr>
+                        <td class="small fw-semibold">#{{ $fat->numero ?: $fat->whmcs_invoice_id }}</td>
+                        <td class="small">{{ $fat->gateway_nome ?: ($fat->gateway_modulo ?: '—') }}</td>
+                        <td class="text-center"><x-admin.status :rotulo="\App\Services\Whmcs\Cliente::rotuloDaFatura($fat->status)" :tom="\App\Services\Whmcs\Cliente::tomDaFatura($fat->status)" /></td>
+                        <td class="text-end small">{{ brl($fat->total_cents) }}</td>
+                        <td class="text-center small">{{ $fat->vencimento_em?->format('d/m/Y') ?: '—' }}</td>
+                    </tr>
+                @endforeach
+            </x-admin.table>
+        @endif
+    </x-admin.card>
+@endif
 @endsection

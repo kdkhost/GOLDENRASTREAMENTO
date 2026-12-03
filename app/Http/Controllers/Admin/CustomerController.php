@@ -85,6 +85,8 @@ class CustomerController extends Controller
         return view('admin.customers.show', [
             'cliente' => $cliente,
             'financeiro' => $this->financeiroDoCliente($cliente),
+            'whmcsServicos' => $cliente->whmcsServicos()->limit(30)->get(),
+            'whmcsFaturas' => $cliente->whmcsFaturas()->limit(30)->get(),
             // As listas da ficha paginam por nomes próprios: um link não mexe na outra.
             'interacoes' => $cliente->interactions()->with('user')->paginate(itens_por_pagina(), ['*'], 'historico')->withQueryString(),
             'pedidos' => $cliente->orders()->paginate(itens_por_pagina(), ['*'], 'pedidos')->withQueryString(),
