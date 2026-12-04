@@ -3,6 +3,14 @@
 Todo o registro de mudanças notáveis deste projeto. O formato segue
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/) e o projeto usa Versionamento Semântico.
 
+## [2.77.0] - 2026-12-04
+
+### Alterado
+- **UX, Paginação, Toastr & SweetAlert2 no Módulo `CONEXAO TOTAL` (`App\Services\Whmcs\WhmcsPluginService`)**:
+  - Campos personalizados (`tblcustomfields`) agora possuem busca instantânea, filtro por escopo (`client`/`product`) e paginação de 10 itens por página, ocupando 100% da área disponível no WHMCS sem esticar a página.
+  - Removidas caixas duplicadas de alerta nativas: todas as notificações ao salvar/sincronizar passam a usar **Toastr** e todas as confirmações de ações em lote usam **SweetAlert2** (zero `alert()`/`confirm()`).
+  - Esclarecido no módulo que `goldengetinvoicepaymentdata` é uma ação de API customizada em `/includes/api/goldengetinvoicepaymentdata.php` e por isso não aparece como checkbox nas API Roles do WHMCS 8.8+.
+
 ## [2.76.0] - 2026-12-04
 
 ### Alterado

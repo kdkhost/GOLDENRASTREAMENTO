@@ -160,7 +160,7 @@ class WhmcsConexaoTotalTest extends TestCase
         $enviarAssinado(['evento' => 'WebhookPing'])
             ->assertOk()
             ->assertJsonPath('pong', true)
-            ->assertJsonPath('painel_versao', '2.76.0');
+            ->assertJsonPath('painel_versao', '2.77.0');
 
         // 2. ClientAdd cria ficha completa localmente
         $enviarAssinado([

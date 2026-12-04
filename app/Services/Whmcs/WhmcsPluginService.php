@@ -738,7 +738,9 @@ if (! function_exists('golden_rastreamento_output')) {
         $acao = (string) ($_POST['golden_acao'] ?? '');
         $offset = max(0, (int) ($_POST['offset'] ?? 0));
         $limit = 100;
-        $feedback = '';
+        $toastTipo = '';
+        $toastMensagem = '';
+        $proximoFormHtml = '';
 
         $gatewaysLista = golden_extrair_gateways_ativos();
         $totalClientes = (int) Capsule::table('tblclients')->count();
@@ -773,15 +775,18 @@ if (! function_exists('golden_rastreamento_output')) {
                 ],
             ]);
             if ($res['ok']) {
-                $feedback = '<div class="successbox"><strong>Webhook &amp; Gateways sincronizados!</strong> Painel respondeu HTTP ' . (int) $res['http_code'] . ': <code>' . htmlspecialchars($res['resposta'], ENT_QUOTES, 'UTF-8') . '</code></div>';
+                $toastTipo = 'success';
+                $toastMensagem = 'Webhook & Gateways sincronizados! Painel respondeu HTTP ' . (int) $res['http_code'] . '.';
             } else {
-                $feedback = '<div class="errorbox"><strong>Falha ao pingar painel Golden (HTTP ' . (int) $res['http_code'] . '):</strong> ' . htmlspecialchars($res['resposta'], ENT_QUOTES, 'UTF-8') . '</div>';
+                $toastTipo = 'error';
+                $toastMensagem = 'Falha ao pingar painel Golden (HTTP ' . (int) $res['http_code'] . '): ' . $res['resposta'];
             }
         } elseif ($acao === 'sync_gateways') {
             $res = golden_enviar_webhook_assinado('GatewaySync', ['gateways' => $gatewaysLista]);
-            $feedback = $res['ok']
-                ? '<div class="successbox"><strong>Gateways sincronizados:</strong> ' . count($gatewaysLista) . ' gateway(s) enviado(s) ao painel Golden.</div>'
-                : '<div class="errorbox"><strong>Erro ao sincronizar gateways:</strong> ' . htmlspecialchars($res['resposta'], ENT_QUOTES, 'UTF-8') . '</div>';
+            $toastTipo = $res['ok'] ? 'success' : 'error';
+            $toastMensagem = $res['ok']
+                ? count($gatewaysLista) . ' gateway(s) sincronizado(s) com o painel Golden.'
+                : 'Erro ao sincronizar gateways: ' . $res['resposta'];
         } elseif ($acao === 'sync_lote' || $acao === 'sync_clientes') {
             $ids = Capsule::table('tblclients')->orderBy('id')->offset($offset)->limit($limit)->pluck('id');
             $lote = [];
@@ -797,12 +802,13 @@ if (! function_exists('golden_rastreamento_output')) {
                 'clientes' => $lote,
             ]);
             $prox = $offset + count($lote);
-            $btnProx = $prox < $totalClientes
-                ? ' <form method="post" action="' . $moduleLink . '" style="display:inline;margin-left:10px;"><input type="hidden" name="golden_acao" value="sync_clientes"><input type="hidden" name="offset" value="' . $prox . '"><button type="submit" class="btn btn-primary btn-xs">Próximo Lote Clientes (' . $prox . '/' . $totalClientes . ')</button></form>'
-                : ' <strong>Todos os clientes sincronizados!</strong>';
-            $feedback = $res['ok']
-                ? '<div class="successbox"><strong>Clientes sincronizados:</strong> ' . count($lote) . ' ficha(s).' . $btnProx . '</div>'
-                : '<div class="errorbox"><strong>Erro no lote de clientes:</strong> ' . htmlspecialchars($res['resposta'], ENT_QUOTES, 'UTF-8') . '</div>';
+            $proximoFormHtml = $prox < $totalClientes
+                ? '<form method="post" action="' . $moduleLink . '" style="display:inline;"><input type="hidden" name="golden_acao" value="sync_clientes"><input type="hidden" name="offset" value="' . $prox . '"><button type="submit" class="ct-btn ct-btn-gold">Continuar Lote Clientes (' . $prox . '/' . $totalClientes . ')</button></form>'
+                : '';
+            $toastTipo = $res['ok'] ? 'success' : 'error';
+            $toastMensagem = $res['ok']
+                ? 'Clientes sincronizados: ' . count($lote) . ' ficha(s).' . ($prox >= $totalClientes ? ' Base completa!' : '')
+                : 'Erro no lote de clientes: ' . $res['resposta'];
         } elseif ($acao === 'sync_servicos') {
             $ids = Capsule::table('tblhosting')->orderBy('id')->offset($offset)->limit($limit)->pluck('id');
             $lote = [];
@@ -818,12 +824,13 @@ if (! function_exists('golden_rastreamento_output')) {
                 'servicos' => $lote,
             ]);
             $prox = $offset + count($lote);
-            $btnProx = $prox < $totalServicos
-                ? ' <form method="post" action="' . $moduleLink . '" style="display:inline;margin-left:10px;"><input type="hidden" name="golden_acao" value="sync_servicos"><input type="hidden" name="offset" value="' . $prox . '"><button type="submit" class="btn btn-primary btn-xs">Próximo Lote Serviços (' . $prox . '/' . $totalServicos . ')</button></form>'
-                : ' <strong>Todos os serviços sincronizados!</strong>';
-            $feedback = $res['ok']
-                ? '<div class="successbox"><strong>Serviços sincronizados:</strong> ' . count($lote) . ' serviço(s).' . $btnProx . '</div>'
-                : '<div class="errorbox"><strong>Erro no lote de serviços:</strong> ' . htmlspecialchars($res['resposta'], ENT_QUOTES, 'UTF-8') . '</div>';
+            $proximoFormHtml = $prox < $totalServicos
+                ? '<form method="post" action="' . $moduleLink . '" style="display:inline;"><input type="hidden" name="golden_acao" value="sync_servicos"><input type="hidden" name="offset" value="' . $prox . '"><button type="submit" class="ct-btn ct-btn-gold">Continuar Lote Serviços (' . $prox . '/' . $totalServicos . ')</button></form>'
+                : '';
+            $toastTipo = $res['ok'] ? 'success' : 'error';
+            $toastMensagem = $res['ok']
+                ? 'Serviços sincronizados: ' . count($lote) . ' serviço(s).' . ($prox >= $totalServicos ? ' Base completa!' : '')
+                : 'Erro no lote de serviços: ' . $res['resposta'];
         } elseif ($acao === 'sync_faturas') {
             $ids = Capsule::table('tblinvoices')->orderByDesc('id')->offset($offset)->limit($limit)->pluck('id');
             $lote = [];
@@ -839,12 +846,13 @@ if (! function_exists('golden_rastreamento_output')) {
                 'faturas' => $lote,
             ]);
             $prox = $offset + count($lote);
-            $btnProx = $prox < $totalFaturas
-                ? ' <form method="post" action="' . $moduleLink . '" style="display:inline;margin-left:10px;"><input type="hidden" name="golden_acao" value="sync_faturas"><input type="hidden" name="offset" value="' . $prox . '"><button type="submit" class="btn btn-primary btn-xs">Próximo Lote Faturas (' . $prox . '/' . $totalFaturas . ')</button></form>'
-                : ' <strong>Todas as faturas sincronizadas!</strong>';
-            $feedback = $res['ok']
-                ? '<div class="successbox"><strong>Faturas sincronizadas:</strong> ' . count($lote) . ' fatura(s).' . $btnProx . '</div>'
-                : '<div class="errorbox"><strong>Erro no lote de faturas:</strong> ' . htmlspecialchars($res['resposta'], ENT_QUOTES, 'UTF-8') . '</div>';
+            $proximoFormHtml = $prox < $totalFaturas
+                ? '<form method="post" action="' . $moduleLink . '" style="display:inline;"><input type="hidden" name="golden_acao" value="sync_faturas"><input type="hidden" name="offset" value="' . $prox . '"><button type="submit" class="ct-btn ct-btn-gold">Continuar Lote Faturas (' . $prox . '/' . $totalFaturas . ')</button></form>'
+                : '';
+            $toastTipo = $res['ok'] ? 'success' : 'error';
+            $toastMensagem = $res['ok']
+                ? 'Faturas sincronizadas: ' . count($lote) . ' fatura(s).' . ($prox >= $totalFaturas ? ' Base completa!' : '')
+                : 'Erro no lote de faturas: ' . $res['resposta'];
         } elseif ($acao === 'sync_tudo') {
             $resGw = golden_enviar_webhook_assinado('GatewaySync', ['gateways' => $gatewaysLista]);
 
@@ -879,11 +887,8 @@ if (! function_exists('golden_rastreamento_output')) {
             $resFat = golden_enviar_webhook_assinado('InvoiceBulkSync', ['total_whmcs' => $totalFaturas, 'offset' => 0, 'faturas' => $fLote]);
 
             $tudoOk = $resGw['ok'] && $resCli['ok'] && $resSrv['ok'] && $resFat['ok'];
-            $feedback = '<div class="' . ($tudoOk ? 'successbox' : 'errorbox') . '"><strong>Sincronização Inicial Completa:</strong> '
-                . count($gatewaysLista) . ' gateways, '
-                . count($cLote) . ' clientes, '
-                . count($sLote) . ' serviços, '
-                . count($fLote) . ' faturas recentes enviados. Use os botões por lote ou o comando <code>whmcs:sincronizar-tudo</code> no painel Golden para concluir bases grandes.</div>';
+            $toastTipo = $tudoOk ? 'success' : 'error';
+            $toastMensagem = 'Sincronização inicial: ' . count($gatewaysLista) . ' gateways, ' . count($cLote) . ' clientes, ' . count($sLote) . ' serviços e ' . count($fLote) . ' faturas enviados.';
         }
 
         $campos = Capsule::table('tblcustomfields')
@@ -903,6 +908,10 @@ if (! function_exists('golden_rastreamento_output')) {
             echo '<style>' . file_get_contents($cssPath) . '</style>';
         }
 
+        echo '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">';
+        echo '<script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>';
+        echo '<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>';
+
         echo '<div class="ct-wrap">';
         echo '<div class="ct-header">';
         echo '<div class="ct-brand">';
@@ -911,10 +920,6 @@ if (! function_exists('golden_rastreamento_output')) {
         echo '</div>';
         echo '<div class="ct-status-pill ' . ($conectadoAgora ? 'ct-ok' : 'ct-warn') . '">' . ($conectadoAgora ? '● Conectado ao Painel' : '● Verificar Webhook') . '</div>';
         echo '</div>';
-
-        if ($feedback !== '') {
-            echo '<div class="ct-feedback">' . $feedback . '</div>';
-        }
 
         echo '<div class="ct-kpis">';
         echo '<div class="ct-kpi"><span class="ct-kpi-label">Clientes</span><strong class="ct-kpi-val">' . $totalClientes . '</strong></div>';
@@ -927,15 +932,17 @@ if (! function_exists('golden_rastreamento_output')) {
         echo '<div class="ct-meta"><span><strong>Webhook:</strong> <code>' . $webhookUrl . '</code></span><span><strong>Painel:</strong> <code>' . $painelUrl . '</code></span></div>';
         echo '<div class="ct-actions">';
         echo '<form method="post" action="' . $moduleLink . '"><input type="hidden" name="golden_acao" value="ping"><button type="submit" class="ct-btn ct-btn-ghost"><i class="fas fa-bolt"></i> Testar Webhook (Ping + Gateways)</button></form>';
-        echo '<form method="post" action="' . $moduleLink . '"><input type="hidden" name="golden_acao" value="sync_tudo"><button type="submit" class="ct-btn ct-btn-gold"><i class="fas fa-rotate"></i> Sincronizar Tudo Agora</button></form>';
+        echo '<form method="post" action="' . $moduleLink . '" data-ct-confirm="Sincronizar gateways e lotes iniciais de clientes, serviços e faturas agora?"><input type="hidden" name="golden_acao" value="sync_tudo"><button type="submit" class="ct-btn ct-btn-gold"><i class="fas fa-rotate"></i> Sincronizar Tudo Agora</button></form>';
         echo '<form method="post" action="' . $moduleLink . '"><input type="hidden" name="golden_acao" value="sync_gateways"><button type="submit" class="ct-btn ct-btn-ghost"><i class="fas fa-credit-card"></i> Gateways (' . count($gatewaysLista) . ')</button></form>';
-        echo '<form method="post" action="' . $moduleLink . '"><input type="hidden" name="golden_acao" value="sync_clientes"><input type="hidden" name="offset" value="0"><button type="submit" class="ct-btn ct-btn-primary"><i class="fas fa-users"></i> Clientes (Lotes de 100)</button></form>';
-        echo '<form method="post" action="' . $moduleLink . '"><input type="hidden" name="golden_acao" value="sync_servicos"><input type="hidden" name="offset" value="0"><button type="submit" class="ct-btn ct-btn-primary"><i class="fas fa-satellite-dish"></i> Serviços (Lotes de 100)</button></form>';
-        echo '<form method="post" action="' . $moduleLink . '"><input type="hidden" name="golden_acao" value="sync_faturas"><input type="hidden" name="offset" value="0"><button type="submit" class="ct-btn ct-btn-primary"><i class="fas fa-file-invoice-dollar"></i> Faturas (Lotes de 100)</button></form>';
+        echo '<form method="post" action="' . $moduleLink . '" data-ct-confirm="Enviar lote de até 100 clientes para o painel Golden?"><input type="hidden" name="golden_acao" value="sync_clientes"><input type="hidden" name="offset" value="0"><button type="submit" class="ct-btn ct-btn-primary"><i class="fas fa-users"></i> Clientes (Lotes de 100)</button></form>';
+        echo '<form method="post" action="' . $moduleLink . '" data-ct-confirm="Enviar lote de até 100 serviços para o painel Golden?"><input type="hidden" name="golden_acao" value="sync_servicos"><input type="hidden" name="offset" value="0"><button type="submit" class="ct-btn ct-btn-primary"><i class="fas fa-satellite-dish"></i> Serviços (Lotes de 100)</button></form>';
+        echo '<form method="post" action="' . $moduleLink . '" data-ct-confirm="Enviar lote de até 100 faturas para o painel Golden?"><input type="hidden" name="golden_acao" value="sync_faturas"><input type="hidden" name="offset" value="0"><button type="submit" class="ct-btn ct-btn-primary"><i class="fas fa-file-invoice-dollar"></i> Faturas (Lotes de 100)</button></form>';
+        if ($proximoFormHtml !== '') {
+            echo $proximoFormHtml;
+        }
         echo '</div>';
         echo '</div>';
 
-        echo '<div class="ct-grid">';
         echo '<div class="ct-card">';
         echo '<h4 class="ct-card-title">Gateways de Pagamento (' . count($gatewaysLista) . ')</h4>';
         echo '<div class="ct-table-wrap"><table class="ct-table"><thead><tr><th>Módulo</th><th>Nome</th><th>Tipo</th><th>Visível</th></tr></thead><tbody>';
@@ -945,18 +952,92 @@ if (! function_exists('golden_rastreamento_output')) {
         echo '</tbody></table></div></div>';
 
         echo '<div class="ct-card">';
-        echo '<h4 class="ct-card-title">Campos Personalizados (<code>tblcustomfields</code>)</h4>';
-        echo '<div class="ct-table-wrap"><table class="ct-table"><thead><tr><th>ID</th><th>Escopo</th><th>Nome do Campo</th><th>Tipo</th></tr></thead><tbody>';
+        echo '<div class="ct-card-head">';
+        echo '<h4 class="ct-card-title" style="margin:0;">Campos Personalizados (<code>tblcustomfields</code> · ' . count($campos) . ')</h4>';
+        echo '<div class="ct-filters">';
+        echo '<input type="search" id="ctCamposBusca" class="ct-input" placeholder="Filtrar campo por nome ou ID...">';
+        echo '<select id="ctCamposEscopo" class="ct-input"><option value="">Todos os escopos</option><option value="client">Cliente (client)</option><option value="product">Produto/Serviço (product)</option></select>';
+        echo '</div>';
+        echo '</div>';
+        echo '<div class="ct-table-wrap"><table class="ct-table" id="ctCamposTable"><thead><tr><th>ID</th><th>Escopo</th><th>Nome do Campo</th><th>Tipo</th></tr></thead><tbody>';
         foreach ($campos as $cp) {
-            echo '<tr><td><strong>' . (int) $cp->id . '</strong></td><td><code>' . htmlspecialchars((string) $cp->type, ENT_QUOTES, 'UTF-8') . '</code></td><td>' . htmlspecialchars((string) $cp->fieldname, ENT_QUOTES, 'UTF-8') . '</td><td><code>' . htmlspecialchars((string) $cp->fieldtype, ENT_QUOTES, 'UTF-8') . '</code></td></tr>';
+            echo '<tr data-escopo="' . htmlspecialchars((string) $cp->type, ENT_QUOTES, 'UTF-8') . '" data-texto="' . htmlspecialchars(strtolower((string) $cp->id . ' ' . (string) $cp->fieldname), ENT_QUOTES, 'UTF-8') . '"><td><strong>' . (int) $cp->id . '</strong></td><td><span class="ct-tag">' . htmlspecialchars((string) $cp->type, ENT_QUOTES, 'UTF-8') . '</span></td><td>' . htmlspecialchars((string) $cp->fieldname, ENT_QUOTES, 'UTF-8') . '</td><td><code>' . htmlspecialchars((string) $cp->fieldtype, ENT_QUOTES, 'UTF-8') . '</code></td></tr>';
         }
-        echo '</tbody></table></div></div>';
+        echo '</tbody></table></div>';
+        echo '<div class="ct-pager" id="ctCamposPager"></div>';
         echo '</div>';
 
         echo '<div class="ct-card">';
-        echo '<h4 class="ct-card-title">Permissões Recomendadas na API Role (WHMCS 8.8+)</h4>';
-        echo '<p class="ct-api-list"><code>GetClients</code>, <code>GetClientsDetails</code>, <code>AddClient</code>, <code>UpdateClient</code>, <code>GetClientsProducts</code>, <code>GetInvoices</code>, <code>GetInvoice</code>, <code>CreateInvoice</code>, <code>GetPaymentMethods</code>, <code>CreateSsoToken</code>, <code>SendEmail</code>, <code>goldengetinvoicepaymentdata</code></p>';
+        echo '<h4 class="ct-card-title">Permissões da API Role no WHMCS 8.8+</h4>';
+        echo '<p class="ct-api-list"><strong>Ações padrão (marcar na API Role):</strong> <code>GetClients</code>, <code>GetClientsDetails</code>, <code>AddClient</code>, <code>UpdateClient</code>, <code>GetClientsProducts</code>, <code>GetInvoices</code>, <code>GetInvoice</code>, <code>CreateInvoice</code>, <code>GetPaymentMethods</code>, <code>CreateSsoToken</code>, <code>SendEmail</code></p>';
+        echo '<p class="ct-api-note"><strong>Nota sobre <code>goldengetinvoicepaymentdata</code>:</strong> no WHMCS 8.8+, arquivos customizados em <code>/includes/api/goldengetinvoicepaymentdata.php</code> não aparecem como checkbox na API Role — basta o arquivo estar na pasta <code>/includes/api/</code> para funcionar automaticamente.</p>';
         echo '</div>';
+
+        $toastJson = json_encode(['tipo' => $toastTipo, 'mensagem' => $toastMensagem], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        echo '<script>
+(function(){
+  if (typeof toastr !== "undefined") {
+    toastr.options = { closeButton: true, progressBar: true, positionClass: "toast-top-right", timeOut: 4500 };
+    var t = ' . $toastJson . ';
+    if (t && t.mensagem && typeof toastr[t.tipo] === "function") { toastr[t.tipo](t.mensagem); }
+  }
+  document.querySelectorAll("form[data-ct-confirm]").forEach(function(form){
+    form.addEventListener("submit", function(e){
+      if (form.dataset.ctOk === "1") return;
+      e.preventDefault();
+      var txt = form.getAttribute("data-ct-confirm");
+      if (typeof Swal !== "undefined") {
+        Swal.fire({
+          title: "CONEXAO TOTAL",
+          text: txt,
+          icon: "question",
+          showCancelButton: true,
+          confirmButtonColor: "#d4a017",
+          cancelButtonColor: "#64748b",
+          confirmButtonText: "Sim, executar",
+          cancelButtonText: "Cancelar"
+        }).then(function(r){
+          if (r.isConfirmed) { form.dataset.ctOk = "1"; form.submit(); }
+        });
+      }
+    });
+  });
+  var rows = Array.prototype.slice.call(document.querySelectorAll("#ctCamposTable tbody tr"));
+  var busca = document.getElementById("ctCamposBusca");
+  var escopo = document.getElementById("ctCamposEscopo");
+  var pager = document.getElementById("ctCamposPager");
+  var page = 1, perPage = 10;
+  function renderCampos(){
+    var q = (busca ? busca.value : "").toLowerCase().trim();
+    var sc = escopo ? escopo.value : "";
+    var visiveis = rows.filter(function(r){
+      var okQ = q === "" || (r.getAttribute("data-texto") || "").indexOf(q) !== -1;
+      var okS = sc === "" || r.getAttribute("data-escopo") === sc;
+      return okQ && okS;
+    });
+    var totalPages = Math.max(1, Math.ceil(visiveis.length / perPage));
+    if (page > totalPages) page = totalPages;
+    rows.forEach(function(r){ r.style.display = "none"; });
+    visiveis.slice((page - 1) * perPage, page * perPage).forEach(function(r){ r.style.display = ""; });
+    if (pager) {
+      pager.innerHTML = "<span class=\"ct-pager-info\">Mostrando " + visiveis.length + " campo(s) · Página " + page + " de " + totalPages + "</span>"
+        + "<div class=\"ct-pager-btns\">"
+        + "<button type=\"button\" class=\"ct-btn ct-btn-ghost ct-btn-sm\" " + (page <= 1 ? "disabled" : "") + " data-pg=\"prev\">Anterior</button>"
+        + "<button type=\"button\" class=\"ct-btn ct-btn-ghost ct-btn-sm\" " + (page >= totalPages ? "disabled" : "") + " data-pg=\"next\">Próxima</button>"
+        + "</div>";
+      pager.querySelectorAll("button[data-pg]").forEach(function(b){
+        b.addEventListener("click", function(){
+          page += b.getAttribute("data-pg") === "next" ? 1 : -1;
+          renderCampos();
+        });
+      });
+    }
+  }
+  if (busca) busca.addEventListener("input", function(){ page = 1; renderCampos(); });
+  if (escopo) escopo.addEventListener("change", function(){ page = 1; renderCampos(); });
+  renderCampos();
+})();
+</script>';
 
         echo '<div class="ct-footer">';
         echo '<div class="ct-dev">';
@@ -980,7 +1061,8 @@ PHP;
     private function codigoCssAddon(): string
     {
         return <<<'CSS'
-.ct-wrap{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif;color:#1e293b;max-width:1280px;margin:10px auto}
+.ct-wrap{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif;color:#1e293b;width:100%;max-width:100%;box-sizing:border-box;margin:6px 0}
+.ct-wrap *{box-sizing:border-box}
 .ct-header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;background:linear-gradient(135deg,#0f172a,#1e293b);color:#f8fafc;padding:20px 24px;border-radius:12px;margin-bottom:16px;box-shadow:0 8px 24px rgba(15,23,42,.15)}
 .ct-brand{display:flex;align-items:center;gap:14px}
 .ct-badge{background:#d4a017;color:#0f172a;font-weight:800;font-size:12px;padding:6px 10px;border-radius:8px;letter-spacing:.04em}
@@ -996,6 +1078,14 @@ PHP;
 .ct-kpi-val{display:block;font-size:26px;font-weight:800;color:#0f172a;margin-top:4px}
 .ct-card{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:18px 20px;margin-bottom:16px;box-shadow:0 2px 6px rgba(15,23,42,.04)}
 .ct-card-title{margin:0 0 12px;font-size:15px;font-weight:700;color:#0f172a}
+.ct-card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.ct-filters{display:flex;gap:8px;flex-wrap:wrap}
+.ct-input{border:1px solid #cbd5e1;border-radius:8px;padding:7px 11px;font-size:13px;background:#fff;color:#0f172a;min-width:190px}
+.ct-pager{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid #f1f5f9}
+.ct-pager-info{font-size:12px;color:#64748b;font-weight:600}
+.ct-pager-btns{display:flex;gap:6px}
+.ct-btn-sm{padding:6px 12px;font-size:12px}
+.ct-api-note{margin:8px 0 0;font-size:12px;color:#64748b}
 .ct-meta{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:#475569;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #f1f5f9}
 .ct-actions{display:flex;flex-wrap:wrap;gap:8px}
 .ct-actions form{margin:0}
