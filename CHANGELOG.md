@@ -3,6 +3,12 @@
 Todo o registro de mudanças notáveis deste projeto. O formato segue
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/) e o projeto usa Versionamento Semântico.
 
+## [2.81.0] - 2026-12-04
+
+### Corrigido
+- **CONEXÃO TOTAL (WHMCS) — Fallback do segredo HMAC em `goldengetinvoicepaymentdata.php`:**
+  - `includes/api/goldengetinvoicepaymentdata.php` agora usa o segredo HMAC padrão embutido no ZIP quando `tbladdonmodules.webhook_secret` ainda estiver vazio no WHMCS, eliminando o erro `403 Invalid Golden signature` na verificação direta.
+
 ## [2.80.0] - 2026-12-04
 
 ### Corrigido

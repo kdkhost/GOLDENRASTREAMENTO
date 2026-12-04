@@ -61,7 +61,7 @@ class WhmcsPluginService
             'modules/addons/golden_rastreamento/golden_rastreamento.php' => $this->codigoAddonPhp($webhookUrl, $segredo, $painelUrl),
             'modules/addons/golden_rastreamento/hooks.php' => $this->codigoHooksPhp(),
             'modules/addons/golden_rastreamento/assets/conexao-total.css' => $this->codigoCssAddon(),
-            'includes/api/goldengetinvoicepaymentdata.php' => $this->codigoApiCustomPhp(),
+            'includes/api/goldengetinvoicepaymentdata.php' => $this->codigoApiCustomPhp($segredo),
             'LEIAME-INSTALACAO.txt' => $this->conteudoLeiame($webhookUrl, $segredo, $painelUrl),
         ];
 
@@ -108,6 +108,9 @@ if (! defined('WHMCS')) {
         ->where('module', 'golden_rastreamento')
         ->where('setting', 'webhook_secret')
         ->value('value') ?? '');
+    if ($secret === '') {
+        $secret = '__GOLDEN_DEFAULT_SECRET__';
+    }
 
     $valid = false;
     if ($secret !== '') {
@@ -1195,6 +1198,9 @@ if (! defined('WHMCS')) {
         ->where('module', 'golden_rastreamento')
         ->where('setting', 'webhook_secret')
         ->value('value') ?? '');
+    if ($secret === '') {
+        $secret = '__GOLDEN_DEFAULT_SECRET__';
+    }
 
     $valid = false;
     if ($secret !== '') {
@@ -1531,9 +1537,11 @@ add_hook('DailyCronJob', 1, function (): void {
 PHP;
     }
 
-    private function codigoApiCustomPhp(): string
+    private function codigoApiCustomPhp(string $segredo = ''): string
     {
-        return <<<'PHP'
+        $segredoEscapado = addslashes($segredo);
+
+        return str_replace('__GOLDEN_DEFAULT_SECRET__', $segredoEscapado, <<<'PHP'
 <?php
 
 /**
@@ -1561,6 +1569,9 @@ if (! defined('WHMCS')) {
         ->where('module', 'golden_rastreamento')
         ->where('setting', 'webhook_secret')
         ->value('value') ?? '');
+    if ($secret === '') {
+        $secret = '__GOLDEN_DEFAULT_SECRET__';
+    }
 
     $valid = false;
     if ($secret !== '') {
@@ -1813,7 +1824,8 @@ if (! empty($_ctDirectCall)) {
     echo json_encode($apiresults, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
-PHP;
+PHP
+        );
     }
 
     private function conteudoLeiame(string $webhookUrl, string $segredo, string $painelUrl): string
