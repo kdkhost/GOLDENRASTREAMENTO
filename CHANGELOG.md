@@ -3,6 +3,12 @@
 Todo o registro de mudanças notáveis deste projeto. O formato segue
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/) e o projeto usa Versionamento Semântico.
 
+## [2.80.0] - 2026-12-04
+
+### Corrigido
+- **CONEXÃO TOTAL (WHMCS) — Badge de versão na tela do Addon:**
+  - Atualizados os textos `v3.0.0` restantes na interface interna do addon (`golden_rastreamento_output()`) para `v3.1.0`.
+
 ## [2.79.0] - 2026-12-04
 
 ### Melhorado

@@ -8,7 +8,7 @@ use RuntimeException;
 use ZipArchive;
 
 /**
- * Gera o pacote instalável (.zip) do módulo oficial Conexão Total v3.0.0
+ * Gera o pacote instalável (.zip) do módulo oficial Conexão Total v3.1.0
  * da Golden Rastreamento para WHMCS 8.8+ (`modules/addons/golden_rastreamento`
  * + endpoint de API externa `includes/api/goldengetinvoicepaymentdata.php`).
  *
@@ -83,7 +83,7 @@ class WhmcsPluginService
 <?php
 
 /**
- * Addon Oficial: Golden Rastreamento — Conexão Total v3.0.0 para WHMCS 8.8+
+ * Addon Oficial: Golden Rastreamento — Conexão Total v3.1.0 para WHMCS 8.8+
  * Sincronização total: Clientes, Dados Pessoais, Contatos, Serviços, Faturas, Gateways & Webhooks HMAC.
  * Instalar em: /modules/addons/golden_rastreamento/golden_rastreamento.php
  */
@@ -947,7 +947,7 @@ if (! function_exists('golden_rastreamento_output')) {
             ->get(['id', 'type', 'fieldname', 'fieldtype']);
 
         echo '<div style="padding:16px;background:#fff;border:1px solid #d9dee4;border-radius:6px;">';
-        echo '<h2 style="margin-top:0;">Golden Rastreamento — Conexão Total v3.0.0 (WHMCS 8.8+)</h2>';
+        echo '<h2 style="margin-top:0;">Golden Rastreamento — Conexão Total v3.1.0 (WHMCS 8.8+)</h2>';
         echo $feedback;
         echo '<p><strong>Webhook URL:</strong> <code>' . $webhookUrl . '</code> &nbsp;|&nbsp; <strong>Painel:</strong> <code>' . $painelUrl . '</code></p>';
         echo '<p><strong>Totais no WHMCS:</strong> ' . $totalClientes . ' clientes &nbsp;·&nbsp; ' . $totalServicos . ' serviços &nbsp;·&nbsp; ' . $totalFaturas . ' faturas &nbsp;·&nbsp; ' . count($gatewaysLista) . ' gateways</p>';
@@ -965,7 +965,7 @@ if (! function_exists('golden_rastreamento_output')) {
         echo '<div class="ct-wrap">';
         echo '<div class="ct-header">';
         echo '<div class="ct-brand">';
-        echo '<span class="ct-badge">v3.0.0</span>';
+        echo '<span class="ct-badge">v3.1.0</span>';
         echo '<div><h2 class="ct-title">CONEXAO TOTAL</h2><p class="ct-sub">WHMCS 8.8+ ↔ Golden Rastreamento · Sincronização Bidirecional em Tempo Real</p></div>';
         echo '</div>';
         echo '<div class="ct-status-pill ' . ($conectadoAgora ? 'ct-ok' : 'ct-warn') . '">' . ($conectadoAgora ? '● Conectado ao Painel' : '● Verificar Webhook') . '</div>';
@@ -1094,7 +1094,7 @@ if (! function_exists('golden_rastreamento_output')) {
         echo '<img src="https://kdkhost.com.br/img/logo.png" alt="kdkhost.com.br" class="ct-dev-logo" onerror="this.style.display=\'none\'">';
         echo '<div><strong>Desenvolvido por Marcelo</strong> · <a href="https://kdkhost.com.br" target="_blank" rel="noopener">kdkhost.com.br</a> &nbsp;|&nbsp; <a href="https://ethestrategias.com.br" target="_blank" rel="noopener">Eth! Estratégias</a></div>';
         echo '</div>';
-        echo '<span class="ct-ver">CONEXAO TOTAL v3.0.0</span>';
+        echo '<span class="ct-ver">CONEXAO TOTAL v3.1.0</span>';
         echo '</div>';
         echo '</div>';
     }
@@ -1170,7 +1170,7 @@ CSS;
 <?php
 
 /**
- * Hooks Oficiais: Golden Rastreamento — Conexão Total v3.0.0 para WHMCS 8.8+
+ * Hooks Oficiais: Golden Rastreamento — Conexão Total v3.1.0 para WHMCS 8.8+
  * Clientes, Dados Pessoais, Contatos, Serviços, Faturas, Gateways e Cron Diário.
  * Instalar em: /modules/addons/golden_rastreamento/hooks.php
  */
@@ -1537,7 +1537,7 @@ PHP;
 <?php
 
 /**
- * Custom External API Endpoint: goldengetinvoicepaymentdata (v3.0.0)
+ * Custom External API Endpoint: goldengetinvoicepaymentdata (v3.1.0)
  * Instalar em: /includes/api/goldengetinvoicepaymentdata.php no seu WHMCS 8.8+.
  */
 
@@ -1820,7 +1820,7 @@ PHP;
     {
         return <<<TXT
 ===========================================================================
-GOLDEN RASTREAMENTO — MÓDULO CONEXÃO TOTAL PARA WHMCS 8.8.0 (v3.0.0)
+GOLDEN RASTREAMENTO — MÓDULO CONEXÃO TOTAL PARA WHMCS 8.8.0 (v3.1.0)
 ===========================================================================
 
 Este pacote conecta integral e bidirecionalmente seu WHMCS 8.8+ ao painel
