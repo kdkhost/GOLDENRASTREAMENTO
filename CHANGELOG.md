@@ -3,6 +3,19 @@
 Todo o registro de mudanças notáveis deste projeto. O formato segue
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/) e o projeto usa Versionamento Semântico.
 
+## [2.76.0] - 2026-12-04
+
+### Alterado
+- **Módulo WHMCS Renomeado para `CONEXAO TOTAL` com UI Moderna, Responsiva e CSS Próprio (`App\Services\Whmcs\WhmcsPluginService`)**:
+  - Módulo renomeado para **`CONEXAO TOTAL`** e empacotado com folha de estilos dedicada (`modules/addons/golden_rastreamento/assets/conexao-total.css`), KPIs responsivos, botões organizados e rodapé oficial do desenvolvedor (**Marcelo · kdkhost.com.br** + **Eth! Estratégias**) com logomarca.
+  - Auto-ping automático ao ativar ou abrir a tela do módulo no WHMCS, atualizando o status em tempo real no painel Golden.
+- **Status em Tempo Real no Painel (`WhmcsWebhookController`, `App\Services\Whmcs\Cliente`)**:
+  - O receptor de webhooks grava `whmcs_ultimo_webhook_em`, `whmcs_ultimo_webhook_evento` e `whmcs_plugin_versao`, fazendo `statusPluginWhmcs()` exibir o selo conectado em tempo real mesmo quando a API Role ainda não tiver `GetPaymentMethods` liberado.
+
+### Corrigido
+- **Notificações no Sininho para `superadmin` (`config/notificacoes.php`, `App\Support\Notifica`)**:
+  - Incluído o papel `superadmin` em `papeis_equipe` e em `Notifica::audiencia('admin')`, garantindo que vendas pelo Telegram, pedidos e alertas apareçam imediatamente no sininho do Superadmin.
+
 ## [2.75.0] - 2026-12-03
 
 ### Adicionado

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Activity;
 use App\Models\Customer;
 use App\Models\Order;
+use App\Models\Setting;
 use App\Models\WhmcsServico;
 use App\Services\Mail\FilaDeEmailService;
 use App\Services\Whmcs\Cliente as WhmcsCliente;
@@ -42,6 +43,18 @@ class WhmcsWebhookController extends Controller
         }
 
         $evento = trim((string) $request->input('evento', 'InvoiceCreated'));
+
+        Setting::set('whmcs_ultimo_webhook_em', now()->toIso8601String());
+        Setting::set('whmcs_ultimo_webhook_evento', $evento);
+        if ($request->filled('versao_plugin')) {
+            Setting::set('whmcs_plugin_versao', mb_substr(trim((string) $request->input('versao_plugin')), 0, 20));
+        }
+
+        \App\Models\Setting::set('whmcs_ultimo_webhook_em', now()->toIso8601String());
+        \App\Models\Setting::set('whmcs_ultimo_webhook_evento', $evento);
+        if ($request->filled('versao_plugin')) {
+            \App\Models\Setting::set('whmcs_plugin_versao', mb_substr(trim((string) $request->input('versao_plugin')), 0, 20));
+        }
 
         if ($evento === 'WebhookPing') {
             $gatewaysRecebidos = is_array($request->input('gateways')) ? $request->input('gateways') : [];

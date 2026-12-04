@@ -389,8 +389,8 @@ class Notifica
     public static function audiencia(string $audiencia): Collection
     {
         $papeis = $audiencia === 'admin'
-            ? ['admin']
-            : (array) config('notificacoes.papeis_equipe', ['admin', 'vendedor']);
+            ? ['superadmin', 'admin']
+            : (array) config('notificacoes.papeis_equipe', ['superadmin', 'admin', 'vendedor']);
 
         return User::query()
             ->whereIn('role', $papeis)

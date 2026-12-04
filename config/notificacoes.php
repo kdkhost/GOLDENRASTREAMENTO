@@ -180,7 +180,7 @@ return [
     // Os papéis de painel que a audiência 'equipe' alcança. A mesma lista de
     // User::temPapelDePainel(), escrita aqui porque o catálogo de notificação é uma
     // fonte só: mudar um papel de atendimento muda quem é avisado, em um lugar.
-    'papeis_equipe' => ['admin', 'vendedor'],
+    'papeis_equipe' => ['superadmin', 'admin', 'vendedor'],
 
     // O teto de caracteres do corpo na listagem. A ficha mostra o texto inteiro.
     'texto_maximo' => 500,

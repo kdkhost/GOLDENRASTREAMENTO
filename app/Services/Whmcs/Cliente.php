@@ -2946,6 +2946,35 @@ class Cliente
         $permGetClients = $sondaClientes['estado'] === 'ok';
         $conectado = $permGetPaymentMethods || $permGetClients;
 
+        $ultimoWebhookEm = trim((string) Setting::get('whmcs_ultimo_webhook_em', ''));
+        $versaoWebhook = trim((string) Setting::get('whmcs_plugin_versao', ''));
+        $gatewaysLocais = WhmcsGateway::visiveis()->get(['modulo', 'nome', 'tipo'])->map(fn (WhmcsGateway $gw): array => [
+            'modulo' => $gw->modulo,
+            'nome' => $gw->nome,
+            'tipo' => $gw->tipo,
+        ])->all();
+
+        if ($ultimoWebhookEm !== '') {
+            $quando = Carbon::parse($ultimoWebhookEm)->format('d/m/Y H:i');
+
+            return [
+                'configurado' => true,
+                'conectado' => true,
+                'plugin_instalado' => true,
+                'versao_plugin' => $versaoWebhook !== '' ? $versaoWebhook : '3.0.0',
+                'gateways_total' => count($gateways ?: $gatewaysLocais),
+                'gateways_ativos' => $gateways ?: $gatewaysLocais,
+                'campos_detectados' => [],
+                'permissoes' => [
+                    'GetClients' => $permGetClients,
+                    'GetPaymentMethods' => $permGetPaymentMethods,
+                    'goldengetinvoicepaymentdata' => false,
+                ],
+                'aviso_permissao' => $permGetPaymentMethods ? null : 'Webhook CONEXAO TOTAL ativo em tempo real. Para consultas sob demanda, libere GetPaymentMethods e goldengetinvoicepaymentdata na API Role do WHMCS.',
+                'mensagem' => "Módulo CONEXAO TOTAL ativo via Webhook em tempo real (último sinal em {$quando}).",
+            ];
+        }
+
         $avisoPermissao = null;
         if ($permGetClients && ! $permGetPaymentMethods) {
             $statusHttp = $sondaGateways['status'] ?? 403;

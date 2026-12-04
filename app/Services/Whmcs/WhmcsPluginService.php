@@ -60,6 +60,7 @@ class WhmcsPluginService
         $arquivos = [
             'modules/addons/golden_rastreamento/golden_rastreamento.php' => $this->codigoAddonPhp($webhookUrl, $segredo, $painelUrl),
             'modules/addons/golden_rastreamento/hooks.php' => $this->codigoHooksPhp(),
+            'modules/addons/golden_rastreamento/assets/conexao-total.css' => $this->codigoCssAddon(),
             'includes/api/goldengetinvoicepaymentdata.php' => $this->codigoApiCustomPhp(),
             'LEIAME-INSTALACAO.txt' => $this->conteudoLeiame($webhookUrl, $segredo, $painelUrl),
         ];
@@ -97,10 +98,10 @@ if (! function_exists('golden_rastreamento_config')) {
     function golden_rastreamento_config(): array
     {
         return [
-            'name' => 'Golden Rastreamento - Conexão Total',
+            'name' => 'CONEXAO TOTAL',
             'description' => 'Sincronização total bidirecional com o painel Golden Rastreamento (WHMCS 8.8+): clientes, dados pessoais, contatos, serviços/placas/chips, faturas, gateways de pagamento e webhooks HMAC-SHA256.',
             'version' => '3.0.0',
-            'author' => 'Golden Rastreamento',
+            'author' => '<a href="https://kdkhost.com.br" target="_blank" rel="noopener">Marcelo · kdkhost.com.br</a>',
             'language' => 'portuguese-br',
             'fields' => [
                 'webhook_url' => [
@@ -175,9 +176,15 @@ if (! function_exists('golden_rastreamento_config')) {
 if (! function_exists('golden_rastreamento_activate')) {
     function golden_rastreamento_activate(): array
     {
+        golden_enviar_webhook_assinado('WebhookPing', [
+            'whmcs_php' => PHP_VERSION,
+            'origem' => 'whmcs_addon_activate',
+            'gateways' => golden_extrair_gateways_ativos(),
+        ]);
+
         return [
             'status' => 'success',
-            'description' => 'Módulo Conexão Total v3.0.0 ativado. Abra Complementos → Golden Rastreamento para testar o Webhook e sincronizar tudo.',
+            'description' => 'Módulo CONEXAO TOTAL ativado e sinal enviado ao painel. Abra Complementos → CONEXAO TOTAL para gerenciar e sincronizar.',
         ];
     }
 }
@@ -738,6 +745,22 @@ if (! function_exists('golden_rastreamento_output')) {
         $totalServicos = (int) Capsule::table('tblhosting')->count();
         $totalFaturas = (int) Capsule::table('tblinvoices')->count();
 
+        if ($acao === '') {
+            $autoPing = golden_enviar_webhook_assinado('WebhookPing', [
+                'whmcs_php' => PHP_VERSION,
+                'origem' => 'whmcs_addon_open',
+                'gateways' => $gatewaysLista,
+                'totais' => [
+                    'clientes' => $totalClientes,
+                    'servicos' => $totalServicos,
+                    'faturas' => $totalFaturas,
+                ],
+            ]);
+            $conectadoAgora = $autoPing['ok'];
+        } else {
+            $conectadoAgora = true;
+        }
+
         if ($acao === 'ping') {
             $res = golden_enviar_webhook_assinado('WebhookPing', [
                 'whmcs_php' => PHP_VERSION,
@@ -875,30 +898,73 @@ if (! function_exists('golden_rastreamento_output')) {
         echo '<p><strong>Totais no WHMCS:</strong> ' . $totalClientes . ' clientes &nbsp;·&nbsp; ' . $totalServicos . ' serviços &nbsp;·&nbsp; ' . $totalFaturas . ' faturas &nbsp;·&nbsp; ' . count($gatewaysLista) . ' gateways</p>';
 
         echo '<div style="margin:14px 0;display:flex;gap:8px;flex-wrap:wrap;">';
-        echo '<form method="post" action="' . $moduleLink . '" style="display:inline;"><input type="hidden" name="golden_acao" value="ping"><button type="submit" class="btn btn-default"><i class="fas fa-bolt"></i> Testar Webhook (Ping + Gateways)</button></form>';
-        echo '<form method="post" action="' . $moduleLink . '" style="display:inline;"><input type="hidden" name="golden_acao" value="sync_tudo"><button type="submit" class="btn btn-success"><i class="fas fa-rotate"></i> Sincronizar Tudo Agora</button></form>';
-        echo '<form method="post" action="' . $moduleLink . '" style="display:inline;"><input type="hidden" name="golden_acao" value="sync_gateways"><button type="submit" class="btn btn-default"><i class="fas fa-credit-card"></i> Gateways (' . count($gatewaysLista) . ')</button></form>';
-        echo '<form method="post" action="' . $moduleLink . '" style="display:inline;"><input type="hidden" name="golden_acao" value="sync_clientes"><input type="hidden" name="offset" value="0"><button type="submit" class="btn btn-primary"><i class="fas fa-users"></i> Clientes (Lotes de 100)</button></form>';
-        echo '<form method="post" action="' . $moduleLink . '" style="display:inline;"><input type="hidden" name="golden_acao" value="sync_servicos"><input type="hidden" name="offset" value="0"><button type="submit" class="btn btn-primary"><i class="fas fa-satellite-dish"></i> Serviços (Lotes de 100)</button></form>';
-        echo '<form method="post" action="' . $moduleLink . '" style="display:inline;"><input type="hidden" name="golden_acao" value="sync_faturas"><input type="hidden" name="offset" value="0"><button type="submit" class="btn btn-primary"><i class="fas fa-file-invoice-dollar"></i> Faturas (Lotes de 100)</button></form>';
+        $cssPath = __DIR__ . '/assets/conexao-total.css';
+        if (file_exists($cssPath)) {
+            echo '<style>' . file_get_contents($cssPath) . '</style>';
+        }
+
+        echo '<div class="ct-wrap">';
+        echo '<div class="ct-header">';
+        echo '<div class="ct-brand">';
+        echo '<span class="ct-badge">v3.0.0</span>';
+        echo '<div><h2 class="ct-title">CONEXAO TOTAL</h2><p class="ct-sub">WHMCS 8.8+ ↔ Golden Rastreamento · Sincronização Bidirecional em Tempo Real</p></div>';
+        echo '</div>';
+        echo '<div class="ct-status-pill ' . ($conectadoAgora ? 'ct-ok' : 'ct-warn') . '">' . ($conectadoAgora ? '● Conectado ao Painel' : '● Verificar Webhook') . '</div>';
         echo '</div>';
 
-        echo '<h4>Gateways de Pagamento no WHMCS (' . count($gatewaysLista) . ')</h4>';
-        echo '<table class="datatable" width="100%"><thead><tr><th>Módulo</th><th>Nome</th><th>Tipo</th><th>Visível</th></tr></thead><tbody>';
-        foreach ($gatewaysLista as $gw) {
-            echo '<tr><td><code>' . htmlspecialchars($gw['modulo'], ENT_QUOTES, 'UTF-8') . '</code></td><td>' . htmlspecialchars($gw['nome'], ENT_QUOTES, 'UTF-8') . '</td><td>' . htmlspecialchars($gw['tipo'], ENT_QUOTES, 'UTF-8') . '</td><td>' . ($gw['visivel'] ? 'Sim' : 'Não') . '</td></tr>';
+        if ($feedback !== '') {
+            echo '<div class="ct-feedback">' . $feedback . '</div>';
         }
-        echo '</tbody></table>';
 
-        echo '<h4 style="margin-top:18px;">Campos Personalizados Detectados (<code>tblcustomfields</code>)</h4>';
-        echo '<table class="datatable" width="100%"><thead><tr><th>ID</th><th>Escopo</th><th>Nome do Campo</th><th>Tipo</th></tr></thead><tbody>';
+        echo '<div class="ct-kpis">';
+        echo '<div class="ct-kpi"><span class="ct-kpi-label">Clientes</span><strong class="ct-kpi-val">' . $totalClientes . '</strong></div>';
+        echo '<div class="ct-kpi"><span class="ct-kpi-label">Serviços / Veículos</span><strong class="ct-kpi-val">' . $totalServicos . '</strong></div>';
+        echo '<div class="ct-kpi"><span class="ct-kpi-label">Faturas</span><strong class="ct-kpi-val">' . $totalFaturas . '</strong></div>';
+        echo '<div class="ct-kpi"><span class="ct-kpi-label">Gateways</span><strong class="ct-kpi-val">' . count($gatewaysLista) . '</strong></div>';
+        echo '</div>';
+
+        echo '<div class="ct-card">';
+        echo '<div class="ct-meta"><span><strong>Webhook:</strong> <code>' . $webhookUrl . '</code></span><span><strong>Painel:</strong> <code>' . $painelUrl . '</code></span></div>';
+        echo '<div class="ct-actions">';
+        echo '<form method="post" action="' . $moduleLink . '"><input type="hidden" name="golden_acao" value="ping"><button type="submit" class="ct-btn ct-btn-ghost"><i class="fas fa-bolt"></i> Testar Webhook (Ping + Gateways)</button></form>';
+        echo '<form method="post" action="' . $moduleLink . '"><input type="hidden" name="golden_acao" value="sync_tudo"><button type="submit" class="ct-btn ct-btn-gold"><i class="fas fa-rotate"></i> Sincronizar Tudo Agora</button></form>';
+        echo '<form method="post" action="' . $moduleLink . '"><input type="hidden" name="golden_acao" value="sync_gateways"><button type="submit" class="ct-btn ct-btn-ghost"><i class="fas fa-credit-card"></i> Gateways (' . count($gatewaysLista) . ')</button></form>';
+        echo '<form method="post" action="' . $moduleLink . '"><input type="hidden" name="golden_acao" value="sync_clientes"><input type="hidden" name="offset" value="0"><button type="submit" class="ct-btn ct-btn-primary"><i class="fas fa-users"></i> Clientes (Lotes de 100)</button></form>';
+        echo '<form method="post" action="' . $moduleLink . '"><input type="hidden" name="golden_acao" value="sync_servicos"><input type="hidden" name="offset" value="0"><button type="submit" class="ct-btn ct-btn-primary"><i class="fas fa-satellite-dish"></i> Serviços (Lotes de 100)</button></form>';
+        echo '<form method="post" action="' . $moduleLink . '"><input type="hidden" name="golden_acao" value="sync_faturas"><input type="hidden" name="offset" value="0"><button type="submit" class="ct-btn ct-btn-primary"><i class="fas fa-file-invoice-dollar"></i> Faturas (Lotes de 100)</button></form>';
+        echo '</div>';
+        echo '</div>';
+
+        echo '<div class="ct-grid">';
+        echo '<div class="ct-card">';
+        echo '<h4 class="ct-card-title">Gateways de Pagamento (' . count($gatewaysLista) . ')</h4>';
+        echo '<div class="ct-table-wrap"><table class="ct-table"><thead><tr><th>Módulo</th><th>Nome</th><th>Tipo</th><th>Visível</th></tr></thead><tbody>';
+        foreach ($gatewaysLista as $gw) {
+            echo '<tr><td><code>' . htmlspecialchars($gw['modulo'], ENT_QUOTES, 'UTF-8') . '</code></td><td>' . htmlspecialchars($gw['nome'], ENT_QUOTES, 'UTF-8') . '</td><td><span class="ct-tag">' . htmlspecialchars($gw['tipo'], ENT_QUOTES, 'UTF-8') . '</span></td><td>' . ($gw['visivel'] ? 'Sim' : 'Não') . '</td></tr>';
+        }
+        echo '</tbody></table></div></div>';
+
+        echo '<div class="ct-card">';
+        echo '<h4 class="ct-card-title">Campos Personalizados (<code>tblcustomfields</code>)</h4>';
+        echo '<div class="ct-table-wrap"><table class="ct-table"><thead><tr><th>ID</th><th>Escopo</th><th>Nome do Campo</th><th>Tipo</th></tr></thead><tbody>';
         foreach ($campos as $cp) {
             echo '<tr><td><strong>' . (int) $cp->id . '</strong></td><td><code>' . htmlspecialchars((string) $cp->type, ENT_QUOTES, 'UTF-8') . '</code></td><td>' . htmlspecialchars((string) $cp->fieldname, ENT_QUOTES, 'UTF-8') . '</td><td><code>' . htmlspecialchars((string) $cp->fieldtype, ENT_QUOTES, 'UTF-8') . '</code></td></tr>';
         }
-        echo '</tbody></table>';
+        echo '</tbody></table></div></div>';
+        echo '</div>';
 
-        echo '<h4 style="margin-top:18px;">Permissões Recomendadas na API Role do WHMCS 8.8+</h4>';
-        echo '<p><code>GetClients</code>, <code>GetClientsDetails</code>, <code>AddClient</code>, <code>UpdateClient</code>, <code>GetClientsProducts</code>, <code>GetInvoices</code>, <code>GetInvoice</code>, <code>CreateInvoice</code>, <code>GetPaymentMethods</code>, <code>CreateSsoToken</code>, <code>SendEmail</code>, <code>goldengetinvoicepaymentdata</code></p>';
+        echo '<div class="ct-card">';
+        echo '<h4 class="ct-card-title">Permissões Recomendadas na API Role (WHMCS 8.8+)</h4>';
+        echo '<p class="ct-api-list"><code>GetClients</code>, <code>GetClientsDetails</code>, <code>AddClient</code>, <code>UpdateClient</code>, <code>GetClientsProducts</code>, <code>GetInvoices</code>, <code>GetInvoice</code>, <code>CreateInvoice</code>, <code>GetPaymentMethods</code>, <code>CreateSsoToken</code>, <code>SendEmail</code>, <code>goldengetinvoicepaymentdata</code></p>';
+        echo '</div>';
+
+        echo '<div class="ct-footer">';
+        echo '<div class="ct-dev">';
+        echo '<img src="https://kdkhost.com.br/img/logo.png" alt="kdkhost.com.br" class="ct-dev-logo" onerror="this.style.display=\'none\'">';
+        echo '<div><strong>Desenvolvido por Marcelo</strong> · <a href="https://kdkhost.com.br" target="_blank" rel="noopener">kdkhost.com.br</a> &nbsp;|&nbsp; <a href="https://ethestrategias.com.br" target="_blank" rel="noopener">Eth! Estratégias</a></div>';
+        echo '</div>';
+        echo '<span class="ct-ver">CONEXAO TOTAL v3.0.0</span>';
+        echo '</div>';
         echo '</div>';
     }
 }
@@ -909,6 +975,53 @@ PHP;
             [$webhookUrl, $segredo, $painelUrl],
             $template
         );
+    }
+
+    private function codigoCssAddon(): string
+    {
+        return <<<'CSS'
+.ct-wrap{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif;color:#1e293b;max-width:1280px;margin:10px auto}
+.ct-header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;background:linear-gradient(135deg,#0f172a,#1e293b);color:#f8fafc;padding:20px 24px;border-radius:12px;margin-bottom:16px;box-shadow:0 8px 24px rgba(15,23,42,.15)}
+.ct-brand{display:flex;align-items:center;gap:14px}
+.ct-badge{background:#d4a017;color:#0f172a;font-weight:800;font-size:12px;padding:6px 10px;border-radius:8px;letter-spacing:.04em}
+.ct-title{margin:0;font-size:20px;font-weight:800;letter-spacing:.03em;color:#fff}
+.ct-sub{margin:2px 0 0;font-size:13px;color:#cbd5e1}
+.ct-status-pill{font-size:12px;font-weight:700;padding:7px 14px;border-radius:999px;white-space:nowrap}
+.ct-ok{background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(16,185,129,.35)}
+.ct-warn{background:rgba(245,158,11,.18);color:#fcd34d;border:1px solid rgba(245,158,11,.35)}
+.ct-feedback{margin-bottom:16px}
+.ct-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.ct-kpi{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;box-shadow:0 2px 6px rgba(15,23,42,.04)}
+.ct-kpi-label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#64748b;font-weight:600}
+.ct-kpi-val{display:block;font-size:26px;font-weight:800;color:#0f172a;margin-top:4px}
+.ct-card{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:18px 20px;margin-bottom:16px;box-shadow:0 2px 6px rgba(15,23,42,.04)}
+.ct-card-title{margin:0 0 12px;font-size:15px;font-weight:700;color:#0f172a}
+.ct-meta{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:#475569;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #f1f5f9}
+.ct-actions{display:flex;flex-wrap:wrap;gap:8px}
+.ct-actions form{margin:0}
+.ct-btn{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:all .15s ease}
+.ct-btn-gold{background:#d4a017;color:#0f172a}
+.ct-btn-gold:hover{background:#b8860b;color:#fff}
+.ct-btn-primary{background:#0f172a;color:#fff}
+.ct-btn-primary:hover{background:#1e293b}
+.ct-btn-ghost{background:#f8fafc;color:#1e293b;border-color:#cbd5e1}
+.ct-btn-ghost:hover{background:#e2e8f0}
+.ct-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.ct-table-wrap{overflow-x:auto}
+.ct-table{width:100%;border-collapse:collapse;font-size:13px}
+.ct-table th{text-align:left;padding:9px 10px;background:#f8fafc;color:#475569;font-weight:700;border-bottom:1px solid #e2e8f0}
+.ct-table td{padding:9px 10px;border-bottom:1px solid #f1f5f9}
+.ct-tag{display:inline-block;background:#ecfeff;color:#0e7490;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;text-transform:uppercase}
+.ct-api-list{margin:0;line-height:1.8;font-size:13px}
+.ct-footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px 18px;font-size:13px;color:#475569}
+.ct-dev{display:flex;align-items:center;gap:12px}
+.ct-dev-logo{height:28px;width:auto;object-fit:contain}
+.ct-dev a{color:#0f172a;font-weight:600;text-decoration:none}
+.ct-dev a:hover{text-decoration:underline}
+.ct-ver{font-weight:700;color:#64748b;font-size:12px}
+@media(max-width:900px){.ct-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ct-grid{grid-template-columns:1fr}}
+@media(max-width:520px){.ct-kpis{grid-template-columns:1fr}.ct-actions{flex-direction:column}.ct-btn{width:100%;justify-content:center}}
+CSS;
     }
 
     private function codigoHooksPhp(): string

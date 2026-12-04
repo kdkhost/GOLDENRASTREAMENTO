@@ -91,12 +91,16 @@ class WhmcsConexaoTotalTest extends TestCase
 
         $addon = (string) $zip->getFromName('modules/addons/golden_rastreamento/golden_rastreamento.php');
         $hooks = (string) $zip->getFromName('modules/addons/golden_rastreamento/hooks.php');
+        $css = (string) $zip->getFromName('modules/addons/golden_rastreamento/assets/conexao-total.css');
         $api = (string) $zip->getFromName('includes/api/goldengetinvoicepaymentdata.php');
         $leiame = (string) $zip->getFromName('LEIAME-INSTALACAO.txt');
         $zip->close();
         @unlink($tmpZip);
 
+        $this->assertStringContainsString("'name' => 'CONEXAO TOTAL'", $addon);
         $this->assertStringContainsString("'version' => '3.0.0'", $addon);
+        $this->assertStringContainsString('kdkhost.com.br', $addon);
+        $this->assertStringContainsString('.ct-wrap{', $css);
         $this->assertStringContainsString('golden_montar_payload_cliente', $addon);
         $this->assertStringContainsString('golden_montar_payload_servico', $addon);
         $this->assertStringContainsString('golden_extrair_gateways_ativos', $addon);
@@ -156,7 +160,7 @@ class WhmcsConexaoTotalTest extends TestCase
         $enviarAssinado(['evento' => 'WebhookPing'])
             ->assertOk()
             ->assertJsonPath('pong', true)
-            ->assertJsonPath('painel_versao', '2.75.0');
+            ->assertJsonPath('painel_versao', '2.76.0');
 
         // 2. ClientAdd cria ficha completa localmente
         $enviarAssinado([
