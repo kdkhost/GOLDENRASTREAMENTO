@@ -3,6 +3,14 @@
 Todo o registro de mudanças notáveis deste projeto. O formato segue
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/) e o projeto usa Versionamento Semântico.
 
+## [2.78.0] - 2026-12-04
+
+### Melhorado
+- **CONEXÃO TOTAL (WHMCS) — Acesso Direto HMAC & Hooks Assíncronos/Rápidos:**
+  - `includes/api/goldengetinvoicepaymentdata.php` agora aceita chamadas diretas autenticadas via HMAC-SHA256 (`X-Golden-Timestamp` / `X-Golden-Signature` / `X-Golden-Token`), eliminando o bloqueio por API Role do WHMCS 8.8+ e garantindo a verificação automática no painel.
+  - `App\Services\Whmcs\Cliente::chamarCrua()` passa a acionar automaticamente o fallback direto `chamarPluginDireto()` quando `includes/api.php` recusar `goldengetinvoicepaymentdata`.
+  - Disparo de webhooks em `golden_enviar_webhook()` otimizado com timeouts curtos não-bloqueantes (`CURLOPT_CONNECTTIMEOUT_MS => 1500`, `CURLOPT_TIMEOUT_MS => 2500`, `CURLOPT_NOSIGNAL => 1`) para não sobrecarregar o WHMCS.
+
 ## [2.77.0] - 2026-12-04
 
 ### Alterado

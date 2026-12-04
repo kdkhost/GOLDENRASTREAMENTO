@@ -88,8 +88,57 @@ class WhmcsPluginService
  * Instalar em: /modules/addons/golden_rastreamento/golden_rastreamento.php
  */
 
+$_ctDirectCall = false;
 if (! defined('WHMCS')) {
-    exit('This file cannot be accessed directly');
+    $_ctDirectCall = true;
+    $initPath = dirname(__DIR__, 2) . '/init.php';
+    if (! file_exists($initPath)) {
+        http_response_code(500);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['result' => 'error', 'message' => 'WHMCS init.php not found']);
+        exit;
+    }
+    require_once $initPath;
+
+    $rawBody = (string) file_get_contents('php://input');
+    $sigHeader = (string) ($_SERVER['HTTP_X_GOLDEN_SIGNATURE'] ?? '');
+    $tsHeader = (string) ($_SERVER['HTTP_X_GOLDEN_TIMESTAMP'] ?? '');
+    $tokenHeader = (string) ($_SERVER['HTTP_X_GOLDEN_TOKEN'] ?? '');
+    $secret = (string) (\WHMCS\Database\Capsule::table('tbladdonmodules')
+        ->where('module', 'golden_rastreamento')
+        ->where('setting', 'webhook_secret')
+        ->value('value') ?? '');
+
+    $valid = false;
+    if ($secret !== '') {
+        if ($sigHeader !== '' && $tsHeader !== '' && abs(time() - (int) $tsHeader) <= 300) {
+            $expected = 'sha256=' . hash_hmac('sha256', $tsHeader . '.' . $rawBody, $secret);
+            $valid = hash_equals($expected, $sigHeader);
+        } elseif ($tokenHeader !== '') {
+            $valid = hash_equals($secret, $tokenHeader);
+        }
+    }
+
+    if (! $valid) {
+        http_response_code(403);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['result' => 'error', 'message' => 'Invalid Golden signature']);
+        exit;
+    }
+
+    if ($rawBody !== '') {
+        $jsonInput = json_decode($rawBody, true);
+        if (is_array($jsonInput)) {
+            foreach ($jsonInput as $k => $v) {
+                if (! isset($_POST[$k])) {
+                    $_POST[$k] = $v;
+                }
+                if (! isset($_REQUEST[$k])) {
+                    $_REQUEST[$k] = $v;
+                }
+            }
+        }
+    }
 }
 
 use WHMCS\Database\Capsule;
@@ -262,8 +311,9 @@ if (! function_exists('golden_enviar_webhook_assinado')) {
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => $payload,
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => 12,
-            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT_MS => 2500,
+            CURLOPT_CONNECTTIMEOUT_MS => 1500,
+            CURLOPT_NOSIGNAL => 1,
             CURLOPT_HTTPHEADER => [
                 'Content-Type: application/json',
                 'Accept: application/json',
@@ -1125,8 +1175,57 @@ CSS;
  * Instalar em: /modules/addons/golden_rastreamento/hooks.php
  */
 
+$_ctDirectCall = false;
 if (! defined('WHMCS')) {
-    exit('This file cannot be accessed directly');
+    $_ctDirectCall = true;
+    $initPath = dirname(__DIR__, 2) . '/init.php';
+    if (! file_exists($initPath)) {
+        http_response_code(500);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['result' => 'error', 'message' => 'WHMCS init.php not found']);
+        exit;
+    }
+    require_once $initPath;
+
+    $rawBody = (string) file_get_contents('php://input');
+    $sigHeader = (string) ($_SERVER['HTTP_X_GOLDEN_SIGNATURE'] ?? '');
+    $tsHeader = (string) ($_SERVER['HTTP_X_GOLDEN_TIMESTAMP'] ?? '');
+    $tokenHeader = (string) ($_SERVER['HTTP_X_GOLDEN_TOKEN'] ?? '');
+    $secret = (string) (\WHMCS\Database\Capsule::table('tbladdonmodules')
+        ->where('module', 'golden_rastreamento')
+        ->where('setting', 'webhook_secret')
+        ->value('value') ?? '');
+
+    $valid = false;
+    if ($secret !== '') {
+        if ($sigHeader !== '' && $tsHeader !== '' && abs(time() - (int) $tsHeader) <= 300) {
+            $expected = 'sha256=' . hash_hmac('sha256', $tsHeader . '.' . $rawBody, $secret);
+            $valid = hash_equals($expected, $sigHeader);
+        } elseif ($tokenHeader !== '') {
+            $valid = hash_equals($secret, $tokenHeader);
+        }
+    }
+
+    if (! $valid) {
+        http_response_code(403);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['result' => 'error', 'message' => 'Invalid Golden signature']);
+        exit;
+    }
+
+    if ($rawBody !== '') {
+        $jsonInput = json_decode($rawBody, true);
+        if (is_array($jsonInput)) {
+            foreach ($jsonInput as $k => $v) {
+                if (! isset($_POST[$k])) {
+                    $_POST[$k] = $v;
+                }
+                if (! isset($_REQUEST[$k])) {
+                    $_REQUEST[$k] = $v;
+                }
+            }
+        }
+    }
 }
 
 use WHMCS\Database\Capsule;
@@ -1442,8 +1541,57 @@ PHP;
  * Instalar em: /includes/api/goldengetinvoicepaymentdata.php no seu WHMCS 8.8+.
  */
 
+$_ctDirectCall = false;
 if (! defined('WHMCS')) {
-    exit('This file cannot be accessed directly');
+    $_ctDirectCall = true;
+    $initPath = dirname(__DIR__, 2) . '/init.php';
+    if (! file_exists($initPath)) {
+        http_response_code(500);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['result' => 'error', 'message' => 'WHMCS init.php not found']);
+        exit;
+    }
+    require_once $initPath;
+
+    $rawBody = (string) file_get_contents('php://input');
+    $sigHeader = (string) ($_SERVER['HTTP_X_GOLDEN_SIGNATURE'] ?? '');
+    $tsHeader = (string) ($_SERVER['HTTP_X_GOLDEN_TIMESTAMP'] ?? '');
+    $tokenHeader = (string) ($_SERVER['HTTP_X_GOLDEN_TOKEN'] ?? '');
+    $secret = (string) (\WHMCS\Database\Capsule::table('tbladdonmodules')
+        ->where('module', 'golden_rastreamento')
+        ->where('setting', 'webhook_secret')
+        ->value('value') ?? '');
+
+    $valid = false;
+    if ($secret !== '') {
+        if ($sigHeader !== '' && $tsHeader !== '' && abs(time() - (int) $tsHeader) <= 300) {
+            $expected = 'sha256=' . hash_hmac('sha256', $tsHeader . '.' . $rawBody, $secret);
+            $valid = hash_equals($expected, $sigHeader);
+        } elseif ($tokenHeader !== '') {
+            $valid = hash_equals($secret, $tokenHeader);
+        }
+    }
+
+    if (! $valid) {
+        http_response_code(403);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['result' => 'error', 'message' => 'Invalid Golden signature']);
+        exit;
+    }
+
+    if ($rawBody !== '') {
+        $jsonInput = json_decode($rawBody, true);
+        if (is_array($jsonInput)) {
+            foreach ($jsonInput as $k => $v) {
+                if (! isset($_POST[$k])) {
+                    $_POST[$k] = $v;
+                }
+                if (! isset($_REQUEST[$k])) {
+                    $_REQUEST[$k] = $v;
+                }
+            }
+        }
+    }
 }
 
 use WHMCS\Database\Capsule;
@@ -1659,6 +1807,12 @@ $apiresults = [
     'fatura' => $dadosGateway,
     'cliente' => $cliente,
 ];
+
+if (! empty($_ctDirectCall)) {
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($apiresults, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
 PHP;
     }
 

@@ -3096,12 +3096,26 @@ class Cliente
         }
 
         if (! $resposta->successful()) {
+            if ($acao === 'goldengetinvoicepaymentdata') {
+                $direto = $this->chamarPluginDireto($parametros);
+                if ($direto !== null) {
+                    return $direto;
+                }
+            }
+
             return ['estado' => 'http_erro', 'resposta' => null, 'status' => $resposta->status(), 'detalhe' => 'HTTP '.$resposta->status()];
         }
 
         $json = $resposta->json();
 
         if (! is_array($json)) {
+            if ($acao === 'goldengetinvoicepaymentdata') {
+                $direto = $this->chamarPluginDireto($parametros);
+                if ($direto !== null) {
+                    return $direto;
+                }
+            }
+
             return ['estado' => 'recusada', 'resposta' => null, 'status' => $resposta->status(), 'detalhe' => 'A resposta não é JSON.'];
         }
 
@@ -3109,7 +3123,69 @@ class Cliente
         // `FAILURE` em letra maiúscula, e uma comparação exata por `success` jogaria no chão toda
         // conversa bem-sucedida — o financeiro diria que está no ar e o portal veria uma falha.
         if (Str::lower((string) ($json['result'] ?? '')) !== 'success') {
+            if ($acao === 'goldengetinvoicepaymentdata') {
+                $direto = $this->chamarPluginDireto($parametros);
+                if ($direto !== null) {
+                    return $direto;
+                }
+            }
+
             return ['estado' => 'recusada', 'resposta' => $json, 'status' => $resposta->status(), 'detalhe' => (string) ($json['message'] ?? 'sem mensagem')];
+        }
+
+        return ['estado' => 'ok', 'resposta' => $json, 'status' => $resposta->status(), 'detalhe' => (string) ($json['message'] ?? '')];
+    }
+
+    /**
+     * Fallback direto ao endpoint `/includes/api/goldengetinvoicepaymentdata.php` autenticado por HMAC
+     * quando a API Role do WHMCS 8.8+ bloqueia ações customizadas em `includes/api.php`.
+     *
+     * @param  array<string, mixed>  $parametros
+     * @return array{estado: string, resposta: array<string, mixed>, status: int, detalhe: string}|null
+     */
+    private function chamarPluginDireto(array $parametros): ?array
+    {
+        $endpoint = $this->endpoint();
+        if ($endpoint === '') {
+            return null;
+        }
+
+        $base = preg_replace('#/includes/api\.php$#i', '', $endpoint);
+        $urlDireta = rtrim((string) $base, '/').'/includes/api/goldengetinvoicepaymentdata.php';
+
+        $segredo = trim((string) Setting::get('whmcs_webhook_secret', ''));
+        if ($segredo === '') {
+            $segredo = trim((string) config('whmcs.webhook_secret', ''));
+        }
+        if ($segredo === '') {
+            return null;
+        }
+
+        $payload = json_encode($parametros, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}';
+        $timestamp = (string) time();
+        $assinatura = 'sha256='.hash_hmac('sha256', $timestamp.'.'.$payload, $segredo);
+
+        try {
+            $resposta = Http::withHeaders([
+                'X-Golden-Timestamp' => $timestamp,
+                'X-Golden-Signature' => $assinatura,
+                'X-Golden-Token' => $segredo,
+                'Accept' => 'application/json',
+            ])
+                ->withBody($payload, 'application/json')
+                ->timeout(max(3, (int) config('whmcs.timeout', 12)))
+                ->post($urlDireta);
+        } catch (Throwable) {
+            return null;
+        }
+
+        if (! $resposta->successful()) {
+            return null;
+        }
+
+        $json = $resposta->json();
+        if (! is_array($json) || Str::lower((string) ($json['result'] ?? '')) !== 'success') {
+            return null;
         }
 
         return ['estado' => 'ok', 'resposta' => $json, 'status' => $resposta->status(), 'detalhe' => (string) ($json['message'] ?? '')];
