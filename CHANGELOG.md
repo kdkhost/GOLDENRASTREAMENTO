@@ -3,6 +3,12 @@
 Todo o registro de mudanças notáveis deste projeto. O formato segue
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/) e o projeto usa Versionamento Semântico.
 
+## [2.82.0] - 2026-12-04
+
+### Corrigido
+- **Faturas Modelo (`admin/faturas-modelo`):**
+  - Atualizados os textos do card de download do módulo WHMCS de `v3.0.0` para `v3.1.0`.
+
 ## [2.81.0] - 2026-12-04
 
 ### Corrigido

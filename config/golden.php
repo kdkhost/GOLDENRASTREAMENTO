@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'versao' => '2.81.0',
+    'versao' => '2.82.0',
 
     'marca' => [
         'nome' => 'Golden Rastreamento',
