@@ -98,7 +98,7 @@ class WhmcsConexaoTotalTest extends TestCase
         @unlink($tmpZip);
 
         $this->assertStringContainsString("'name' => 'CONEXAO TOTAL'", $addon);
-        $this->assertStringContainsString("'version' => '3.0.0'", $addon);
+        $this->assertStringContainsString("'version' => '3.1.0'", $addon);
         $this->assertStringContainsString('kdkhost.com.br', $addon);
         $this->assertStringContainsString('.ct-wrap{', $css);
         $this->assertStringContainsString('golden_montar_payload_cliente', $addon);
@@ -160,7 +160,7 @@ class WhmcsConexaoTotalTest extends TestCase
         $enviarAssinado(['evento' => 'WebhookPing'])
             ->assertOk()
             ->assertJsonPath('pong', true)
-            ->assertJsonPath('painel_versao', '2.78.0');
+            ->assertJsonPath('painel_versao', '2.79.0');
 
         // 2. ClientAdd cria ficha completa localmente
         $enviarAssinado([

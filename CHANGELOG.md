@@ -3,6 +3,12 @@
 Todo o registro de mudanças notáveis deste projeto. O formato segue
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/) e o projeto usa Versionamento Semântico.
 
+## [2.79.0] - 2026-12-04
+
+### Melhorado
+- **CONEXÃO TOTAL (WHMCS) — Versão `3.1.0`:**
+  - Versão do módulo WHMCS atualizada para `3.1.0` em `golden_rastreamento.php`, `golden_enviar_webhook()` e `includes/api/goldengetinvoicepaymentdata.php` para refletir imediatamente no WHMCS e no painel Golden após extrair o ZIP.
+
 ## [2.78.0] - 2026-12-04
 
 ### Melhorado

@@ -19,7 +19,7 @@ class WhmcsPluginService
 {
     public const WEBHOOK_SECRET_KEY = 'whmcs_webhook_secret';
 
-    public const PLUGIN_VERSION = '3.0.0';
+    public const PLUGIN_VERSION = '3.1.0';
 
     /**
      * Garante e devolve o token compartilhado usado entre o plugin WHMCS e este painel.
@@ -149,7 +149,7 @@ if (! function_exists('golden_rastreamento_config')) {
         return [
             'name' => 'CONEXAO TOTAL',
             'description' => 'Sincronização total bidirecional com o painel Golden Rastreamento (WHMCS 8.8+): clientes, dados pessoais, contatos, serviços/placas/chips, faturas, gateways de pagamento e webhooks HMAC-SHA256.',
-            'version' => '3.0.0',
+            'version' => '3.1.0',
             'author' => '<a href="https://kdkhost.com.br" target="_blank" rel="noopener">Marcelo · kdkhost.com.br</a>',
             'language' => 'portuguese-br',
             'fields' => [
@@ -284,7 +284,7 @@ if (! function_exists('golden_enviar_webhook_assinado')) {
 
         $corpo = array_merge([
             'evento' => $evento,
-            'versao_plugin' => '3.0.0',
+            'versao_plugin' => '3.1.0',
             'disparado_em' => date('c'),
         ], $dados);
 
@@ -1631,7 +1631,7 @@ if (! empty($_POST['ping']) || ! empty($_REQUEST['ping'])) {
     $apiresults = [
         'result' => 'success',
         'plugin' => 'golden_rastreamento',
-        'version' => '3.0.0',
+        'version' => '3.1.0',
         'pong' => true,
         'whmcs_php' => PHP_VERSION,
         'gateways_count' => count($gatewaysLista),
@@ -1656,7 +1656,7 @@ if (! empty($_POST['sync_gateways']) || ! empty($_REQUEST['sync_gateways'])) {
     $apiresults = [
         'result' => 'success',
         'plugin' => 'golden_rastreamento',
-        'version' => '3.0.0',
+        'version' => '3.1.0',
         'gateways_count' => count($gatewaysLista),
         'gateways' => $gatewaysLista,
     ];
@@ -1687,7 +1687,7 @@ if (! empty($_POST['sync_clients']) || ! empty($_REQUEST['sync_clients'])) {
     $apiresults = [
         'result' => 'success',
         'plugin' => 'golden_rastreamento',
-        'version' => '3.0.0',
+        'version' => '3.1.0',
         'total' => $total,
         'offset' => $offset,
         'limit' => $limit,
@@ -1720,7 +1720,7 @@ if (! empty($_POST['sync_services']) || ! empty($_REQUEST['sync_services'])) {
     $apiresults = [
         'result' => 'success',
         'plugin' => 'golden_rastreamento',
-        'version' => '3.0.0',
+        'version' => '3.1.0',
         'total' => $total,
         'offset' => $offset,
         'limit' => $limit,
@@ -1753,7 +1753,7 @@ if (! empty($_POST['sync_invoices']) || ! empty($_REQUEST['sync_invoices'])) {
     $apiresults = [
         'result' => 'success',
         'plugin' => 'golden_rastreamento',
-        'version' => '3.0.0',
+        'version' => '3.1.0',
         'total' => $total,
         'offset' => $offset,
         'limit' => $limit,
@@ -1794,7 +1794,7 @@ if ($checkoutUrl === '' && $systemUrl !== '') {
 $apiresults = [
     'result' => 'success',
     'plugin' => 'golden_rastreamento',
-    'version' => '3.0.0',
+    'version' => '3.1.0',
     'invoiceid' => $invoiceId,
     'gateway_module' => (string) ($invoice->paymentmethod ?? ''),
     'gateway_display_name' => (string) ($dadosGateway['gateway_display_name'] ?? $invoice->paymentmethod ?? ''),
